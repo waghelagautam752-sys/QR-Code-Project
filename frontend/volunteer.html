@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Envision — Volunteer Scoring Portal</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">ENVISION</span>
+      <span>Volunteer Portal</span>
+    </div>
+    <div class="topbar-actions">
+      <span id="volunteer-name" class="muted" style="font-size: 0.9rem;"></span>
+      <button id="logout-btn" class="btn btn-secondary btn-sm">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Check-In &amp; Scoring</h1>
+      <p class="muted" style="margin: 0; font-size: 0.92rem;">
+        Select your assigned game, scan the participant's QR pass, and record the match result.
+      </p>
+    </div>
+
+    <div id="vol-alert" class="alert hidden"></div>
+
+    <div class="grid-2">
+      <!-- Left: Game Selection & Persistent QR Scanner -->
+      <section class="card">
+        <div class="card-header">
+          <h2>1. Game &amp; QR Scanner</h2>
+          <span id="scanner-status-pill" class="pill pill-neutral">Scanner Off</span>
+        </div>
+
+        <form id="verify-form">
+          <label for="game-select">Assigned Game</label>
+          <select id="game-select" required></select>
+
+          <label for="qr-input">Student QR Pass Token</label>
+          <input id="qr-input" type="text" required placeholder="Scan QR or enter token (e.g. ENV-AIT-1001)" autocomplete="off" />
+
+          <div class="btn-row">
+            <button id="verify-btn" class="btn" type="submit">Verify Token</button>
+            <button id="scan-toggle-btn" class="btn btn-secondary" type="button">Start Camera Scan</button>
+          </div>
+        </form>
+
+        <div id="scanner-box" class="scanner-box hidden">
+          <div class="scanner-toolbar">
+            <span id="scanner-hint" class="muted">Point camera at the participant's QR pass</span>
+            <span id="scanner-engine" class="muted" style="font-size: 0.78rem;"></span>
+          </div>
+          <div id="scanner-viewport" class="scanner-viewport">
+            <video id="qr-video" autoplay playsinline muted></video>
+            <div class="scanner-reticle"></div>
+          </div>
+          <canvas id="qr-canvas" class="hidden"></canvas>
+        </div>
+      </section>
+
+      <!-- Right: Participant Verification & Score Submission -->
+      <section class="card">
+        <div class="card-header">
+          <h2>2. Participant Verification</h2>
+          <span id="verify-badge" class="pill pill-neutral hidden"></span>
+        </div>
+
+        <div id="verify-loading" class="loading-banner hidden">
+          <span class="spinner"></span>
+          <span id="verify-loading-text">Fetching participant details...</span>
+        </div>
+
+        <div id="verify-empty" class="muted" style="font-size: 0.94rem;">
+          Scan a student's QR pass or enter their token to verify registration and award points.
+        </div>
+
+        <div id="verify-details" class="hidden">
+          <div class="detail-list">
+            <span class="detail-label">Student</span>
+            <span class="detail-value" id="v-student-name">—</span>
+
+            <span class="detail-label">College</span>
+            <span class="detail-value" id="v-college-name">—</span>
+
+            <span class="detail-label">Game</span>
+            <span class="detail-value" id="v-game-name">—</span>
+
+            <span class="detail-label">Status</span>
+            <span class="detail-value" id="v-status-msg">—</span>
+          </div>
+
+          <form id="submit-form" class="hidden">
+            <label for="result-select">Game Result</label>
+            <select id="result-select" required>
+              <option value="participant">Participated (5 points)</option>
+              <option value="winner">Winner (10 points)</option>
+            </select>
+
+            <label for="notes-input">Notes (optional)</label>
+            <input id="notes-input" type="text" placeholder="Round or match notes" />
+
+            <div class="btn-row">
+              <button id="submit-btn" class="btn" type="submit">Confirm &amp; Submit Points</button>
+              <button id="clear-btn" class="btn btn-secondary" type="button">Clear</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script type="module" src="/static/js/volunteer.js"></script>
+</body>
+</html>

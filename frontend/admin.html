@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Envision — Admin Competition Dashboard</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">ENVISION</span>
+      <span>Admin Competition Control</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="refresh-btn" class="btn btn-secondary btn-sm">Refresh</button>
+      <button id="logout-btn" class="btn btn-secondary btn-sm">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>College Competition Dashboard</h1>
+      <p class="muted" style="margin: 0; font-size: 0.92rem;">
+        Authoritative college rankings, participation audit records, and user provisioning.
+      </p>
+    </div>
+
+    <div id="admin-error" class="alert alert-error hidden"></div>
+    <div id="winner-banner" class="alert alert-success hidden"></div>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Participating Colleges</div>
+        <div class="stat-value" id="stat-colleges">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Registered Students</div>
+        <div class="stat-value" id="stat-students">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Games</div>
+        <div class="stat-value" id="stat-games">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Valid Participations</div>
+        <div class="stat-value" id="stat-participations">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Points Distributed</div>
+        <div class="stat-value" id="stat-points">0</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>College Leaderboard</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>College Name</th>
+              <th>Total Points</th>
+              <th>Participating Students</th>
+              <th>Game Participations</th>
+            </tr>
+          </thead>
+          <tbody id="college-leaderboard-tbody">
+            <tr><td colspan="5" class="muted">Loading college leaderboard...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Individual Participation Records (Audit &amp; Verification)</h2>
+      </div>
+      <p class="muted" style="font-size: 0.88rem; margin-top: 0;">
+        Restricted to administrators for verification, score corrections, and reversals.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>College</th>
+              <th>Game</th>
+              <th>Result</th>
+              <th>Points</th>
+              <th>Status</th>
+              <th>Volunteer</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="individual-records-tbody">
+            <tr><td colspan="8" class="muted">Loading records...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Create Student or Volunteer</h2>
+      </div>
+      <div id="create-user-alert" class="alert hidden"></div>
+      <form id="create-user-form" class="grid-2">
+        <div>
+          <label for="new-role">Role</label>
+          <select id="new-role" required>
+            <option value="student">Student</option>
+            <option value="volunteer">Volunteer</option>
+          </select>
+
+          <label for="new-name">Full Name</label>
+          <input id="new-name" type="text" required placeholder="Full name" />
+
+          <label for="new-email">Email</label>
+          <input id="new-email" type="email" required placeholder="user@example.com" />
+        </div>
+        <div>
+          <label for="new-password">Password (min 6 chars)</label>
+          <input id="new-password" type="password" required minlength="6" placeholder="Password" />
+
+          <div id="new-college-wrap">
+            <label for="new-college">College</label>
+            <select id="new-college"></select>
+          </div>
+
+          <div id="new-games-wrap" class="hidden">
+            <label for="new-games">Assign Games (hold Cmd/Ctrl for multiple)</label>
+            <select id="new-games" multiple style="min-height: 96px;"></select>
+          </div>
+
+          <button class="btn" type="submit">Create Account</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Recent Audit Logs</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Actor</th>
+              <th>Action</th>
+              <th>Entity</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody id="audit-logs-tbody">
+            <tr><td colspan="5" class="muted">Loading audit logs...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/static/js/admin.js"></script>
+</body>
+</html>

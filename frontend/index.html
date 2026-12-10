@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Envision — Inter-College Competition Platform</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">ENVISION</span>
+      <span class="brand-subtitle">Inter-College Competition Platform</span>
+    </div>
+  </header>
+
+  <main class="login-wrapper">
+    <div class="card">
+      <h1>Sign in to Envision</h1>
+      <p class="muted" style="margin-bottom: 1.25rem;">QR-based inter-college event management and college scoring.</p>
+
+      <div id="login-error" class="alert alert-error hidden"></div>
+
+      <form id="login-form">
+        <label for="email">Email</label>
+        <input id="email" type="email" required placeholder="you@example.com" autocomplete="username" />
+
+        <label for="password">Password</label>
+        <input id="password" type="password" required placeholder="Enter password" autocomplete="current-password" />
+
+        <button class="btn" type="submit" style="width: 100%;">Sign In</button>
+      </form>
+
+      <p class="muted" style="text-align: center; margin: 1rem 0 0; font-size: 0.9rem;">
+        New student? <a href="/signup" style="color: var(--primary); font-weight: 600; text-decoration: none;">Create Student Account</a>
+      </p>
+
+      <div class="demo-accounts">
+        <strong>Demo Accounts</strong> (password: <code>Envision@2026</code>)<br />
+        Student: <code>aarav@ait.edu</code><br />
+        Volunteer: <code>volunteer1@envision.edu</code><br />
+        Admin: <code>admin@envision.edu</code>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="/static/js/login.js"></script>
+</body>
+</html>

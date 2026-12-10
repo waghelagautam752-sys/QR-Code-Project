@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Envision — Student Sign Up</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">ENVISION</span>
+      <span class="brand-subtitle">Student Registration</span>
+    </div>
+    <a href="/" class="btn btn-secondary btn-sm">Sign In</a>
+  </header>
+
+  <main class="login-wrapper">
+    <div class="card">
+      <h1>Create Student Account</h1>
+      <p class="muted" style="margin-bottom: 1.25rem;">Register with your college to receive your unique Envision QR pass.</p>
+
+      <div id="signup-error" class="alert alert-error hidden"></div>
+
+      <form id="signup-form">
+        <label for="full-name">Full Name</label>
+        <input id="full-name" type="text" required placeholder="e.g. Priya Nair" />
+
+        <label for="email">Email</label>
+        <input id="email" type="email" required placeholder="you@example.com" autocomplete="email" />
+
+        <label for="college-select">College</label>
+        <select id="college-select" required>
+          <option value="">Loading colleges...</option>
+        </select>
+
+        <label for="password">Password (min 6 characters)</label>
+        <input id="password" type="password" required minlength="6" placeholder="Create password" autocomplete="new-password" />
+
+        <button class="btn" type="submit" style="width: 100%;">Sign Up &amp; Get QR Pass</button>
+      </form>
+    </div>
+  </main>
+
+  <script type="module" src="/static/js/signup.js"></script>
+</body>
+</html>

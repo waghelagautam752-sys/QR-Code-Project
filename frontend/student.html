@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Envision — Student Pass &amp; Participation</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">ENVISION</span>
+      <span>Student Portal</span>
+    </div>
+    <button id="logout-btn" class="btn btn-secondary btn-sm">Sign Out</button>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>My Event Pass</h1>
+      <p class="muted" style="margin: 0; font-size: 0.92rem;">
+        Present your QR pass at any event desk. Every valid participation earns points for your college.
+      </p>
+    </div>
+
+    <div id="student-error" class="alert alert-error hidden"></div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-header">
+          <h2>Participant Profile</h2>
+        </div>
+        <div class="detail-list">
+          <span class="detail-label">Student</span>
+          <span class="detail-value" id="student-name">—</span>
+
+          <span class="detail-label">College</span>
+          <span class="detail-value" id="college-name">—</span>
+        </div>
+        <p class="muted" style="font-size: 0.88rem; margin: 0;">
+          Wins award 10 points and participations award 5 points toward your college's total score.
+        </p>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Unique QR Pass</h2>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center;">
+          <div class="qr-box">
+            <div id="qr-svg-container"></div>
+            <div id="qr-token-text" class="qr-token-text">—</div>
+          </div>
+          <p class="muted" style="font-size: 0.84rem; margin: 0.35rem 0 0; text-align: center;">
+            Show this code to the assigned game volunteer.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>My Participation History</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Game</th>
+              <th>Result</th>
+              <th>Points Earned</th>
+            </tr>
+          </thead>
+          <tbody id="participation-tbody">
+            <tr><td colspan="3" class="muted">Loading participation history...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script type="module" src="/static/js/student.js"></script>
+</body>
+</html>
