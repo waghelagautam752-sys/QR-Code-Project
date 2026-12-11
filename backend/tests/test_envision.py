@@ -327,6 +327,19 @@ def test_qr_verification_workflow_and_pages(app_client):
         assert client.get(route).status_code == 200
 
 
+def test_rate_limit_blocks_repeated_login_attempts(app_client):
+    client, _ = app_client
+    statuses = [
+        client.post(
+            "/api/v1/auth/login",
+            json={"email": "nobody@ait.edu", "password": "wrong-password"},
+        ).status_code
+        for _ in range(6)
+    ]
+    assert statuses[:5] == [401] * 5, statuses
+    assert statuses[5] == 429, statuses
+
+
 def test_no_legacy_name_references_in_repo():
     root = Path(__file__).resolve().parents[2]
     legacy_spaced = "hack" + " " + "vision"

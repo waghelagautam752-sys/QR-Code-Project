@@ -3,13 +3,16 @@
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, Request, status
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
 from .cache import CacheService
 from .config import Settings, get_settings
 from .db import Database
+from .rate_limit import APIRateLimitMiddleware, limiter
 from .routers import admin, auth, students, volunteers
 from .seed import seed_demo_data
 
@@ -46,24 +49,12 @@ def create_app(
     app.state.db = db
     app.state.cache = cache
 
-    @app.middleware("http")
-    async def rate_limit_middleware(request: Request, call_next):
-        if enable_rate_limit and request.url.path.startswith("/api/"):
-            client_ip = request.client.host if request.client else "unknown"
-            allowed, remaining = cache.check_rate_limit(
-                identifier=client_ip,
-                limit=cfg.rate_limit_requests,
-                window_seconds=cfg.rate_limit_window_seconds,
-            )
-            if not allowed:
-                return JSONResponse(
-                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    content={"detail": "Rate limit exceeded. Please try again shortly."},
-                )
-            response = await call_next(request)
-            response.headers["X-RateLimit-Remaining"] = str(remaining)
-            return response
-        return await call_next(request)
+    # SlowAPI: in-memory counters by default, Redis via RATE_LIMIT_STORAGE_URI.
+    limiter.enabled = enable_rate_limit
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    if enable_rate_limit:
+        app.add_middleware(APIRateLimitMiddleware)
 
     app.include_router(auth.router)
     app.include_router(students.router)

@@ -23,5 +23,6 @@ def app_client(tmp_path):
         rate_limit_requests=1000,
     )
     app = create_app(settings=settings, seed_on_startup=True, enable_rate_limit=True)
+    app.state.limiter.reset()  # isolate rate-limit counters between tests
     with TestClient(app) as client:
         yield client, app

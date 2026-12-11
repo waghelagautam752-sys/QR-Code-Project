@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from ..cache import CacheService
 from ..db import Database, DuplicateRecordError
+from ..rate_limit import limiter
 from ..schemas import (
     AdminCreateUserRequest,
     AdminCreateUserResponse,
@@ -84,7 +85,9 @@ def get_dashboard(
 
 
 @router.patch("/participation/{participation_id}", response_model=IndividualParticipationRecord)
+@limiter.limit("30/minute")
 def update_participation_record(
+    request: Request,
     participation_id: int,
     payload: ParticipationCorrectionRequest,
     admin: AuthenticatedUser = Depends(require_admin),
@@ -129,7 +132,9 @@ def list_all_games(
 
 
 @router.post("/users", response_model=AdminCreateUserResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("10/minute")
 def admin_create_user(
+    request: Request,
     payload: AdminCreateUserRequest,
     admin: AuthenticatedUser = Depends(require_admin),
     db: Database = Depends(get_db),

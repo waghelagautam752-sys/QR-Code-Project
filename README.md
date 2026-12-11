@@ -81,7 +81,7 @@ Every participation is recorded once, attributed to a volunteer, and reversible 
 - Role-based access control for `student`, `volunteer`, `admin`.
 - Argon2 password hashing and HS256 JWT sessions.
 - Idempotent, transactional score submission with replay protection.
-- Redis caching of leaderboard/stats with automatic invalidation, plus shared rate limiting. Graceful in-memory fallback when Redis is absent.
+- SlowAPI rate limiting with per-route limits and optional Redis storage, plus Redis caching of leaderboard/stats with automatic invalidation. Graceful in-memory fallback when Redis is absent.
 - PostgreSQL in production; a thread-safe SQLite adapter for local development and tests.
 - Docker Compose for a one-command stack.
 
@@ -94,7 +94,7 @@ Every participation is recorded once, attributed to a volunteer, and reversible 
 | Server | Uvicorn | `backend/run_server.py` also has an h11 fallback |
 | Database | PostgreSQL 15+ | Normalized schema in `database/schema.sql` |
 | Local DB / tests | SQLite (WAL, foreign keys on) | Same SQL surface via `db.py` |
-| Cache / limits | Redis 7+ | In-memory fallback if unavailable |
+| Cache / limits | Redis 7+ · SlowAPI | In-memory fallback if Redis is unavailable |
 | Frontend | Vanilla HTML, CSS, JavaScript | Role-isolated pages, no build step |
 | QR | SVG generation + `BarcodeDetector` / `jsQR` | Student display + volunteer scanning |
 | Auth | Argon2 password hashing, HS256 JWT | 8-hour default expiry |
@@ -282,7 +282,7 @@ Tests run against SQLite and the in-memory cache by default; a run against live 
 - **Authorization:** `require_student`, `require_volunteer`, `require_admin` dependencies; volunteers can act only on assigned games.
 - **Score integrity:** one transaction per submission, `UNIQUE(student_id, game_id)`, unique idempotency key, server-computed points.
 - **Audit:** participation changes, corrections and reversals are logged with actor and details.
-- **Rate limiting:** per-IP middleware with `X-RateLimit-Remaining`; Redis-backed across instances, in-memory otherwise.
+- **Rate limiting:** SlowAPI per-IP limits (`login`/`register` 5/min, QR verify 30/min, participation 60/min, admin user creation 10/min, default API 120/min). In-memory by default; set `RATE_LIMIT_STORAGE_URI` to Redis for multiple instances.
 - **Data minimization:** students never receive college totals, rankings or other students' records.
 
 ## Known limitations & roadmap

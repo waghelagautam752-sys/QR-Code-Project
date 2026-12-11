@@ -16,6 +16,25 @@ Copy `.env.example` to `.env` and configure:
 - `CACHE_TTL_SECONDS`: Redis cache TTL for admin college leaderboard and stats (default `60`)
 - `RATE_LIMIT_REQUESTS`: Max API requests per window (default `120`)
 - `RATE_LIMIT_WINDOW_SECONDS`: Rate limit window in seconds (default `60`)
+- `RATE_LIMIT_STORAGE_URI`: SlowAPI counter storage. `memory://` (default) for one instance; `redis://host:6379/0` when running multiple instances
+
+## Rate Limiting (SlowAPI)
+
+API traffic is limited with [SlowAPI](https://github.com/laurentS/slowapi) (built on `limits`). Limits are per client IP.
+
+| Scope | Limit |
+|---|---|
+| All `/api/` routes | `RATE_LIMIT_REQUESTS` per `RATE_LIMIT_WINDOW_SECONDS` (default 120/min) |
+| `POST /api/v1/auth/login` | 5/min |
+| `POST /api/v1/auth/register` | 5/min |
+| `POST /api/v1/qr/verify` | 30/min |
+| `POST /api/v1/participation` | 60/min |
+| `POST /api/v1/admin/users` | 10/min |
+| `PATCH /api/v1/admin/participation/{id}` | 30/min |
+
+Exceeding a limit returns **HTTP 429**. Static assets and HTML pages are not counted against the API budget.
+
+> Many volunteers can share one campus NAT IP. If legitimate users hit 429, raise `RATE_LIMIT_REQUESTS` or set `RATE_LIMIT_STORAGE_URI` to Redis and tune per-route limits.
 
 ## Docker Compose Deployment
 

@@ -1,10 +1,11 @@
 """Authentication endpoints for Envision."""
 
 import secrets
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from ..config import Settings
 from ..db import Database, DuplicateRecordError
+from ..rate_limit import limiter
 from ..schemas import (
     CollegeOption,
     LoginRequest,
@@ -27,7 +28,9 @@ router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
 
 
 @router.post("/login", response_model=LoginResponse)
+@limiter.limit("5/minute")
 def login(
+    request: Request,
     payload: LoginRequest,
     db: Database = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
@@ -87,7 +90,9 @@ def list_colleges(db: Database = Depends(get_db)) -> list[CollegeOption]:
 
 
 @router.post("/register", response_model=LoginResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("5/minute")
 def register_student(
+    request: Request,
     payload: StudentRegisterRequest,
     db: Database = Depends(get_db),
     settings: Settings = Depends(get_app_settings),

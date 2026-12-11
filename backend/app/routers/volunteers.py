@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Request
 
 from ..cache import CacheService
 from ..db import Database
+from ..rate_limit import limiter
 from ..schemas import (
     AssignedGameItem,
     ParticipationSubmitRequest,
@@ -50,7 +51,9 @@ def get_assigned_games(
 
 
 @router.post("/qr/verify", response_model=QRVerifyResponse)
+@limiter.limit("30/minute")
 def verify_qr(
+    request: Request,
     payload: QRVerifyRequest,
     user: AuthenticatedUser = Depends(require_volunteer),
     db: Database = Depends(get_db),
@@ -64,7 +67,9 @@ def verify_qr(
 
 
 @router.post("/participation", response_model=ParticipationSubmitResponse)
+@limiter.limit("60/minute")
 def record_participation(
+    request: Request,
     payload: ParticipationSubmitRequest,
     user: AuthenticatedUser = Depends(require_volunteer),
     db: Database = Depends(get_db),
