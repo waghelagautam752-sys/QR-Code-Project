@@ -21,6 +21,7 @@ Students carry a unique QR pass, volunteers scan and score them at assigned game
 - [Architecture](#architecture)
 - [Getting started](#getting-started)
 - [Environment variables](#environment-variables)
+- [Versions and requirements](#versions-and-requirements)
 - [Demo credentials](#demo-credentials)
 - [Project structure](#project-structure)
 - [API overview](#api-overview)
@@ -187,17 +188,62 @@ python -m pytest -v
 
 ## Environment variables
 
-Copy `.env.example` to `.env` and adjust:
+Copy `.env.example` to `.env` and adjust.
 
-| Variable | Default | Purpose |
+| Variable | Required | Default | Used by | Purpose |
+|---|---|---|---|---|
+| `DATABASE_URL` | Production only | `sqlite:///./envision.db` | API | PostgreSQL URL in production; SQLite for local/tests |
+| `REDIS_URL` | No | `redis://localhost:6379/0` | Cache | Leaderboard/stats cache; falls back to in-memory |
+| `JWT_SECRET` | **Yes** in production | dev secret | Auth | **Must** be a strong random value (`python -c "import secrets;print(secrets.token_urlsafe(48))"`) |
+| `JWT_EXP_MINUTES` | No | `480` | Auth | Session lifetime (8 hours) |
+| `CACHE_TTL_SECONDS` | No | `60` | Cache | Leaderboard/stat cache TTL |
+| `RATE_LIMIT_REQUESTS` | No | `120` | SlowAPI | Requests allowed per window per IP on `/api/` |
+| `RATE_LIMIT_WINDOW_SECONDS` | No | `60` | SlowAPI | Rate-limit window |
+| `RATE_LIMIT_STORAGE_URI` | No | `memory://` | SlowAPI | `memory://` for one instance; `redis://host:6379/0` for many |
+| `FORWARDED_ALLOW_IPS` | Behind a proxy | `127.0.0.1` | Uvicorn | Proxy IPs/CIDRs trusted for `X-Forwarded-For` |
+| `HOST` | No | `127.0.0.1` | `run_server.py` | Bind address |
+| `PORT` | No | `8000` | `run_server.py` | Bind port |
+
+Docker Compose also defines service-level variables for the database container: `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` (see `docker-compose.yml`). These are not read by the application.
+
+## Versions and requirements
+
+### Runtime versions
+
+| Component | Required | Repository default | Verified |
+|---|---|---|---|
+| Python | 3.10+ | Docker image: 3.11-slim | 3.13.7 (dev machine) |
+| PostgreSQL | 15+ for production | Docker: `postgres:16-alpine` | Not run in this environment (tests use SQLite) |
+| Redis | 7+ (optional) | Docker: `redis:7-alpine` | Not run in this environment (tests use in-memory fallback) |
+| SQLite | Bundled with Python | Local/test database | Yes |
+| Node.js | 18+ (optional, for JS syntax check) | — | 22.11.0 |
+| Docker / Compose | Optional | — | Not verified here |
+
+### Python dependencies (`requirements.txt`)
+
+| Package | Declared | Installed in this environment |
 |---|---|---|
-| `DATABASE_URL` | `sqlite:///./envision.db` | PostgreSQL URL in production; SQLite for local/tests |
-| `REDIS_URL` | `redis://localhost:6379/0` | Cache and rate-limit backend; falls back to memory |
-| `JWT_SECRET` | dev secret | **Must** be a strong random value in production |
-| `JWT_EXP_MINUTES` | `480` | Session lifetime |
-| `CACHE_TTL_SECONDS` | `60` | Leaderboard/stat cache TTL |
-| `RATE_LIMIT_REQUESTS` | `120` | Requests allowed per window per IP |
-| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate-limit window |
+| `fastapi` | `>=0.115.0` | 0.165.0 |
+| `uvicorn[standard]` | `>=0.30.0` | 0.54.0 |
+| `pydantic` | `>=2.7.0` | 2.12.4 |
+| `argon2-cffi` | `>=23.1.0` | 25.1.0 |
+| `psycopg[binary]` | `>=3.2.0` | Not installed here (SQLite used) |
+| `redis` | `>=5.0.0` | Not installed here (in-memory cache used) |
+| `slowapi` | `>=0.1.9` | 0.1.10 |
+| `httpx` | `>=0.27.0` | 0.28.1 |
+| `pytest` | `>=8.0.0` | 9.2.0 |
+
+### What you need
+
+| I want to… | You need |
+|---|---|
+| Run locally in 2 minutes | Python 3.10+ and `pip install -r requirements.txt` |
+| Run the full stack | Docker + Docker Compose |
+| Use the production database | A PostgreSQL 15+ URL (Neon, Render Postgres, Supabase, etc.) |
+| Share rate limits across instances | Redis 7+ and `RATE_LIMIT_STORAGE_URI=redis://…` |
+| Serve volunteers' phone cameras | HTTPS via a reverse proxy (camera is blocked on plain HTTP) |
+| Check frontend syntax | Node.js 18+ (`node --check frontend/js/*.js`) |
+| Run the backend tests | pytest (SQLite + in-memory cache, no services needed) |
 
 ## Demo credentials
 
