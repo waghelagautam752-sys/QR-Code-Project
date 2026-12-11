@@ -3,32 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Envision — Student Pass &amp; Participation</title>
+  <title>Envision 2026 — Student Pass &amp; Participation</title>
   <link rel="stylesheet" href="/static/css/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">ENVISION</span>
-      <span>Student Portal</span>
+      <span class="brand-subtitle">STUDENT PORTAL</span>
     </div>
-    <button id="logout-btn" class="btn btn-secondary btn-sm">Sign Out</button>
+    <div class="topbar-actions">
+      <span class="status-telemetry"><span class="kicker-dot" aria-hidden="true"></span>PASS ACTIVE</span>
+      <button id="logout-btn" class="btn btn-secondary btn-sm" type="button">Sign Out</button>
+    </div>
   </header>
 
   <main class="container">
     <div class="page-header">
-      <h1>My Event Pass</h1>
-      <p class="muted" style="margin: 0; font-size: 0.92rem;">
-        Present your QR pass at any event desk. Every valid participation earns points for your college.
-      </p>
+      <div>
+        <div class="kicker kicker-primary">
+          <span class="kicker-dot" aria-hidden="true"></span>
+          PERSONAL PASS // PRIVATE VIEW
+        </div>
+        <h1>My Event Pass</h1>
+        <p class="page-subtitle">Present your QR pass at any event desk. Every valid participation earns points for your college.</p>
+      </div>
     </div>
 
-    <div id="student-error" class="alert alert-error hidden"></div>
+    <div id="student-error" class="alert alert-error hidden" role="alert"></div>
 
     <div class="grid-2">
       <section class="card">
+        <div class="kicker">01 // IDENTITY</div>
         <div class="card-header">
           <h2>Participant Profile</h2>
+          <span class="pill pill-participated">VERIFIED</span>
         </div>
         <div class="detail-list">
           <span class="detail-label">Student</span>
@@ -37,28 +46,29 @@
           <span class="detail-label">College</span>
           <span class="detail-value" id="college-name">—</span>
         </div>
-        <p class="muted" style="font-size: 0.88rem; margin: 0;">
+        <p class="card-copy">
           Wins award 10 points and participations award 5 points toward your college's total score.
         </p>
       </section>
 
-      <section class="card">
+      <section class="card card-featured-primary">
+        <div class="kicker kicker-primary">02 // UNIQUE QR PASS</div>
         <div class="card-header">
-          <h2>Unique QR Pass</h2>
+          <h2>Event Pass Code</h2>
+          <span class="pill pill-winner">SCANNABLE</span>
         </div>
-        <div style="display: flex; flex-direction: column; align-items: center;">
+        <div class="qr-stage">
           <div class="qr-box">
             <div id="qr-svg-container"></div>
             <div id="qr-token-text" class="qr-token-text">—</div>
           </div>
-          <p class="muted" style="font-size: 0.84rem; margin: 0.35rem 0 0; text-align: center;">
-            Show this code to the assigned game volunteer.
-          </p>
+          <p class="qr-caption">Show this code to the assigned game volunteer</p>
         </div>
       </section>
     </div>
 
     <section class="card">
+      <div class="kicker">03 // PERSONAL LOG</div>
       <div class="card-header">
         <h2>My Participation History</h2>
       </div>

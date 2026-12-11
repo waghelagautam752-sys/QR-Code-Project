@@ -3,24 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Envision — Student Sign Up</title>
+  <title>Envision 2026 — Student Registration</title>
   <link rel="stylesheet" href="/static/css/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">ENVISION</span>
-      <span class="brand-subtitle">Student Registration</span>
+      <span class="brand-subtitle">STUDENT REGISTRATION</span>
     </div>
-    <a href="/" class="btn btn-secondary btn-sm">Sign In</a>
+    <div class="topbar-actions">
+      <a href="/" class="btn btn-secondary btn-sm">Login</a>
+    </div>
   </header>
 
   <main class="login-wrapper">
-    <div class="card">
-      <h1>Create Student Account</h1>
-      <p class="muted" style="margin-bottom: 1.25rem;">Register with your college to receive your unique Envision QR pass.</p>
+    <section class="card card-featured">
+      <div class="kicker kicker-primary">
+        <span class="kicker-dot" aria-hidden="true"></span>
+        01 // STUDENT ONBOARDING
+      </div>
+      <div class="card-header">
+        <h2>Create Student Account</h2>
+        <span class="pill pill-neutral">QR MINT</span>
+      </div>
+      <p class="card-copy">Register with your college to receive your unique Envision QR pass.</p>
 
-      <div id="signup-error" class="alert alert-error hidden"></div>
+      <div id="signup-error" class="alert alert-error hidden" role="alert"></div>
 
       <form id="signup-form">
         <label for="full-name">Full Name</label>
@@ -37,9 +46,13 @@
         <label for="password">Password (min 6 characters)</label>
         <input id="password" type="password" required minlength="6" placeholder="Create password" autocomplete="new-password" />
 
-        <button class="btn" type="submit" style="width: 100%;">Sign Up &amp; Get QR Pass</button>
+        <button class="btn btn-primary btn-block" type="submit">Register &amp; Get QR Pass</button>
       </form>
-    </div>
+
+      <p class="auth-footer">
+        Already registered? <a href="/" class="auth-link">Sign In</a>
+      </p>
+    </section>
   </main>
 
   <script type="module" src="/static/js/signup.js"></script>

@@ -3,45 +3,94 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Envision — Inter-College Competition Platform</title>
+  <title>Envision 2026 — Inter-College Competition Platform</title>
   <link rel="stylesheet" href="/static/css/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">ENVISION</span>
-      <span class="brand-subtitle">Inter-College Competition Platform</span>
+      <span class="brand-subtitle">2026 // FEST TELEMETRY</span>
+    </div>
+    <div class="topbar-actions">
+      <span class="status-telemetry"><span class="kicker-dot" aria-hidden="true"></span>SYSTEM LIVE</span>
+      <a href="/signup" class="btn btn-secondary btn-sm">Register</a>
     </div>
   </header>
 
-  <main class="login-wrapper">
-    <div class="card">
-      <h1>Sign in to Envision</h1>
-      <p class="muted" style="margin-bottom: 1.25rem;">QR-based inter-college event management and college scoring.</p>
+  <main>
+    <section class="hero-shell">
+      <div class="hero-grid">
+        <div>
+          <div class="kicker kicker-primary">
+            <span class="kicker-dot" aria-hidden="true"></span>
+            INTER-COLLEGE ARENA // 2026
+          </div>
+          <h1 class="hero-title">Envision 2026</h1>
+          <p class="hero-tagline">College vs college. Every game counts.</p>
 
-      <div id="login-error" class="alert alert-error hidden"></div>
+          <div class="hero-actions">
+            <a href="#login-card" class="btn btn-primary btn-lg">Login</a>
+            <a href="/signup" class="btn btn-secondary btn-lg">Register</a>
+          </div>
 
-      <form id="login-form">
-        <label for="email">Email</label>
-        <input id="email" type="email" required placeholder="you@example.com" autocomplete="username" />
+          <div class="steps-grid" aria-label="How Envision works">
+            <div class="step-card">
+              <span class="step-num">01 // REGISTER</span>
+              <div class="step-title">Claim College Pass</div>
+              <p class="step-desc">Sign up with your college to mint a unique QR identifier.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">02 // GET QR</span>
+              <div class="step-title">Carry Digital Ticket</div>
+              <p class="step-desc">Open your high-contrast pass at any active game desk.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">03 // PLAY</span>
+              <div class="step-title">Volunteer Verification</div>
+              <p class="step-desc">Booth staff scan once and lock in Winner (+10) or Participant (+5).</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">04 // SCORE</span>
+              <div class="step-title">College Earns Points</div>
+              <p class="step-desc">Every validated match adds directly to your college standings.</p>
+            </div>
+          </div>
+        </div>
 
-        <label for="password">Password</label>
-        <input id="password" type="password" required placeholder="Enter password" autocomplete="current-password" />
+        <section id="login-card" class="card card-featured">
+          <div class="kicker">AUTH // PORTAL SIGN IN</div>
+          <div class="card-header">
+            <h2>Sign in to Envision</h2>
+            <span class="pill pill-neutral">JWT AUTH</span>
+          </div>
+          <p class="card-copy">QR-based inter-college event management and college scoring.</p>
 
-        <button class="btn" type="submit" style="width: 100%;">Sign In</button>
-      </form>
+          <div id="login-error" class="alert alert-error hidden" role="alert"></div>
 
-      <p class="muted" style="text-align: center; margin: 1rem 0 0; font-size: 0.9rem;">
-        New student? <a href="/signup" style="color: var(--primary); font-weight: 600; text-decoration: none;">Create Student Account</a>
-      </p>
+          <form id="login-form">
+            <label for="email">Email</label>
+            <input id="email" type="email" required placeholder="you@example.com" autocomplete="username" />
 
-      <div class="demo-accounts">
-        <strong>Demo Accounts</strong> (password: <code>Envision@2026</code>)<br />
-        Student: <code>aarav@ait.edu</code><br />
-        Volunteer: <code>volunteer1@envision.edu</code><br />
-        Admin: <code>admin@envision.edu</code>
+            <label for="password">Password</label>
+            <input id="password" type="password" required placeholder="Enter password" autocomplete="current-password" />
+
+            <button class="btn btn-primary btn-block" type="submit">Login</button>
+          </form>
+
+          <p class="auth-footer">
+            New student? <a href="/signup" class="auth-link">Create Student Account</a>
+          </p>
+
+          <div class="demo-accounts">
+            <strong>DEMO ACCOUNTS</strong> (password: <code>Envision@2026</code>)<br />
+            STUDENT: <code>aarav@ait.edu</code><br />
+            VOLUNTEER: <code>volunteer1@envision.edu</code><br />
+            ADMIN: <code>admin@envision.edu</code>
+          </div>
+        </section>
       </div>
-    </div>
+    </section>
   </main>
 
   <script type="module" src="/static/js/login.js"></script>

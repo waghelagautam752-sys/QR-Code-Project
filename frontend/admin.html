@@ -3,33 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Envision — Admin Competition Dashboard</title>
+  <title>Envision 2026 — Admin Competition Dashboard</title>
   <link rel="stylesheet" href="/static/css/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">ENVISION</span>
-      <span>Admin Competition Control</span>
+      <span class="brand-subtitle">ADMIN CONTROL</span>
     </div>
     <div class="topbar-actions">
-      <button id="refresh-btn" class="btn btn-secondary btn-sm">Refresh</button>
-      <button id="logout-btn" class="btn btn-secondary btn-sm">Sign Out</button>
+      <span class="status-telemetry"><span class="kicker-dot" aria-hidden="true"></span>AUDIT MODE</span>
+      <button id="refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+      <button id="logout-btn" class="btn btn-secondary btn-sm" type="button">Sign Out</button>
     </div>
   </header>
 
   <main class="container">
     <div class="page-header">
-      <h1>College Competition Dashboard</h1>
-      <p class="muted" style="margin: 0; font-size: 0.92rem;">
-        Authoritative college rankings, participation audit records, and user provisioning.
-      </p>
+      <div>
+        <div class="kicker kicker-primary">
+          <span class="kicker-dot" aria-hidden="true"></span>
+          00 // TELEMETRY OVERVIEW
+        </div>
+        <h1>College Competition Dashboard</h1>
+        <p class="page-subtitle">Authoritative college rankings, participation audit records, and user provisioning.</p>
+      </div>
     </div>
 
-    <div id="admin-error" class="alert alert-error hidden"></div>
-    <div id="winner-banner" class="alert alert-success hidden"></div>
+    <div id="admin-error" class="alert alert-error hidden" role="alert"></div>
+    <div id="winner-banner" class="alert alert-success hidden" role="status"></div>
 
-    <section class="stats-grid">
+    <section class="stats-grid" aria-label="Competition totals">
       <div class="stat-card">
         <div class="stat-label">Participating Colleges</div>
         <div class="stat-value" id="stat-colleges">0</div>
@@ -52,9 +57,11 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card card-featured">
+      <div class="kicker kicker-primary">01 // STANDINGS</div>
       <div class="card-header">
         <h2>College Leaderboard</h2>
+        <span class="pill pill-winner">#1 HIGHLIGHTED</span>
       </div>
       <div class="table-wrap">
         <table>
@@ -75,10 +82,11 @@
     </section>
 
     <section class="card">
+      <div class="kicker">02 // PARTICIPATION AUDIT</div>
       <div class="card-header">
         <h2>Individual Participation Records (Audit &amp; Verification)</h2>
       </div>
-      <p class="muted" style="font-size: 0.88rem; margin-top: 0;">
+      <p class="card-copy">
         Restricted to administrators for verification, score corrections, and reversals.
       </p>
       <div class="table-wrap">
@@ -103,10 +111,11 @@
     </section>
 
     <section class="card">
+      <div class="kicker">03 // USER PROVISIONING</div>
       <div class="card-header">
         <h2>Create Student or Volunteer</h2>
       </div>
-      <div id="create-user-alert" class="alert hidden"></div>
+      <div id="create-user-alert" class="alert hidden" role="status"></div>
       <form id="create-user-form" class="grid-2">
         <div>
           <label for="new-role">Role</label>
@@ -132,15 +141,16 @@
 
           <div id="new-games-wrap" class="hidden">
             <label for="new-games">Assign Games (hold Cmd/Ctrl for multiple)</label>
-            <select id="new-games" multiple style="min-height: 96px;"></select>
+            <select id="new-games" multiple class="select-multi"></select>
           </div>
 
-          <button class="btn" type="submit">Create Account</button>
+          <button class="btn btn-primary" type="submit">Create Account</button>
         </div>
       </form>
     </section>
 
     <section class="card">
+      <div class="kicker">04 // SYSTEM AUDIT LOG</div>
       <div class="card-header">
         <h2>Recent Audit Logs</h2>
       </div>

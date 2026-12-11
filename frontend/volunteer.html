@@ -3,37 +3,42 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Envision — Volunteer Scoring Portal</title>
+  <title>Envision 2026 — Volunteer Scoring Portal</title>
   <link rel="stylesheet" href="/static/css/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">ENVISION</span>
-      <span>Volunteer Portal</span>
+      <span class="brand-subtitle">VOLUNTEER PORTAL</span>
     </div>
     <div class="topbar-actions">
-      <span id="volunteer-name" class="muted" style="font-size: 0.9rem;"></span>
-      <button id="logout-btn" class="btn btn-secondary btn-sm">Sign Out</button>
+      <span id="volunteer-name" class="status-telemetry"></span>
+      <button id="logout-btn" class="btn btn-secondary btn-sm" type="button">Sign Out</button>
     </div>
   </header>
 
   <main class="container">
     <div class="page-header">
-      <h1>Check-In &amp; Scoring</h1>
-      <p class="muted" style="margin: 0; font-size: 0.92rem;">
-        Select your assigned game, scan the participant's QR pass, and record the match result.
-      </p>
+      <div>
+        <div class="kicker kicker-primary">
+          <span class="kicker-dot" aria-hidden="true"></span>
+          DESK TERMINAL // LIVE CHECK-IN
+        </div>
+        <h1>Check-In &amp; Scoring</h1>
+        <p class="page-subtitle">Select your assigned game, scan the participant's QR pass, and record the match result.</p>
+      </div>
     </div>
 
-    <div id="vol-alert" class="alert hidden"></div>
+    <div id="vol-alert" class="alert hidden" role="status"></div>
 
     <div class="grid-2">
       <!-- Left: Game Selection & Persistent QR Scanner -->
-      <section class="card">
+      <section class="card card-featured">
+        <div class="kicker kicker-primary">01 // GAME &amp; QR SCANNER</div>
         <div class="card-header">
-          <h2>1. Game &amp; QR Scanner</h2>
-          <span id="scanner-status-pill" class="pill pill-neutral">Scanner Off</span>
+          <h2>Scanner &amp; Token Input</h2>
+          <span id="scanner-status-pill" class="pill pill-neutral">[ SCANNER READY ]</span>
         </div>
 
         <form id="verify-form">
@@ -41,22 +46,27 @@
           <select id="game-select" required></select>
 
           <label for="qr-input">Student QR Pass Token</label>
-          <input id="qr-input" type="text" required placeholder="Scan QR or enter token (e.g. ENV-AIT-1001)" autocomplete="off" />
+          <input id="qr-input" class="input-mono" type="text" required placeholder="ENV-AIT-1001" autocomplete="off" />
 
           <div class="btn-row">
-            <button id="verify-btn" class="btn" type="submit">Verify Token</button>
-            <button id="scan-toggle-btn" class="btn btn-secondary" type="button">Start Camera Scan</button>
+            <button id="verify-btn" class="btn btn-primary btn-lg" type="submit">Verify Token</button>
+            <button id="scan-toggle-btn" class="btn btn-primary btn-lg" type="button">Start Camera Scan</button>
           </div>
         </form>
 
         <div id="scanner-box" class="scanner-box hidden">
           <div class="scanner-toolbar">
             <span id="scanner-hint" class="muted">Point camera at the participant's QR pass</span>
-            <span id="scanner-engine" class="muted" style="font-size: 0.78rem;"></span>
+            <span id="scanner-engine" class="muted"></span>
           </div>
           <div id="scanner-viewport" class="scanner-viewport">
             <video id="qr-video" autoplay playsinline muted></video>
-            <div class="scanner-reticle"></div>
+            <div class="scanner-reticle" aria-hidden="true">
+              <span class="scanner-corner scanner-corner-tl"></span>
+              <span class="scanner-corner scanner-corner-tr"></span>
+              <span class="scanner-corner scanner-corner-bl"></span>
+              <span class="scanner-corner scanner-corner-br"></span>
+            </div>
           </div>
           <canvas id="qr-canvas" class="hidden"></canvas>
         </div>
@@ -64,17 +74,18 @@
 
       <!-- Right: Participant Verification & Score Submission -->
       <section class="card">
+        <div class="kicker">02 // PARTICIPANT VERIFICATION</div>
         <div class="card-header">
-          <h2>2. Participant Verification</h2>
+          <h2>Verification &amp; Award</h2>
           <span id="verify-badge" class="pill pill-neutral hidden"></span>
         </div>
 
         <div id="verify-loading" class="loading-banner hidden">
-          <span class="spinner"></span>
+          <span class="spinner" aria-hidden="true"></span>
           <span id="verify-loading-text">Fetching participant details...</span>
         </div>
 
-        <div id="verify-empty" class="muted" style="font-size: 0.94rem;">
+        <div id="verify-empty" class="verify-empty-copy">
           Scan a student's QR pass or enter their token to verify registration and award points.
         </div>
 
@@ -94,18 +105,23 @@
           </div>
 
           <form id="submit-form" class="hidden">
+            <div class="score-legend" aria-label="Scoring tiers">
+              <span class="pill pill-winner">Winner +10</span>
+              <span class="pill pill-neutral">Participant +5</span>
+            </div>
+
             <label for="result-select">Game Result</label>
             <select id="result-select" required>
-              <option value="participant">Participated (5 points)</option>
-              <option value="winner">Winner (10 points)</option>
+              <option value="participant">Participant (+5 points)</option>
+              <option value="winner">Winner (+10 points)</option>
             </select>
 
             <label for="notes-input">Notes (optional)</label>
             <input id="notes-input" type="text" placeholder="Round or match notes" />
 
             <div class="btn-row">
-              <button id="submit-btn" class="btn" type="submit">Confirm &amp; Submit Points</button>
-              <button id="clear-btn" class="btn btn-secondary" type="button">Clear</button>
+              <button id="submit-btn" class="btn btn-primary btn-lg" type="submit">Confirm &amp; Submit Points</button>
+              <button id="clear-btn" class="btn btn-secondary btn-lg" type="button">Clear</button>
             </div>
           </form>
         </div>
