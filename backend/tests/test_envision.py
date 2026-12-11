@@ -340,6 +340,25 @@ def test_rate_limit_blocks_repeated_login_attempts(app_client):
     assert statuses[5] == 429, statuses
 
 
+def test_health_reports_database_and_cache(app_client):
+    client, _ = app_client
+    resp = client.get("/api/v1/health")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["status"] == "ok"
+    assert body["database_active"] is True
+    assert "redis_active" in body
+
+
+def test_security_headers_present(app_client):
+    client, _ = app_client
+    for route in ("/", "/api/v1/health"):
+        headers = client.get(route).headers
+        assert headers["X-Content-Type-Options"] == "nosniff"
+        assert headers["X-Frame-Options"] == "DENY"
+        assert headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+
+
 def test_no_legacy_name_references_in_repo():
     root = Path(__file__).resolve().parents[2]
     legacy_spaced = "hack" + " " + "vision"

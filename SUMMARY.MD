@@ -32,8 +32,10 @@
   - `submit_participation` — transactional score recording (`10` or `5` points computed authoritatively), idempotency replay protection, audit logging, and cache invalidation.
   - `compute_college_leaderboard` & `determine_winner` — authoritative college score aggregation, standard competition ranking, and explicit tie detection.
   - `get_admin_dashboard`, `get_admin_individual_records`, `correct_participation`, `get_audit_logs` — admin oversight, score corrections/reversals, and audit trail.
-- **Caching & Rate Limiting ([`cache.py`](backend/app/cache.py)):**
-  - `CacheService` backed by Redis (with in-memory fallback) for `envision:admin:college_leaderboard` and `envision:admin:event_stats`, `invalidate_competition_caches()`, and `check_rate_limit()`.
+- **Caching & Rate Limiting ([`cache.py`](backend/app/cache.py), [`rate_limit.py`](backend/app/rate_limit.py)):**
+  - `CacheService` backed by Redis (with in-memory fallback) for `envision:admin:college_leaderboard` and `envision:admin:event_stats`, plus `invalidate_competition_caches()`.
+  - SlowAPI per-IP limits: 120/min for `/api/` by default, 5/min for login and registration, 30/min for QR verification, 60/min for participation submission, 10/min for admin user creation. Memory storage by default; `RATE_LIMIT_STORAGE_URI` switches to Redis.
+- **Transport & headers:** Uvicorn proxy-header support (`FORWARDED_ALLOW_IPS`), security headers, and a health endpoint reporting database and Redis status.
 - **API Routers:**
   - [`auth.py`](backend/app/routers/auth.py): `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `GET /api/v1/auth/colleges`, `POST /api/v1/auth/register`
   - [`students.py`](backend/app/routers/students.py): `GET /api/v1/students/me`, `GET /api/v1/students/me/qr`, `GET /api/v1/students/me/participation`
@@ -52,13 +54,15 @@
 ## 3. Verification
 
 - **Automated Backend Tests ([`test_envision.py`](backend/tests/test_envision.py)):**
-  - `python3 -m pytest -v` → **11 passed** (RBAC isolation, unassigned game rejection, college score aggregation, duplicate & concurrent submission protection, tie handling, score correction/reversal, QR verification workflow, personal-email registration, and branding check).
+  - `python3 -m pytest -v` → **14 passed** (RBAC isolation, unassigned game rejection, college score aggregation, duplicate & concurrent submission protection, tie handling, score correction/reversal, QR verification workflow, personal-email registration, branding check, SlowAPI 429 enforcement, health reporting, and security headers).
 - **Frontend JS Syntax Check:**
   - `node --check` passed on all 6 JS modules (`login.js`, `signup.js`, `student.js`, `volunteer.js`, `admin.js`, `qr.js`).
 
 ---
 
 ## 4. Remaining / Optional Tasks for Live Event Production
+
+Full phased plan with acceptance criteria: [`docs/MVP_PLAN.md`](docs/MVP_PLAN.md).
 
 1. **HTTPS for Mobile Camera Scanning:** Browsers require HTTPS (except `localhost`) to access the phone camera on campus Wi-Fi/LAN. Put Nginx/Caddy or a reverse proxy with TLS in front of Uvicorn for multi-device volunteer phones.
 2. **PostgreSQL Connection Pooling:** `db.py` currently opens a new `psycopg.connect()` per request; adding `psycopg_pool.ConnectionPool` (or PgBouncer) will improve throughput under 2,000+ concurrent users.

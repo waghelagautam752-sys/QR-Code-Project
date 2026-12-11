@@ -177,12 +177,16 @@ def submit_participation(
                 message="Participation already recorded for this idempotency key",
             )
 
+        # Serialize concurrent submissions for the same student on PostgreSQL.
+        # The UNIQUE(student_id, game_id) constraint remains the authoritative guard.
+        student_lock = " FOR UPDATE OF u" if db.is_postgres else ""
         student = conn.fetchone(
-            """
+            f"""
             SELECT u.id, u.full_name, u.college_id, u.is_active, c.name AS college_name
             FROM users u
             JOIN colleges c ON c.id = u.college_id
             WHERE u.qr_token = ? AND u.role = 'student'
+            {student_lock}
             """,
             (clean_token,),
         )

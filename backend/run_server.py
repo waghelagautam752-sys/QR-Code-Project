@@ -119,7 +119,14 @@ def main() -> None:
     try:
         import uvicorn  # type: ignore
 
-        uvicorn.run("backend.app.main:app", host=host, port=port, reload=False)
+        uvicorn.run(
+            "backend.app.main:app",
+            host=host,
+            port=port,
+            reload=False,
+            proxy_headers=True,
+            forwarded_allow_ips=os.getenv("FORWARDED_ALLOW_IPS", "127.0.0.1"),
+        )
     except ImportError:
         from backend.app.main import app
 

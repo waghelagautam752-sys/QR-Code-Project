@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
@@ -56,6 +56,18 @@ def create_app(
     if enable_rate_limit:
         app.add_middleware(APIRateLimitMiddleware)
 
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=()")
+        is_https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+        if is_https:
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        return response
+
     app.include_router(auth.router)
     app.include_router(students.router)
     app.include_router(volunteers.router)
@@ -63,9 +75,16 @@ def create_app(
 
     @app.get("/api/v1/health")
     def health_check():
+        database_active = True
+        try:
+            with db.connection() as conn:
+                conn.fetchone("SELECT 1 AS ok")
+        except Exception:
+            database_active = False
         return {
-            "status": "ok",
+            "status": "ok" if database_active else "degraded",
             "project": "Envision",
+            "database_active": database_active,
             "redis_active": cache.is_redis_active,
         }
 

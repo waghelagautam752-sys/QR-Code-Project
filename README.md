@@ -7,7 +7,7 @@ Students carry a unique QR pass, volunteers scan and score them at assigned game
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15%2B-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Tests](https://img.shields.io/badge/tests-11%20passing-2ea44f?style=flat-square)](#testing)
+[![Tests](https://img.shields.io/badge/tests-14%20passing-2ea44f?style=flat-square)](#testing)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white)](Dockerfile)
 
 ---
@@ -26,6 +26,7 @@ Students carry a unique QR pass, volunteers scan and score them at assigned game
 - [API overview](#api-overview)
 - [Testing](#testing)
 - [Security model](#security-model)
+- [MVP implementation plan](#mvp-implementation-plan)
 - [Known limitations & roadmap](#known-limitations--roadmap)
 - [Documentation](#documentation)
 - [Contributing](#contributing)
@@ -266,7 +267,7 @@ Authorization: Bearer <access_token>
 python -m pytest -v
 ```
 
-Current result: **11 passed** (`backend/tests/test_envision.py`), covering RBAC isolation, unassigned-game rejection, college score aggregation, duplicate and concurrent submission protection, tie handling, score correction/reversal, the QR verification workflow, personal-email registration, and branding.
+Current result: **14 passed** (`backend/tests/test_envision.py`), covering RBAC isolation, unassigned-game rejection, college score aggregation, duplicate and concurrent submission protection, tie handling, score correction/reversal, the QR verification workflow, personal-email registration, branding, SlowAPI 429 enforcement, health reporting and security headers.
 
 Frontend syntax check (no build step):
 
@@ -285,6 +286,10 @@ Tests run against SQLite and the in-memory cache by default; a run against live 
 - **Rate limiting:** SlowAPI per-IP limits (`login`/`register` 5/min, QR verify 30/min, participation 60/min, admin user creation 10/min, default API 120/min). In-memory by default; set `RATE_LIMIT_STORAGE_URI` to Redis for multiple instances.
 - **Data minimization:** students never receive college totals, rankings or other students' records.
 
+## MVP implementation plan
+
+The phased plan is in [`docs/MVP_PLAN.md`](docs/MVP_PLAN.md): HTTPS/proxy, connection pooling and migrations, QR/session hardening, observability, offline resilience, load testing, and the deferred 100K scale steps. Each phase has ordered steps and acceptance criteria.
+
 ## Known limitations & roadmap
 
 Documented in [`SUMMARY.MD`](SUMMARY.MD) and the planning docs:
@@ -302,7 +307,8 @@ For the 800-person capacity plan and the 100K-ready scale foundations, see [`doc
 
 - [API reference](docs/API.md)
 - [Deployment guide](docs/DEPLOYMENT.md)
-- [Planning & architecture documents](docs/planning/README.md) — research blueprint, PRD, specs workbook, system design, infrastructure/load plan, runbook, scale foundations
+- [MVP implementation plan](docs/MVP_PLAN.md) - phased steps, stack decisions, acceptance criteria
+- [Planning & architecture documents](docs/planning/README.md) - research blueprint, PRD, specs workbook, system design, infrastructure/load plan, runbook, scale foundations
 - [Implementation summary](SUMMARY.MD)
 
 ## Contributing

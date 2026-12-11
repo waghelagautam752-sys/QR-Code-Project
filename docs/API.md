@@ -36,3 +36,11 @@ Restricted exclusively to administrators.
 - `GET /api/v1/admin/winner` — Winning college determination (or explicit tie report with `is_tie: true` and `tied_colleges`).
 - `PATCH /api/v1/admin/participation/{participation_id}` — Correct or reverse a participation record (`is_valid`, `result`, `notes`) with audit logging and cache invalidation.
 - `GET /api/v1/admin/audit-logs` — Recent audit trail entries.
+
+## Health
+
+- `GET /api/v1/health` — returns `status` (`ok` or `degraded`), `database_active`, `redis_active` and the project name. Use it for uptime checks.
+
+## Rate limiting
+
+API traffic is limited with SlowAPI. Exceeding a limit returns **HTTP 429** with a JSON detail message. Defaults: 120/min for `/api/`, 5/min for login and registration, 30/min for QR verification, 60/min for participation submission. Static assets and HTML pages are not counted. Configure with `RATE_LIMIT_REQUESTS`, `RATE_LIMIT_WINDOW_SECONDS` and `RATE_LIMIT_STORAGE_URI`.

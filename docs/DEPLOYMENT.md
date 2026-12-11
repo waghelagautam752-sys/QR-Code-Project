@@ -59,6 +59,33 @@ PostgreSQL automatically initializes using `database/schema.sql`.
    uvicorn backend.app.main:app --host 0.0.0.0 --port 8000
    ```
 
+## Reverse Proxy, HTTPS and Client IPs
+
+Phone camera access requires a secure context (HTTPS, or `localhost`). Terminate TLS at Caddy, Nginx or Traefik and forward traffic to Uvicorn.
+
+Uvicorn must trust the proxy before it accepts `X-Forwarded-For`:
+
+```bash
+uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 \
+  --proxy-headers --forwarded-allow-ips "10.0.0.0/8"
+```
+
+- `FORWARDED_ALLOW_IPS` is read by `backend/run_server.py` and by the Dockerfile (default `127.0.0.1`).
+- Set it to the proxy address or network. Use `*` only when port 8000 is **not** reachable directly from the internet.
+- Without this, every request appears to come from the proxy and per-IP rate limits punish everyone.
+
+Minimal Caddy:
+
+```caddyfile
+envision.example.com {
+    reverse_proxy app:8000
+}
+```
+
+**CORS:** the frontend and API are served from the same origin, so no CORS middleware is configured. If you split them (for example a CDN frontend), add `CORSMiddleware` with explicit allowed origins.
+
+**Workers:** 2 Uvicorn workers fit a 512 MB instance; increase only after measuring memory and DB connections.
+
 ## Managed PostgreSQL on Neon
 
 [Neon](https://neon.tech) is a serverless PostgreSQL provider with a permanent free plan. It is a good fit for a college event: the application only needs a standard PostgreSQL connection string, so **no code changes are required**.

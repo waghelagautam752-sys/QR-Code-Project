@@ -1,4 +1,4 @@
-"""Redis cache and shared rate limiter with thread-safe in-memory fallback."""
+"""Redis cache with a thread-safe in-memory fallback."""
 
 import json
 import threading
@@ -16,7 +16,7 @@ COMPETITION_CACHE_KEYS = (
 
 
 class CacheService:
-    """Caches admin college leaderboards/stats and enforces rate limits."""
+    """Caches admin college leaderboards/stats with a Redis or in-memory backend."""
 
     def __init__(self, redis_url: str, default_ttl: int = 60) -> None:
         self.redis_url = redis_url
@@ -24,7 +24,6 @@ class CacheService:
         self._redis_client: Any = None
         self._lock = threading.RLock()
         self._memory_store: dict[str, tuple[str, float]] = {}
-        self._rate_counters: dict[str, tuple[int, float]] = {}
         self._init_redis()
 
     def _init_redis(self) -> None:
@@ -87,31 +86,3 @@ class CacheService:
     def invalidate_competition_caches(self) -> None:
         """Invalidate all cached admin competition aggregates after score changes."""
         self.delete(*COMPETITION_CACHE_KEYS)
-
-    def check_rate_limit(self, identifier: str, limit: int, window_seconds: int) -> tuple[bool, int]:
-        """Fixed-window rate limiter backed by Redis (or in-memory fallback)."""
-        bucket = f"envision:rl:{identifier}"
-        if self._redis_client is not None:
-            try:
-                pipe = self._redis_client.pipeline()
-                pipe.incr(bucket)
-                pipe.ttl(bucket)
-                count, ttl = pipe.execute()
-                if ttl == -1:
-                    self._redis_client.expire(bucket, window_seconds)
-                remaining = max(0, limit - int(count))
-                return int(count) <= limit, remaining
-            except Exception:
-                pass
-
-        now = time.monotonic()
-        with self._lock:
-            entry = self._rate_counters.get(bucket)
-            if entry is None or now >= entry[1]:
-                self._rate_counters[bucket] = (1, now + window_seconds)
-                return True, max(0, limit - 1)
-            count, reset_at = entry
-            new_count = count + 1
-            self._rate_counters[bucket] = (new_count, reset_at)
-            remaining = max(0, limit - new_count)
-            return new_count <= limit, remaining
