@@ -233,6 +233,13 @@ Docker Compose also defines service-level variables for the database container: 
 | `httpx` | `>=0.27.0` | 0.28.1 |
 | `pytest` | `>=8.0.0` | 9.2.0 |
 
+### Version control
+
+- **Code:** `main` is deployable. Use short-lived branches and pull requests for changes; merge only after `pytest` passes.
+- **Releases:** tag the event build (for example `v1.0-event`) and deploy the tag, not an untagged working copy.
+- **Dependencies:** `requirements.txt` uses lower-bound constraints. After a load test, pin exactly with `pip freeze > requirements.lock.txt` so the event deployment is reproducible.
+- **Secrets:** never committed; `.env` is ignored. Rotate `JWT_SECRET` and demo passwords before the event.
+
 ### What you need
 
 | I want to… | You need |
