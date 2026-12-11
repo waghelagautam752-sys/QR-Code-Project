@@ -39,3 +39,83 @@ PostgreSQL automatically initializes using `database/schema.sql`.
    ```bash
    uvicorn backend.app.main:app --host 0.0.0.0 --port 8000
    ```
+
+## Managed PostgreSQL on Neon
+
+[Neon](https://neon.tech) is a serverless PostgreSQL provider with a permanent free plan. It is a good fit for a college event: the application only needs a standard PostgreSQL connection string, so **no code changes are required**.
+
+At the time of writing, the Neon free plan includes roughly 100 CU-hours per project, 1 GB of storage per project and 5 GB of egress per project, with compute scaling to zero after about 5 minutes of inactivity. Check the current [Neon pricing page](https://neon.com/pricing) before relying on these limits.
+
+### 1. Create the project
+
+1. Sign in at [console.neon.tech](https://console.neon.tech) and create a project (for example `envision`).
+2. Create or use the default database, for example `envision`.
+3. Open **Connect** and copy the **pooled** connection string.
+
+### 2. Use the pooled connection string
+
+The application opens a database connection per request (`backend/app/db.py`), so prefer Neon's pooled endpoint:
+
+```text
+postgresql://USER:PASSWORD@ep-xxxx-pooler.REGION.aws.neon.tech/envision?sslmode=require
+```
+
+- The host contains `-pooler` when pooling is enabled.
+- Keep `sslmode=require`; Neon requires TLS.
+- Avoid pasting the direct (non-pooled) host into a high-traffic deployment unless connection pooling is added to the app.
+- Adding `psycopg_pool` or PgBouncer remains the recommended next step for sustained concurrency.
+
+### 3. Configure the environment
+
+```bash
+DATABASE_URL="postgresql://USER:PASSWORD@ep-xxxx-pooler.REGION.aws.neon.tech/envision?sslmode=require"
+JWT_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+REDIS_URL="redis://localhost:6379/0"   # optional; the app falls back to in-memory cache
+```
+
+Never commit `.env` or the connection string. `.env` is already ignored by git.
+
+### 4. Apply the schema
+
+```bash
+psql "$DATABASE_URL" -f database/schema.sql
+```
+
+On first application start, demo data is seeded automatically if the database is empty. Seeded accounts use the password `Envision@2026`; remove or change them before a real event.
+
+### 5. Run and verify
+
+```bash
+uvicorn backend.app.main:app --host 0.0.0.0 --port 8000
+```
+
+- http://localhost:8000/docs
+- http://localhost:8000/api/v1/health
+- `psql "$DATABASE_URL" -c "\dt"` should list `colleges`, `users`, `games`, `volunteer_game_assignments`, `participations` and `audit_logs`.
+
+### Operational notes
+
+| Topic | What to know |
+|---|---|
+| Cold start | Compute suspends after ~5 idle minutes; the first query afterwards is slower. Warm the database before the event. |
+| Connection limits | Use the pooled endpoint; watch for "too many connections" during load tests. |
+| Quotas | 100 CU-hours and 5 GB egress per project on free. A single-day event uses a small fraction. |
+| Storage | 1 GB per project is far above the expected event data size. |
+| Backups | Use Neon branches/restore or `pg_dump "$DATABASE_URL" > envision-$(date +%F).sql` before the event. |
+| Region | Pick the region closest to the app host to reduce latency. |
+
+### Restore a backup
+
+```bash
+psql "$DATABASE_URL" -f envision-2026-12-11.sql
+```
+
+## Pre-event deployment checklist
+
+- [ ] `JWT_SECRET` is a strong random value (not the development default).
+- [ ] Demo accounts removed or passwords changed.
+- [ ] HTTPS configured (required for mobile camera scanning).
+- [ ] Database warmed and a backup taken.
+- [ ] Rate limits tuned for shared campus NAT IPs.
+- [ ] `/api/v1/health` returns `{"status": "ok"}`.
+- [ ] Load test and scan drills completed.
