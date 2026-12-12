@@ -20,6 +20,8 @@ const submitBtn = document.getElementById("submit-btn");
 const clearBtn = document.getElementById("clear-btn");
 
 const scanToggleBtn = document.getElementById("scan-toggle-btn");
+const scanPhotoBtn = document.getElementById("scan-photo-btn");
+const qrFileInput = document.getElementById("qr-file-input");
 const scannerBox = document.getElementById("scanner-box");
 const scannerViewport = document.getElementById("scanner-viewport");
 const scannerStatusPill = document.getElementById("scanner-status-pill");
@@ -336,8 +338,11 @@ async function scanLoop() {
 }
 
 async function startScanner() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    showAlert("Camera access is unavailable in this browser. Enter the QR token manually.", "warning");
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showAlert(
+      "Live camera streaming requires HTTPS or localhost on phones. Use \"Scan Photo / Camera\" right now — it works on every device over Wi-Fi.",
+      "warning"
+    );
     return;
   }
 
@@ -347,15 +352,25 @@ async function startScanner() {
 
   try {
     nativeDetector = await initDetector();
-    mediaStream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: { ideal: "environment" },
-        width: { ideal: 640 },
-        height: { ideal: 480 },
-      },
-      audio: false,
-    });
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+        },
+        audio: false,
+      });
+    } catch (_) {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: true,
+        audio: false,
+      });
+    }
 
+    videoEl.setAttribute("playsinline", "true");
+    videoEl.setAttribute("webkit-playsinline", "true");
+    videoEl.muted = true;
     videoEl.srcObject = mediaStream;
     await videoEl.play();
 
@@ -379,6 +394,79 @@ scanToggleBtn.addEventListener("click", () => {
     stopScanner();
   } else {
     startScanner();
+  }
+});
+
+// Universal cross-device QR photo/camera fallback (works on iOS, Android, and plain HTTP Wi-Fi)
+async function decodeImageFile(file) {
+  const imgUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Could not load selected image"));
+      el.src = imgUrl;
+    });
+
+    const detector = await initDetector();
+    if (detector) {
+      try {
+        const codes = await detector.detect(img);
+        if (codes && codes.length > 0 && codes[0].rawValue) {
+          return codes[0].rawValue;
+        }
+      } catch (_) {}
+    }
+
+    if (typeof window.jsQR === "function") {
+      const ctx = canvasEl.getContext("2d", { willReadFrequently: true });
+      const widths = [Math.min(1000, img.naturalWidth), Math.min(640, img.naturalWidth), Math.min(400, img.naturalWidth)];
+      for (const targetW of widths) {
+        if (targetW < 1) continue;
+        const scale = targetW / img.naturalWidth;
+        const targetH = Math.max(1, Math.round(img.naturalHeight * scale));
+        canvasEl.width = targetW;
+        canvasEl.height = targetH;
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        const data = ctx.getImageData(0, 0, targetW, targetH);
+        const code = window.jsQR(data.data, targetW, targetH, {
+          inversionAttempts: "attemptBoth",
+        });
+        if (code && code.data) {
+          return code.data;
+        }
+      }
+    }
+    return null;
+  } finally {
+    URL.revokeObjectURL(imgUrl);
+  }
+}
+
+scanPhotoBtn.addEventListener("click", () => {
+  qrFileInput.value = "";
+  qrFileInput.click();
+});
+
+qrFileInput.addEventListener("change", async () => {
+  const file = qrFileInput.files && qrFileInput.files[0];
+  if (!file) return;
+  hideAlert();
+  setScannerPill("Reading QR Image...", "warning");
+  try {
+    const token = await decodeImageFile(file);
+    if (!token) {
+      setScannerPill("No QR Found", "invalid");
+      showAlert("Could not detect a QR code in that photo. Try moving closer with better lighting.", "warning");
+      return;
+    }
+    qrInput.value = token.trim();
+    const gameId = Number(gameSelect.value);
+    setScannerPill(`Detected: ${token.trim()}`, "winner");
+    await verifyParticipant(token.trim(), gameId, true);
+  } catch (err) {
+    setScannerPill("Read Error", "invalid");
+    showAlert(err.message || "Unable to read QR image.", "error");
   }
 });
 

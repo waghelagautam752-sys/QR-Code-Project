@@ -51,6 +51,8 @@
           <div class="btn-row">
             <button id="verify-btn" class="btn btn-primary btn-lg" type="submit">Verify Token</button>
             <button id="scan-toggle-btn" class="btn btn-primary btn-lg" type="button">Start Camera Scan</button>
+            <button id="scan-photo-btn" class="btn btn-secondary btn-lg" type="button">Scan Photo / Camera</button>
+            <input id="qr-file-input" type="file" accept="image/*" capture="environment" class="hidden" />
           </div>
         </form>
 
@@ -60,7 +62,7 @@
             <span id="scanner-engine" class="muted"></span>
           </div>
           <div id="scanner-viewport" class="scanner-viewport">
-            <video id="qr-video" autoplay playsinline muted></video>
+            <video id="qr-video" autoplay playsinline webkit-playsinline muted></video>
             <div class="scanner-reticle" aria-hidden="true">
               <span class="scanner-corner scanner-corner-tl"></span>
               <span class="scanner-corner scanner-corner-tr"></span>
