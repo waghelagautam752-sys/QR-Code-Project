@@ -35,7 +35,10 @@ PostgreSQL automatically initializes using `database/schema.sql`.
    ```bash
    pip install -r requirements.txt
    ```
-3. Start the Envision server:
+3. Start the Envision server (multi-worker with Redis):
    ```bash
-   uvicorn backend.app.main:app --host 0.0.0.0 --port 8000
+   export PGPASSWORD='your_postgres_password'
+   export DATABASE_URL="postgresql://postgres@localhost:5432/envision"
+   export REDIS_URL="redis://localhost:6379/0"
+   python -m uvicorn backend.app.main:app --host 0.0.0.0 --port 8001 --workers 4
    ```

@@ -8,6 +8,9 @@ All protected endpoints require `Authorization: Bearer <token>`.
 
 - `POST /api/v1/auth/login` — Authenticate with `email` and `password`, returns JWT `access_token` and `user` profile.
 - `GET /api/v1/auth/me` — Return the authenticated user's profile.
+- `GET /api/v1/auth/colleges` — Public list of participating colleges (`id`, `name`, `code`) for student registration.
+- `POST /api/v1/auth/register` — Register a new student account (`full_name`, `email`, `password`, `college_id`), automatically generate a unique QR pass (`ENV-<CODE>-<HEX>`), and return a JWT.
+- `GET /api/v1/health` — Health check reporting service status and whether Redis is active (`redis_active`).
 
 ## Student Endpoints (`role = student`)
 
@@ -36,3 +39,5 @@ Restricted exclusively to administrators.
 - `GET /api/v1/admin/winner` — Winning college determination (or explicit tie report with `is_tie: true` and `tied_colleges`).
 - `PATCH /api/v1/admin/participation/{participation_id}` — Correct or reverse a participation record (`is_valid`, `result`, `notes`) with audit logging and cache invalidation.
 - `GET /api/v1/admin/audit-logs` — Recent audit trail entries.
+- `GET /api/v1/admin/games` — List all games available for volunteer assignment.
+- `POST /api/v1/admin/users` — Create a new `student` (with automatic QR pass) or `volunteer` (with optional `game_ids` assignments).

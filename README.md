@@ -19,9 +19,10 @@
 - **Database:** Normalized PostgreSQL schema (`database/schema.sql`) with `colleges`, `users`, `games`, `volunteer_game_assignments`, `participations` (`UNIQUE(student_id, game_id)`), and `audit_logs`. Includes a SQLite adapter for local development and automated testing.
 - **Caching & Rate Limiting:** Redis (`backend/app/cache.py`) for admin college leaderboard caching, event statistics caching, and shared API rate limiting, with automatic cache invalidation on score changes.
 - **Frontend:** Role-isolated dashboards (`frontend/`):
-  - **Student Portal (`/student`):** Student name, college name, unique QR pass, and personal per-game participation history (no cumulative score, no rankings, no leaderboards).
-  - **Volunteer Portal (`/volunteer`):** Assigned games, QR verification, participant eligibility check, and participation submission.
-  - **Admin Portal (`/admin`):** College competition stats, college leaderboard, winner/tie determination, individual audit records, score correction/reversal, and audit logs.
+  - **Auth (`/`, `/signup`):** Sign-in and student self-registration with automatic QR pass generation.
+  - **Student Portal (`/student`):** Student name, college name, scannable ISO SVG QR pass (`qrcode-generator`), and personal per-game participation history (no cumulative score, no rankings, no leaderboards).
+  - **Volunteer Portal (`/volunteer`):** Assigned games, persistent high-speed QR camera scanner (native `BarcodeDetector` + downscaled `jsQR` fallback with deduplication), participant eligibility check, and participation submission.
+  - **Admin Portal (`/admin`):** College competition stats, college leaderboard, winner/tie determination, individual audit records, score correction/reversal, multi-user/volunteer creation, and audit logs.
 
 ## Running Tests
 
@@ -31,6 +32,6 @@ python3 -m pytest -v
 
 ## Documentation
 
+- [Project Summary](SUMMARY.MD)
 - [API Documentation](docs/API.md)
 - [Deployment Documentation](docs/DEPLOYMENT.md)
-# QR-Code-Project
