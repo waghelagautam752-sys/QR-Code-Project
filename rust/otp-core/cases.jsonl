@@ -1,0 +1,12 @@
+{"name":"derive-normal","args":["derive","00000000000000000000000000000000"]}
+{"name":"derive-leading-zero","args":["derive","00000000000000000000000000000006"]}
+{"name":"derive-other-id","args":["derive","ffffffffffffffffffffffffffffffff"]}
+{"name":"derive-empty","args":["derive",""]}
+{"name":"derive-utf8","args":["derive","démo-学生"]}
+{"name":"verify-correct","args":["verify","00000000000000000000000000000006","039611"]}
+{"name":"verify-wrong-id","args":["verify","00000000000000000000000000000000","039611"]}
+{"name":"verify-no-leading-zero","args":["verify","00000000000000000000000000000006","39611"]}
+{"name":"verify-unicode-digits","args":["verify","00000000000000000000000000000006","０３９６１１"]}
+{"name":"verify-wrong","args":["verify","00000000000000000000000000000006","039612"]}
+{"name":"invalid-command","args":["send","example"]}
+{"name":"missing-argument","args":["verify","00000000000000000000000000000006"]}

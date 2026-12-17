@@ -126,6 +126,8 @@ def test_resend_expiry_and_guess_limit(queue):
 def test_provider_backoff_and_no_retry_for_uncertain_outcome(queue):
     first, second, third = make_students(queue, 3)
     a = queue.enqueue(first, "+12025550100", key())
+    # Establish FIFO order instead of tying on timestamps and sorting by random UUID.
+    queue.clock.now += 1
     b = queue.enqueue(second, "+12025550101", key())
     responses = iter([
         httpx.Response(429, headers={"Retry-After": "9"}),
