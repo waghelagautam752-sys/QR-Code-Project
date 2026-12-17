@@ -1158,6 +1158,8 @@ Many volunteers may share one campus NAT IP. If legitimate users hit 429, raise 
 
 **MVP definition:** the smallest system that can safely run the event:
 
+Optional WhatsApp phone verification is separate from the QR MVP; see the [OTP deployment and rate-limit runbook](docs/WHATSAPP_OTP.md).
+
 1. A student registers and receives a working QR pass.
 2. A volunteer scans it, verifies eligibility and records a result once.
 3. Duplicate, concurrent and unauthorized submissions are impossible or rejected.
@@ -1727,7 +1729,7 @@ SELECT action, count(*) FROM audit_logs
 | Product | Typical price | Why unnecessary |
 |---|---|---|
 | Managed auth (Auth0/Clerk/Firebase) | $0–25+/mo | Three roles; outsourcing adds a vendor and a PII processor |
-| SMS/OTP | ~₹0.1–0.5/SMS | No OTP; nothing is sent |
+| SMS/OTP | ~₹0.1–0.5/SMS | Off by default; optional WhatsApp Cloud API pricing is separate |
 | Transactional email | $0–20/mo | Nothing is emailed |
 | AI/LLM API | Usage-based | Assistant is optional and off the critical path |
 | Paid QR API | $5–50/mo | QR encoding is a local library |

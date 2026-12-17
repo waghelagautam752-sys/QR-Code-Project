@@ -297,9 +297,12 @@ class Database:
             with self.transaction() as conn:
                 conn.raw_conn.execute(postgres_schema_sql)
         else:
-            with self._lock:
-                raw = self._connect_raw()
-                try:
-                    raw.executescript(SQLITE_SCHEMA)
-                finally:
-                    raw.close()
+            self.apply_sqlite_script(SQLITE_SCHEMA)
+
+    def apply_sqlite_script(self, sql: str) -> None:
+        with self._lock:
+            raw = self._connect_raw()
+            try:
+                raw.executescript(sql)
+            finally:
+                raw.close()

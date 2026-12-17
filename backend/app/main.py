@@ -12,8 +12,9 @@ from slowapi.errors import RateLimitExceeded
 from .cache import CacheService
 from .config import Settings, get_settings
 from .db import Database
+from .otp import OTPConfig, OTPQueue
 from .rate_limit import APIRateLimitMiddleware, limiter
-from .routers import admin, auth, students, volunteers
+from .routers import admin, auth, students, volunteers, whatsapp_otp
 from .seed import seed_demo_data
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -27,6 +28,9 @@ def create_app(
     enable_rate_limit: bool = True,
 ) -> FastAPI:
     cfg = settings or get_settings()
+    otp_config = OTPConfig.from_env()
+    if otp_config and (len(cfg.jwt_secret.encode()) < 32 or cfg.jwt_secret == "envision-dev-secret-change-in-production"):
+        raise ValueError("Set a strong, unique JWT_SECRET before enabling WhatsApp OTP")
 
     app = FastAPI(
         title="Envision API",
@@ -41,6 +45,11 @@ def create_app(
     pg_schema = SCHEMA_PATH.read_text(encoding="utf-8") if SCHEMA_PATH.exists() else None
     if not db.is_postgres or pg_schema is not None:
         db.init_schema(postgres_schema_sql=pg_schema)
+    if otp_config:
+        if not db.is_postgres:
+            db.apply_sqlite_script((ROOT_DIR / "database" / "whatsapp_otp.sql").read_text(encoding="utf-8"))
+        with db.connection() as conn:
+            conn.fetchone("SELECT next_at FROM whatsapp_pacer WHERE id = 1")
     if seed_on_startup:
         seed_demo_data(db)
 
@@ -49,6 +58,7 @@ def create_app(
     app.state.settings = cfg
     app.state.db = db
     app.state.cache = cache
+    app.state.otp_queue = OTPQueue(db, otp_config) if otp_config else None
 
     # SlowAPI: in-memory counters by default, Redis via RATE_LIMIT_STORAGE_URI.
     limiter.enabled = enable_rate_limit
@@ -73,6 +83,7 @@ def create_app(
     app.include_router(students.router)
     app.include_router(volunteers.router)
     app.include_router(admin.router)
+    app.include_router(whatsapp_otp.router)
 
     @app.get("/api/v1/health")
     def health_check():
@@ -116,4 +127,5 @@ def create_app(
     return app
 
 
-app = create_app(seed_on_startup=True)
+# Preserve the local demo by default, but never auto-seed known credentials in OTP mode.
+app = create_app(seed_on_startup=OTPConfig.from_env() is None)

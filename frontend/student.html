@@ -70,6 +70,27 @@
       </section>
     </div>
 
+    <section class="card hidden" id="whatsapp-otp">
+      <div class="card-header"><h2>Verify a WhatsApp Number</h2></div>
+      <form id="wa-send">
+        <div class="form-group">
+          <label for="wa-phone">Mobile number (include country code)</label>
+          <input id="wa-phone" type="tel" autocomplete="tel" placeholder="+919876543210" maxlength="16" required />
+        </div>
+        <p><label><input id="wa-consent" type="checkbox" required /> Send a one-time code to my number on WhatsApp.</label></p>
+        <button class="btn btn-primary" type="submit">Request Code</button>
+      </form>
+      <form id="wa-verify" class="hidden">
+        <div class="form-group">
+          <label for="wa-code">Six-digit WhatsApp code</label>
+          <input id="wa-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+        </div>
+        <button class="btn btn-primary" type="submit">Verify Code</button>
+        <button class="btn btn-secondary" id="wa-status" type="button">Check Delivery Status</button>
+      </form>
+      <p id="wa-message" role="status"></p>
+    </section>
+
     <section class="card">
       <div class="kicker">03 // PERSONAL LOG</div>
       <div class="card-header">
@@ -94,5 +115,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script type="module" src="/static/js/student.js"></script>
+  <script type="module" src="/static/js/whatsapp-otp.js"></script>
 </body>
 </html>
