@@ -176,6 +176,8 @@ def test_cap_counts_previous_day_jobs(queue):
 
 def test_dry_run_2001_distinct_otp_sends(queue):
     count = 2001
+    # Event rehearsal only: keep conservative production defaults and tune to the Meta account.
+    queue.config = OTPConfig("k" * 40, per_day=2100, sends_per_second=8)
     students = make_students(queue, count)
     ids = [queue.enqueue(user, f"+1202555{n:04d}", key()) for n, user in enumerate(students)]
     seen = set()
@@ -197,12 +199,12 @@ def test_dry_run_2001_distinct_otp_sends(queue):
         for _ in ids:
             job, _ = queue.claim_next()
             assert job
-            assert queue.claim_next() == (None, 0.25)
+            assert queue.claim_next() == (None, 0.125)
             assert dispatch(queue, sender, job) == "accepted"
-            queue.clock.now += 0.25
+            queue.clock.now += 0.125
         assert queue.claim_next()[0] is None
     assert seen == set(ids) and len(recipients) == count
-    assert queue.clock.now - start < 600
+    assert queue.clock.now - start <= 300
     with queue.db.connection() as conn:
         assert conn.fetchone("SELECT COUNT(*) AS n FROM whatsapp_otp WHERE phone IS NOT NULL")["n"] == 0
 
