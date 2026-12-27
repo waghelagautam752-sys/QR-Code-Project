@@ -5,8 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Envision 2026 — Inter-College Competition Platform</title>
   <link rel="stylesheet" href="/static/css/styles.css" />
+  <link rel="stylesheet" href="/static/css/intro.css" />
 </head>
-<body>
+<body class="intro-active">
+  <div id="intro-overlay" class="intro-overlay" role="presentation" aria-label="Envision Arena intro animation">
+    <canvas id="intro-canvas" class="intro-canvas" aria-hidden="true"></canvas>
+    <div id="intro-vignette" class="intro-vignette" aria-hidden="true"></div>
+    <div class="intro-stage">
+      <div id="intro-lockup" class="intro-lockup">
+        <div id="intro-word-envision" class="intro-word intro-word--envision" aria-label="ENVISION"></div>
+        <div id="intro-word-arena" class="intro-word intro-word--arena" aria-label="ARENA"></div>
+        <div id="intro-rim-line" class="intro-rim-line" aria-hidden="true"></div>
+        <div id="intro-sweep" class="intro-sweep" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div id="intro-blackout" class="intro-blackout" aria-hidden="true"></div>
+    <button id="intro-skip" class="intro-skip" type="button">Skip Intro</button>
+  </div>
+
+  <div class="site-shell">
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">ENVISION</span>
@@ -92,7 +109,9 @@
       </div>
     </section>
   </main>
+  </div>
 
+  <script src="/static/js/intro.js"></script>
   <script type="module" src="/static/js/login.js"></script>
 </body>
 </html>
