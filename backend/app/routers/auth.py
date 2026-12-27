@@ -28,7 +28,7 @@ router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
 
 
 @router.post("/login", response_model=LoginResponse)
-@limiter.limit("5/minute")
+@limiter.limit("30/minute")
 def login(
     request: Request,
     payload: LoginRequest,
@@ -90,7 +90,7 @@ def list_colleges(db: Database = Depends(get_db)) -> list[CollegeOption]:
 
 
 @router.post("/register", response_model=LoginResponse, status_code=status.HTTP_201_CREATED)
-@limiter.limit("5/minute")
+@limiter.limit("60/minute")
 def register_student(
     request: Request,
     payload: StudentRegisterRequest,

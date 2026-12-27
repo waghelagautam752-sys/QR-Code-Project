@@ -333,11 +333,43 @@ def test_rate_limit_blocks_repeated_login_attempts(app_client):
         client.post(
             "/api/v1/auth/login",
             json={"email": "nobody@ait.edu", "password": "wrong-password"},
+            headers={"X-Vercel-Forwarded-For": "203.0.113.10"},
         ).status_code
-        for _ in range(6)
+        for _ in range(31)
     ]
-    assert statuses[:5] == [401] * 5, statuses
-    assert statuses[5] == 429, statuses
+    assert statuses[:30] == [401] * 30, statuses
+    assert statuses[30] == 429, statuses
+
+    # Phone B on a different carrier IP must NOT be blocked when Phone A hits 429
+    phone_b = client.post(
+        "/api/v1/auth/login",
+        json={"email": "nobody@ait.edu", "password": "wrong-password"},
+        headers={"X-Vercel-Forwarded-For": "198.51.100.42"},
+    )
+    assert phone_b.status_code == 401
+
+
+def test_proxy_ip_spoof_resistance_and_user_key_isolation(app_client):
+    from backend.app.rate_limit import get_real_client_ip, get_rate_limit_key
+    from starlette.requests import Request
+
+    client, app = app_client
+
+    def make_req(headers):
+        raw_headers = [(k.lower().encode(), v.encode()) for k, v in headers.items()]
+        scope = {"type": "http", "app": app, "method": "POST", "path": "/api/v1/qr/verify", "headers": raw_headers, "client": ("10.0.0.5", 12345)}
+        return Request(scope)
+
+    # Spoofed leftmost XFF is ignored; rightmost public IP is selected
+    assert get_real_client_ip(make_req({"X-Forwarded-For": "9.9.9.9, 49.36.128.10, 10.0.0.2"})) == "49.36.128.10"
+    # Vercel edge header takes precedence over client-supplied XFF
+    assert get_real_client_ip(make_req({"X-Forwarded-For": "9.9.9.9", "X-Vercel-Forwarded-For": "198.51.100.77"})) == "198.51.100.77"
+    # Authenticated users on the same CGNAT IP get separate user:<id> keys
+    v1_tok = _login(client, "volunteer1@envision.edu")["Authorization"].split(" ")[1]
+    v2_tok = _login(client, "volunteer2@envision.edu")["Authorization"].split(" ")[1]
+    k1 = get_rate_limit_key(make_req({"Authorization": f"Bearer {v1_tok}", "CF-Connecting-IP": "203.0.113.99"}))
+    k2 = get_rate_limit_key(make_req({"Authorization": f"Bearer {v2_tok}", "CF-Connecting-IP": "203.0.113.99"}))
+    assert k1.startswith("user:") and k2.startswith("user:") and k1 != k2
 
 
 def test_health_reports_database_and_cache(app_client):

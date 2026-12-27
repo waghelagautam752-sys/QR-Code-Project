@@ -51,7 +51,7 @@ def get_assigned_games(
 
 
 @router.post("/qr/verify", response_model=QRVerifyResponse)
-@limiter.limit("30/minute")
+@limiter.limit("120/minute")
 def verify_qr(
     request: Request,
     payload: QRVerifyRequest,
@@ -67,7 +67,7 @@ def verify_qr(
 
 
 @router.post("/participation", response_model=ParticipationSubmitResponse)
-@limiter.limit("60/minute")
+@limiter.limit("120/minute")
 def record_participation(
     request: Request,
     payload: ParticipationSubmitRequest,
