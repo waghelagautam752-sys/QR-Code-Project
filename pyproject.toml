@@ -12,6 +12,3 @@ dependencies = [
   "redis>=5.0.0",
   "slowapi>=0.1.9",
 ]
-
-[tool.vercel]
-entrypoint = "backend.app.main:app"

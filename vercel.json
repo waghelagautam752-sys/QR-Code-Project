@@ -1,0 +1,32 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://envision-backend.onrender.com/api/$1"
+    },
+    {
+      "source": "/static/(.*)",
+      "destination": "/frontend/$1"
+    },
+    {
+      "source": "/signup",
+      "destination": "/frontend/signup.html"
+    },
+    {
+      "source": "/student",
+      "destination": "/frontend/student.html"
+    },
+    {
+      "source": "/volunteer",
+      "destination": "/frontend/volunteer.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/frontend/admin.html"
+    },
+    {
+      "source": "/",
+      "destination": "/frontend/index.html"
+    }
+  ]
+}
