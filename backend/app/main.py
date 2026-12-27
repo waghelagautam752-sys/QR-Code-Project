@@ -116,4 +116,4 @@ def create_app(
     return app
 
 
-app = create_app(seed_on_startup=True)
+app = create_app(seed_on_startup=True, enable_rate_limit=False)
