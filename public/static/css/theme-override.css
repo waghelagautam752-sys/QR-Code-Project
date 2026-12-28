@@ -1829,58 +1829,73 @@ a,
     -webkit-overflow-scrolling: touch;
   }
 
-  /* Keep Envision Arena subtitle visible on phones */
-  .brand {
-    display: flex !important;
-    align-items: center;
-    gap: 0.45rem;
-    flex-wrap: wrap;
-  }
-
-  .brand-subtitle {
-    display: inline-block !important;
-    font-size: 10.5px !important;
-    letter-spacing: 0.1em !important;
-    white-space: nowrap;
-  }
-
-  /* Compact, evenly aligned phone-first header */
+  /* Single clean horizontal topbar on phones — Menu | ENVISION | Actions */
   .topbar {
     display: flex !important;
-    flex-wrap: wrap !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
     justify-content: space-between !important;
-    padding: 0.6rem 0.75rem !important;
-    gap: 0.5rem !important;
+    padding: 0.55rem 0.65rem !important;
+    gap: 0.4rem !important;
+    min-height: 52px !important;
   }
 
   .topbar-left {
     display: flex !important;
     align-items: center !important;
-    gap: 0.5rem !important;
-    min-width: 0;
+    gap: 0.4rem !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
   }
 
   .topbar-actions {
     display: flex !important;
     align-items: center !important;
     justify-content: flex-end !important;
-    gap: 0.4rem !important;
+    gap: 0.35rem !important;
+    flex: 0 0 auto !important;
     flex-wrap: nowrap !important;
   }
 
   .topbar .menu-toggle-btn,
   .topbar .btn-sm {
+    height: 36px !important;
     min-height: 36px !important;
-    padding: 0.35rem 0.65rem !important;
+    padding: 0 0.6rem !important;
     font-size: 11px !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     white-space: nowrap !important;
   }
 
+  .topbar .brand {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.35rem !important;
+    flex-wrap: nowrap !important;
+  }
+
   .topbar .brand-badge {
+    height: 36px !important;
+    display: inline-flex !important;
+    align-items: center !important;
     font-size: 12px !important;
-    padding: 0.32rem 0.55rem !important;
+    padding: 0 0.6rem !important;
+    line-height: 1 !important;
     white-space: nowrap !important;
+  }
+
+  /* Hide noisy pills/names in phone topbar so every portal bar sits on 1 clean line */
+  .topbar .status-telemetry,
+  .topbar .brand-subtitle {
+    display: none !important;
+  }
+
+  /* Keep Envision Arena visible cleanly inside the hero kicker on home page */
+  .hero-shell .kicker {
+    display: inline-flex !important;
   }
 
   .hero-shell {
