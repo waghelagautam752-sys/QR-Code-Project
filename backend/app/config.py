@@ -222,10 +222,10 @@ class Settings:
             raise ValueError("TRUSTED_PROXIES cannot contain '*' in prod")
 
         if self.require_otp_on_register is None:
-            object.__setattr__(self, "require_otp_on_register", norm_env == "prod")
+            object.__setattr__(self, "require_otp_on_register", False)
         else:
             object.__setattr__(
-                self, "require_otp_on_register", _parse_bool(self.require_otp_on_register, default=(norm_env == "prod"))
+                self, "require_otp_on_register", _parse_bool(self.require_otp_on_register, default=False)
             )
 
         if self.live_sse_max_per_user is None:
@@ -398,7 +398,7 @@ def get_settings(env_file: Any = _UNSET) -> Settings:
     require_otp_on_register = (
         _parse_bool(raw_req_otp)
         if raw_req_otp.strip() != ""
-        else (norm_env == "prod")
+        else False
     )
 
     raw_sse_cap = _get("LIVE_SSE_MAX_PER_USER", "").strip()
