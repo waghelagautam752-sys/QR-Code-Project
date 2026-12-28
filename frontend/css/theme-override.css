@@ -1781,3 +1781,51 @@ tbody tr:hover { background: rgba(255, 61, 0, 0.12); }
     grid-template-columns: 1fr;
   }
 }
+
+/* Mobile-first smooth performance: eliminate sticky blurs, heavy animations, and tap lag */
+button,
+a,
+.btn,
+.drawer-nav-item,
+.menu-toggle-btn {
+  touch-action: manipulation;
+}
+
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+  *,
+  *::before,
+  *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .env-fx-canvas,
+  #env-fx-canvas,
+  #env-intro-sparks,
+  .gz06-tape-track,
+  .env-marquee-track {
+    animation: none !important;
+  }
+
+  #env-fx-canvas {
+    display: none !important;
+  }
+
+  .card,
+  .topbar,
+  .side-drawer,
+  .env-modal {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45) !important;
+  }
+
+  .btn,
+  .card,
+  .drawer-nav-item,
+  .side-drawer {
+    transition-duration: 0.14s !important;
+  }
+
+  body {
+    -webkit-overflow-scrolling: touch;
+  }
+}

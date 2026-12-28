@@ -6,7 +6,8 @@
   if (!intro) return;
 
   const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (prefersReduced) {
+  const isMobile = window.innerWidth <= 768 || window.matchMedia("(pointer: coarse)").matches;
+  if (prefersReduced || isMobile) {
     intro.classList.add("is-done");
     document.body.classList.remove("env-intro-active");
     return;

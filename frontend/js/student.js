@@ -126,6 +126,38 @@ function downloadQRPassAsPNG() {
 
 downloadQrBtn.addEventListener("click", downloadQRPassAsPNG);
 
+let qrRefreshTimer = null;
+
+function scheduleQrRefresh(refreshAfterSeconds) {
+  if (qrRefreshTimer) clearTimeout(qrRefreshTimer);
+  const waitMs = Math.max(12, Number(refreshAfterSeconds || 30) - 5) * 1000;
+  qrRefreshTimer = setTimeout(() => {
+    if (document.visibilityState === "visible") {
+      refreshQrPass();
+    } else {
+      scheduleQrRefresh(refreshAfterSeconds);
+    }
+  }, waitMs);
+}
+
+async function refreshQrPass() {
+  try {
+    const qrData = await apiFetch("/api/v1/students/me/qr");
+    document.getElementById("qr-svg-container").innerHTML = renderQRPassSVG(qrData.qr_token);
+    currentQrPass = qrData;
+    downloadQrBtn.disabled = false;
+    scheduleQrRefresh(qrData.refresh_after_s);
+  } catch (_) {
+    scheduleQrRefresh(10);
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && currentQrPass) {
+    refreshQrPass();
+  }
+});
+
 async function loadStudentDashboard() {
   const errorBox = document.getElementById("student-error");
   try {
@@ -142,6 +174,7 @@ async function loadStudentDashboard() {
     document.getElementById("qr-svg-container").innerHTML = renderQRPassSVG(qrData.qr_token);
     currentQrPass = qrData;
     downloadQrBtn.disabled = false;
+    scheduleQrRefresh(qrData.refresh_after_s);
 
     const tbody = document.getElementById("participation-tbody");
     if (!historyData.participations || historyData.participations.length === 0) {
