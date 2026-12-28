@@ -484,11 +484,17 @@ function renderGamesTable(games) {
 }
 
 function populateGameSelects(games) {
-  const html = games
+  const sorted = [...(games || [])].sort((a, b) =>
+    String(a.game_name || "").localeCompare(String(b.game_name || ""), undefined, { sensitivity: "base" })
+  );
+  const html = sorted
     .map((g) => `<option value="${g.game_id}">${escapeHtml(g.game_name)} (${escapeHtml(g.category)})</option>`)
     .join("");
   const createSelect = document.getElementById("vol-games");
   const editSelect = document.getElementById("edit-vol-games");
+  const listSize = Math.max(4, Math.min(sorted.length, 12));
+  createSelect.size = listSize;
+  editSelect.size = listSize;
   const prevCreate = new Set(Array.from(createSelect.selectedOptions).map((o) => o.value));
   createSelect.innerHTML = html;
   Array.from(createSelect.options).forEach((o) => {
