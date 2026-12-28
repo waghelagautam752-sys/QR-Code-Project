@@ -460,6 +460,27 @@ function renderVolunteersTables(volunteers, recordsData, auditLogs) {
   const realAdminLogs = (auditLogs || []).filter(
     (a) => a.actor_role === "admin" && !["LOGIN_SUCCESS", "LOGOUT"].includes(a.action)
   );
+  const formatActionLabel = (action) =>
+    String(action || "Activity")
+      .toLowerCase()
+      .split("_")
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
+
+  const formatDetailsText = (details) => {
+    if (!details || typeof details !== "object") return details ? String(details) : "—";
+    const entries = Object.entries(details).filter(([, v]) => v !== null && v !== undefined && v !== "");
+    if (entries.length === 0) return "—";
+    return entries
+      .map(([k, v]) => {
+        const label = k.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
+        const val = Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v);
+        return `${label}: ${val}`;
+      })
+      .join(" · ");
+  };
+
   if (realAdminLogs.length === 0) {
     auditBody.innerHTML = '<tr><td colspan="5" class="muted">No admin activity recorded yet.</td></tr>';
   } else {
@@ -468,10 +489,10 @@ function renderVolunteersTables(volunteers, recordsData, auditLogs) {
       .map((a) => `
         <tr>
           <td class="mono">${escapeHtml(formatTime(a.created_at))}</td>
-          <td>${escapeHtml(a.actor_name || "System")}</td>
-          <td><code>${escapeHtml(a.action)}</code></td>
-          <td>${escapeHtml(a.entity_type)} #${escapeHtml(a.entity_id ?? "-")}</td>
-          <td><code>${escapeHtml(JSON.stringify(a.details))}</code></td>
+          <td>${escapeHtml(a.actor_name || "Admin")}</td>
+          <td><strong>${escapeHtml(formatActionLabel(a.action))}</strong></td>
+          <td>${escapeHtml(formatActionLabel(a.entity_type))}</td>
+          <td>${escapeHtml(formatDetailsText(a.details))}</td>
         </tr>
       `)
       .join("");

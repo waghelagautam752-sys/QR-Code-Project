@@ -115,25 +115,7 @@ window.addEventListener("hashchange", () => {
 });
 
 async function loadVolunteerHistory() {
-  try {
-    const data = await apiFetch("/api/v1/volunteer/history");
-    const rows = data.items || data.records || [];
-    if (rows.length === 0) {
-      historyTbody.innerHTML = '<tr><td colspan="3" class="muted">No scans recorded yet.</td></tr>';
-      return;
-    }
-    historyTbody.innerHTML = rows
-      .map((r, idx) => `
-          <tr>
-            <td class="mono">${idx + 1}</td>
-            <td><strong>${escapeHtml(r.student_name)}</strong></td>
-            <td>${escapeHtml(r.game_name)}</td>
-          </tr>
-        `)
-      .join("");
-  } catch (err) {
-    historyTbody.innerHTML = `<tr><td colspan="3" class="muted">${escapeHtml(err.message || "Failed to load history")}</td></tr>`;
-  }
+  // Scan history table removed to keep volunteer portal fast and lightweight on mobile.
 }
 
 async function loadVolunteerProfile() {
@@ -158,7 +140,7 @@ async function loadVolunteerProfile() {
   }
 }
 
-historyRefreshBtn.addEventListener("click", loadVolunteerHistory);
+if (historyRefreshBtn) historyRefreshBtn.addEventListener("click", loadVolunteerHistory);
 const scannerStage = document.getElementById("scanner-stage");
 const verificationStage = document.getElementById("verification-stage");
 const verifyLoading = document.getElementById("verify-loading");
