@@ -1828,4 +1828,80 @@ a,
   body {
     -webkit-overflow-scrolling: touch;
   }
+
+  /* Keep Envision Arena subtitle visible on phones */
+  .brand {
+    display: flex !important;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+
+  .brand-subtitle {
+    display: inline-block !important;
+    font-size: 10.5px !important;
+    letter-spacing: 0.1em !important;
+    white-space: nowrap;
+  }
+
+  /* Compact, phone-first header & hero */
+  .topbar {
+    padding: 0.65rem 0.9rem !important;
+    gap: 0.5rem;
+  }
+
+  .hero-shell {
+    padding: 1.15rem 0.9rem 1.75rem !important;
+  }
+
+  .hero-grid {
+    gap: 1.25rem !important;
+  }
+
+  .hero-title {
+    font-size: clamp(2.15rem, 10vw, 3rem) !important;
+    line-height: 0.98 !important;
+  }
+
+  .hero-tagline {
+    font-size: 0.95rem !important;
+    margin: 0.55rem 0 0.9rem !important;
+  }
+
+  .vip-lanyard-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  #login-card.vip-pass {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Prevent iOS Safari zoom on input focus & give thumb-friendly tap targets */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+    min-height: 44px;
+  }
+
+  .btn,
+  .drawer-nav-item,
+  .menu-toggle-btn {
+    min-height: 44px;
+  }
+
+  .container {
+    padding: 1rem 0.85rem 2rem !important;
+  }
+
+  .card {
+    padding: 1.1rem 1rem !important;
+  }
+
+  .table-wrap {
+    -webkit-overflow-scrolling: touch;
+    overflow-x: auto;
+  }
 }
