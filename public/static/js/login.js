@@ -1,1 +1,70 @@
-import{apiFetch as f,getCurrentUserMeta as k,getToken as v,logout as x,saveSession as L}from"./api.js";import{createChallengeManager as P,withChallengeRetry as A}from"./challenge.js";const u={student:"/student",volunteer:"/volunteer",admin:"/home"},w=document.getElementById("login-form"),B=document.getElementById("email"),i=document.getElementById("password"),r=document.getElementById("toggle-password-btn"),g=document.getElementById("toggle-totp-btn")||document.getElementById("totp-toggle-btn"),I=document.getElementById("totp-toggle-state"),m=document.getElementById("totp-field-group")||document.getElementById("totp-panel"),p=document.getElementById("totp-code"),d=document.getElementById("login-submit-btn"),s=document.getElementById("login-error"),O=document.getElementById("pow-status")||document.getElementById("challenge-status"),_=document.getElementById("turnstile-container"),b=document.getElementById("audit-mode-badge"),S=document.getElementById("audit-freeze-banner"),D=document.getElementById("challenge-retry-btn");function h(e){const n=e?.toDisplayString?e.toDisplayString():e?.message||String(e);s&&(s.textContent=n,s.classList.remove("hidden"))}function C(){s&&(s.classList.add("hidden"),s.textContent="")}const c=P({form:w,submitBtn:d,statusEl:O,containerEl:_,retryBtnEl:D,retryBtnId:"challenge-retry-btn",retryBtnText:"Retry",emptyChallengeErrorMessage:"Security check could not be loaded. Please click Retry and try again.",onRetryClick:C});function y(e,n=!1){m&&m.classList.toggle("hidden",!e),g&&g.setAttribute("aria-expanded",String(e)),I&&(I.textContent=e?"SHOWN":"OPTIONAL"),e&&n&&p&&p.focus()}r&&i&&r.addEventListener("click",()=>{const e=i.type==="password";i.type=e?"text":"password",r.textContent=e?"Hide":"Show",r.setAttribute("aria-pressed",String(e)),r.setAttribute("aria-label",e?"Hide password":"Show password")}),g&&m&&g.addEventListener("click",()=>{const e=m.classList.contains("hidden");y(e,e)});async function F(){const e=k(),n=v(),a=!!(e&&n&&u[e.role]&&window.location.pathname==="/"),[o,t]=await Promise.allSettled([f("/api/health",{skipAuthRefresh:!0}),a?f("/api/auth/me"):Promise.resolve(null)]);if(o.status==="fulfilled"&&o.value?.audit_mode?.read_only_freeze&&(b&&b.classList.remove("hidden"),S&&S.classList.remove("hidden")),a)if(t.status==="fulfilled"){const l=t.value;l&&u[l.role]&&(window.location.href=u[l.role])}else t.reason?.status===401&&await x({skipRequest:!0,redirectTo:null})}w.addEventListener("submit",async e=>{e.preventDefault(),C();const n=B.value.trim(),a=i.value,o=p.value.trim().replace(/\s+/g,"");if(!n){h("Please enter your email address."),B.focus();return}if(!a){h("Please enter your password."),i.focus();return}if(o&&!/^\d{6}$/.test(o)){y(!0,!0),h("Authenticator code must be a 6-digit number.");return}d.disabled=!0,d.textContent="Signing In...";try{const t=await A(async(l,E)=>{const R=l&&E?E:await c.buildChallengeFields(!1),T={email:n,password:a,...R,...o?{totp_code:o}:{}};return f("/api/auth/login",{method:"POST",skipAuthRefresh:!0,body:JSON.stringify(T)})},c.buildFreshPowChallenge);L(t.access_token,t.user),window.location.href=u[t.user.role]||"/"}catch(t){(t?.code==="TOTP_REQUIRED"||t?.code==="INVALID_TOTP")&&y(!0,!0),c.resetTurnstile(),h(t),await c.refreshChallenge()}finally{d.disabled=!1,d.textContent="Sign In"}}),F(),c.refreshChallenge();
+import { apiFetch, getCurrentUserMeta, saveSession, solvePowChallenge } from "./api.js";
+
+const ROLE_ROUTES = {
+  student: "/student",
+  volunteer: "/volunteer",
+  admin: "/admin",
+};
+
+const existing = getCurrentUserMeta();
+if (existing && ROLE_ROUTES[existing.role]) {
+  window.location.href = ROLE_ROUTES[existing.role];
+}
+
+const form = document.getElementById("login-form");
+const errorBox = document.getElementById("login-error");
+const passwordInput = document.getElementById("password");
+const togglePasswordBtn = document.getElementById("toggle-password");
+
+if (passwordInput && togglePasswordBtn) {
+  const EYE_OPEN_ICON = `
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+    <span>Show</span>
+  `;
+  const EYE_OFF_ICON = `
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+      <path d="M3 3l18 18" />
+      <path d="M10.6 10.6a3 3 0 0 0 4.2 4.2" />
+      <path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1" />
+      <path d="M6.2 6.2A17.7 17.7 0 0 0 2 12s3.5 7 10 7a10.4 10.4 0 0 0 4.2-.8" />
+    </svg>
+    <span>Hide</span>
+  `;
+
+  togglePasswordBtn.addEventListener("click", () => {
+    const showing = passwordInput.type === "text";
+    passwordInput.type = showing ? "password" : "text";
+    togglePasswordBtn.setAttribute("aria-pressed", String(!showing));
+    togglePasswordBtn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+    togglePasswordBtn.innerHTML = showing ? EYE_OPEN_ICON : EYE_OFF_ICON;
+  });
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  errorBox.classList.add("hidden");
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  try {
+    const challenge = await apiFetch("/api/v1/auth/challenge");
+    const pow_nonce = await solvePowChallenge(challenge);
+    const data = await apiFetch("/api/v1/auth/login", {
+      method: "POST",
+      body: JSON.stringify({
+        email,
+        password,
+        challenge_token: challenge.challenge_token,
+        pow_nonce,
+      }),
+    });
+    saveSession(data.access_token, data.user);
+    window.location.href = ROLE_ROUTES[data.user.role] || "/";
+  } catch (err) {
+    errorBox.textContent = err.message || "Sign in failed";
+    errorBox.classList.remove("hidden");
+  }
+});

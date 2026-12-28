@@ -1,1 +1,76 @@
-import{apiFetch as O,escapeHtml as A,saveSession as X}from"./api.js";import{createChallengeManager as Z,withChallengeRetry as H}from"./challenge.js";const i="__other__",q=document.getElementById("signup-form"),S=document.getElementById("full-name"),c=document.getElementById("email"),d=document.getElementById("college-select"),Y=document.getElementById("custom-college-group")||document.getElementById("custom-college-wrap"),u=document.getElementById("custom-college-name"),r=document.getElementById("cc-select"),j=document.getElementById("custom-cc-group")||document.getElementById("custom-cc-wrap"),m=document.getElementById("custom-cc-name"),E=document.getElementById("password"),_=document.getElementById("toggle-password-btn"),k=document.getElementById("signup-submit-btn"),v=document.getElementById("signup-error"),C=document.getElementById("signup-status"),N=document.getElementById("toggle-otp-btn")||document.getElementById("otp-toggle-btn"),F=document.getElementById("otp-panel"),p=document.getElementById("otp-verified-pill")||document.getElementById("otp-badge"),z=document.getElementById("otp-channel"),l=document.getElementById("otp-target"),P=document.getElementById("otp-code"),o=document.getElementById("send-otp-btn"),b=document.getElementById("verify-otp-btn"),f=document.getElementById("otp-status")||document.getElementById("otp-feedback"),ee=document.getElementById("signup-pow-status")||document.getElementById("challenge-status"),te=document.getElementById("turnstile-container"),ne=document.getElementById("retry-challenge-btn"),oe=document.getElementById("audit-mode-badge"),se=document.getElementById("audit-freeze-banner"),R={fullName:{input:S,errorEl:document.getElementById("full-name-error")},email:{input:c,errorEl:document.getElementById("email-error")},college:{input:d,errorEl:document.getElementById("college-error")},customCollege:{input:u,errorEl:document.getElementById("custom-college-error")},cc:{input:r,errorEl:document.getElementById("cc-error")},customCc:{input:m,errorEl:document.getElementById("custom-cc-error")},password:{input:E,errorEl:document.getElementById("password-error")}};let $=[],w="",x=!1;const y=Z({form:q,submitBtn:k,statusEl:ee,containerEl:te,retryBtnEl:ne,retryBtnId:"retry-challenge-btn",retryBtnText:"Retry Check",retryMarginLeft:"0.5rem",emptyChallengeErrorMessage:"Security check could not be loaded. Please click Retry Check and try again.",onRefreshStart:()=>{o&&(o.disabled=!0)},onRefreshEnd:()=>{o&&!x&&(o.disabled=!1)}});function I(e){C&&C.classList.add("hidden"),v&&(v.textContent=e?.toDisplayString?e.toDisplayString():e?.message||String(e),v.classList.remove("hidden"))}function ie(e){v&&v.classList.add("hidden"),C?(C.textContent=e,C.classList.remove("hidden")):f&&(f.className="alert alert-success",f.textContent=e,f.classList.remove("hidden"))}function D(){v&&v.classList.add("hidden"),C&&C.classList.add("hidden")}function re(e,t){const n=R[e];n&&(n.errorEl&&(n.errorEl.textContent=t,n.errorEl.classList.remove("hidden")),n.input&&n.input.setAttribute("aria-invalid","true"))}function g(e){const t=R[e];t&&(t.errorEl&&(t.errorEl.textContent="",t.errorEl.classList.add("hidden")),t.input&&t.input.removeAttribute("aria-invalid"))}function le(){for(const e of Object.keys(R))g(e)}function L(e,t=""){f&&(f.textContent=e,f.classList.contains("alert")&&(f.className=t?`alert alert-${t}`:"alert",f.classList.toggle("hidden",!e)))}function J(){const e=!!w;w="",p&&(p.textContent="OTP VERIFIED",p.className="pill pill-winner hidden"),e&&L("Contact changed \u2014 please re-verify OTP if desired.","")}function U(){const e=d.value===i;if(Y&&Y.classList.toggle("hidden",!e),u&&(u.required=e),!e){u&&(u.value="");const t=$.find(n=>String(n.id)===d.value);t&&t.cc_code&&r&&Array.from(r.options).some(h=>h.value===t.cc_code)&&(r.value=t.cc_code,W())}}function W(){const e=r.value===i;j&&j.classList.toggle("hidden",!e),m&&(m.required=e),!e&&m&&(m.value="")}_&&E&&_.addEventListener("click",()=>{const e=E.type==="password";E.type=e?"text":"password",_.textContent=e?"Hide":"Show",_.setAttribute("aria-pressed",String(e)),_.setAttribute("aria-label",e?"Hide password":"Show password")}),d&&d.addEventListener("change",()=>{g("college"),U(),d.value!==i&&g("customCollege")}),r&&r.addEventListener("change",()=>{g("cc"),W(),r.value!==i&&g("customCc")}),S&&S.addEventListener("input",()=>g("fullName")),c&&c.addEventListener("input",()=>{g("email"),J()}),u&&u.addEventListener("input",()=>g("customCollege")),m&&m.addEventListener("input",()=>g("customCc")),E&&E.addEventListener("input",()=>g("password")),l&&l.addEventListener("input",J),N&&F&&N.addEventListener("click",()=>{const e=F.classList.contains("hidden");F.classList.toggle("hidden",!e),N.setAttribute("aria-expanded",String(e)),e&&l&&!l.value.trim()&&c&&c.value.trim()&&(l.value=c.value.trim())});function G(){return(l?l.value.trim():"")||(c?c.value.trim():"")}o&&(o.disabled=!0,o.addEventListener("click",async()=>{D();const e=G();if(!e){I("Enter your email or Telegram ID before requesting an OTP."),l&&l.focus();return}l&&(l.value=e),x=!0,o.disabled=!0,o.textContent="Sending...",L("");try{const t=await H(async(n,h)=>{const B=h||await y.buildChallengeFields(!1);return O("/api/auth/request-otp",{method:"POST",skipAuthRefresh:!0,body:JSON.stringify({target:e,channel:z?z.value:"dev",purpose:"register",...B})})},y.buildFreshPowChallenge);L(`OTP dispatched via ${t.channel} (expires in ${t.expires_in_s}s).`,"success"),P&&P.focus()}catch(t){y.resetTurnstile(),L(t?.toDisplayString?t.toDisplayString():t?.message||String(t),"error"),I(t)}finally{x=!1,o.textContent="Send OTP",await y.refreshChallenge(),o.disabled=!1}})),b&&b.addEventListener("click",async()=>{D();const e=G(),t=P?P.value.trim():"";if(!e||!t){I("Enter both OTP target and 6-digit code to verify.");return}b.disabled=!0,b.textContent="Verifying...";try{w=(await O("/api/auth/verify-otp",{method:"POST",skipAuthRefresh:!0,body:JSON.stringify({target:e,purpose:"register",code:t})})).verification_token,p&&(p.textContent="OTP VERIFIED",p.className="pill pill-winner"),L("Contact verified. Complete registration below.","success"),ie("OTP verified successfully.")}catch(n){w="",p&&(p.textContent="FAILED",p.className="pill pill-invalid"),L(n?.toDisplayString?n.toDisplayString():n?.message||String(n),"error"),I(n)}finally{b.disabled=!1,b.textContent="Verify OTP"}});async function ae(){try{const e=await O("/api/auth/colleges",{skipAuthRefresh:!0});$=Array.isArray(e)?e:e.colleges||[];const t=Array.isArray(e)?[]:e.cc_codes||[];d.innerHTML=['<option value="">Select your college...</option>',...$.map(n=>`<option value="${n.id}">${A(n.name)} (${A(n.code)})</option>`),`<option value="${i}">Other \u2014 Enter Your College Name</option>`].join(""),r.innerHTML=['<option value="">Select CC Name (optional)...</option>',...t.map(n=>{const h=n.college_name?`${n.code} \u2014 ${n.college_name}`:n.code;return`<option value="${A(n.code)}">${A(h)}</option>`}),`<option value="${i}">Other \u2014 Enter Your CC Name</option>`].join("")}catch(e){d.innerHTML=`<option value="${i}">Other \u2014 Enter Your College Name</option>`,r.innerHTML=`<option value="${i}">Other \u2014 Enter Your CC Name</option>`,U(),I(e)}}function V(e){[oe,se].forEach(t=>{t&&(t.classList.toggle("hidden",!e),e?t.removeAttribute("hidden"):t.setAttribute("hidden",""))})}async function ce(){try{(await O("/api/health",{skipAuthRefresh:!0}))?.audit_mode?.read_only_freeze?V(!0):V(!1)}catch{}}q.addEventListener("submit",async e=>{e.preventDefault(),D(),le();const t=S.value.trim(),n=c.value.trim(),h=E.value,B=d.value,T=r.value,a=[];if(t.length<2&&a.push({key:"fullName",input:S,message:"Full name must be at least 2 characters."}),(!n||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(n))&&a.push({key:"email",input:c,message:"Please enter a valid email address."}),B||a.push({key:"college",input:d,message:"Please select your college or choose Other."}),B===i&&u.value.trim().length<2&&a.push({key:"customCollege",input:u,message:"Please enter your college name."}),T===i&&!m.value.trim()&&a.push({key:"customCc",input:m,message:"Please enter your CC name."}),h.length<8&&a.push({key:"password",input:E,message:"Password must be at least 8 characters long."}),a.length>0){for(const s of a)re(s.key,s.message);I(a[0].message),a[0].input?.focus();return}k.disabled=!0,k.textContent="Creating Account...";try{const s={full_name:t,email:n,password:h};B===i?s.custom_college_name=u.value.trim():s.college_id=Number(B),T===i?s.custom_cc_name=m.value.trim():T&&(s.cc_code=T),w&&(s.otp_verification_token=w);const M=await H(async(de,Q)=>{const K=Q||await y.buildChallengeFields(!1);return O("/api/auth/register",{method:"POST",skipAuthRefresh:!0,autoIdempotency:!0,body:JSON.stringify({...s,...K})})},y.buildFreshPowChallenge);X(M.access_token,M.user),window.location.href="/student"}catch(s){y.resetTurnstile(),s?.code==="AUDIT_MODE_ACTIVE"&&V(!0),I(s),await y.refreshChallenge()}finally{k.disabled=!1,k.textContent="Register & Get QR Pass"}}),ce(),ae(),(async()=>{o&&(o.disabled=!0);try{await y.refreshChallenge()}finally{o&&!x&&(o.disabled=!1)}})();
+import { apiFetch, saveSession, solvePowChallenge } from "./api.js";
+
+const collegeSelect = document.getElementById("college-select");
+const errorBox = document.getElementById("signup-error");
+
+async function loadColleges() {
+  try {
+    const res = await apiFetch("/api/v1/auth/colleges");
+    const colleges = Array.isArray(res) ? res : (res.colleges || []);
+    collegeSelect.innerHTML = colleges
+      .map((c) => `<option value="${c.id}">${c.name} (${c.code})</option>`)
+      .join("");
+  } catch (err) {
+    errorBox.textContent = err.message || "Unable to load colleges";
+    errorBox.classList.remove("hidden");
+  }
+}
+
+document.getElementById("signup-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  errorBox.classList.add("hidden");
+
+  const phone = document.getElementById("phone").value.trim();
+  const ccCode = document.getElementById("cc-code").value.trim().toUpperCase();
+  const password = document.getElementById("password").value;
+  const confirmPassword = document.getElementById("confirm-password").value;
+
+  const normalizedPhone = phone.replace(/[\s\-().]/g, "");
+  if (!/^\+?\d{10,15}$/.test(normalizedPhone)) {
+    errorBox.textContent = "Please enter a valid phone number (10-15 digits)";
+    errorBox.classList.remove("hidden");
+    return;
+  }
+
+  if (!/^[A-Z0-9][A-Z0-9_\-/]{1,63}$/.test(ccCode)) {
+    errorBox.textContent = "CC code must be 2-64 characters using letters, numbers, '-', '_', or '/'";
+    errorBox.classList.remove("hidden");
+    return;
+  }
+
+  if (password !== confirmPassword) {
+    errorBox.textContent = "Passwords do not match";
+    errorBox.classList.remove("hidden");
+    return;
+  }
+
+  const payload = {
+    full_name: document.getElementById("full-name").value.trim(),
+    email: document.getElementById("email").value.trim(),
+    phone: normalizedPhone,
+    cc_code: ccCode,
+    college_id: Number(collegeSelect.value),
+    password,
+    confirm_password: confirmPassword,
+  };
+
+  try {
+    const challenge = await apiFetch("/api/v1/auth/challenge");
+    const pow_nonce = await solvePowChallenge(challenge);
+    const data = await apiFetch("/api/v1/auth/register", {
+      method: "POST",
+      body: JSON.stringify({
+        ...payload,
+        challenge_token: challenge.challenge_token,
+        pow_nonce,
+      }),
+    });
+    saveSession(data.access_token, data.user);
+    window.location.href = "/student";
+  } catch (err) {
+    errorBox.textContent = err.message || "Registration failed";
+    errorBox.classList.remove("hidden");
+  }
+});
+
+loadColleges();

@@ -1,9 +1,175 @@
-import{apiFetch as u,escapeHtml as h,formatTimestamp as _,readSwrCache as A,requireAuthPage as U,writeSwrCache as D}from"./api.js";import{initShell as F,showToast as y}from"./nav.js";import{renderQRPassSVG as H}from"./qr.js";const m=document.getElementById("student-error"),I=document.getElementById("download-qr-btn"),w=document.getElementById("refresh-qr-btn"),v=document.getElementById("qr-status-pill"),G=document.getElementById("qr-countdown-pill"),C=document.getElementById("qr-countdown-text"),b=document.getElementById("qr-svg-container"),O=document.getElementById("qr-token-text");let i=null,B=30,d=30,c=null,S=!1,x=0;const j=5,L=40;function M(t){m.textContent=t,m.classList.remove("hidden")}function T(){m.textContent="",m.classList.add("hidden")}function R(t,e="winner"){v.textContent=t,v.className=`pill pill-${e}`}function p(){const t=Math.max(0,d);G.textContent=`REFRESH IN ${t}S`,i?.expires_at?C.textContent=`Auto-refreshes in ${t}s \u2022 Window expires ${_(i.expires_at)}`:C.textContent=`Rotating pass auto-refreshes in ${t}s`}function N(t){i=t,x=0,B=Math.max(5,Number(t.refresh_after_s||30));const e=Math.floor(Math.random()*3);d=Math.max(5,B-e),document.getElementById("student-name").textContent=t.student_name||"\u2014",document.getElementById("college-name").textContent=t.college_name||"\u2014",b.innerHTML=H(t.qr_token,220),O.textContent=t.qr_token||"\u2014",I.disabled=!t.qr_token,R("ROTATING LIVE","winner"),p()}function V(){const t=Math.min(L,j*Math.pow(2,x));x+=1;const e=.8+Math.random()*.4;return Math.min(L,Math.max(4,Math.round(t*e)))}async function E(t=!1){if(!S){S=!0,t&&(w.disabled=!0,R("REFRESHING...","participated"));try{const e=await u("/api/students/me/qr");N(e),T(),t&&y("Rotating QR pass refreshed.","success")}catch(e){R("RETRYING","warning"),M(e?.toDisplayString?e.toDisplayString():e?.message||"Unable to refresh QR pass"),d=V(),p()}finally{S=!1,w.disabled=!1}}}function z(){c&&clearInterval(c),c=setInterval(()=>{document.hidden||(d-=1,d<=0?(d=0,p(),E(!1)):p())},1e3)}function k(t,e){const r=Array.isArray(e?.participations)?e.participations:[],s=r.filter(o=>!!o.is_valid),l=s.filter(o=>String(o.result).toLowerCase()==="winner").length,f=Number(t?.total_points!==void 0?t.total_points:e?.total_points||0);document.getElementById("student-email").textContent=t?.email||"\u2014",document.getElementById("student-cc-code").textContent=t?.cc_code||"\u2014",document.getElementById("student-points").textContent=String(f),document.getElementById("kpi-total-points").textContent=f.toLocaleString(),document.getElementById("kpi-valid-count").textContent=s.length.toLocaleString(),document.getElementById("kpi-wins-count").textContent=l.toLocaleString(),document.getElementById("kpi-cc-code").textContent=t?.cc_code||"\u2014",document.getElementById("history-count-pill").textContent=`${r.length} RECORDS`;const g=document.getElementById("participation-tbody");if(r.length===0){g.innerHTML='<tr><td colspan="5" class="muted">No game participations recorded yet.</td></tr>';return}g.innerHTML=r.map(o=>{const a=String(o.result||"").toLowerCase()==="winner",P=a?"pill-winner":"pill-participated",Q=a?"Winner":"Participant",$=o.is_valid?'<span class="pill pill-winner">Valid</span>':'<span class="pill pill-invalid">Reversed</span>';return`
-        <tr>
-          <td><strong>${h(o.game_name)}</strong></td>
-          <td><span class="pill ${P}">${h(Q)}</span></td>
-          <td class="tabular-nums"><strong>${Number(o.points_earned)}</strong></td>
-          <td>${$}</td>
-          <td class="mono">${h(_(o.created_at))}</td>
-        </tr>
-      `}).join("")}async function q(t=!1){T();try{const[e,r,s]=await Promise.all([u("/api/students/me"),u("/api/students/me/qr"),u("/api/students/me/participation")]);N(r),k(e,s),D("envision_swr_student_dash",{meData:e,historyData:s}),t&&y("Student pass & points synced.","success")}catch(e){M(e?.toDisplayString?e.toDisplayString():e?.message||"Unable to load student dashboard")}}function W(){if(!i?.qr_token)return;const t=b.querySelector("svg");if(!t)return;const e=new XMLSerializer().serializeToString(t),r=new Blob([e],{type:"image/svg+xml;charset=utf-8"}),s=URL.createObjectURL(r),l=new Image;l.onload=()=>{const o=document.createElement("canvas");o.width=640,o.height=740;const n=o.getContext("2d");n.fillStyle="#ffffff",n.fillRect(0,0,640,740),n.fillStyle="#0e0e0d",n.font="700 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",n.textAlign="center",n.fillText("ENVISION ROTATING EVENT PASS",640/2,48),n.drawImage(l,70,72,500,500),n.fillStyle="#0e0e0d",n.font="700 14px ui-monospace, SFMono-Regular, Menlo, monospace",n.fillText(i.qr_token,640/2,616),n.fillStyle="#475569",n.font="500 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",n.fillText(`${i.student_name} \u2014 ${i.college_name}`,640/2,654),n.font="500 14px ui-monospace, SFMono-Regular, Menlo, monospace",n.fillText("Short-lived rotating HMAC pass",640/2,690),URL.revokeObjectURL(s);const a=document.createElement("a");a.download=`envision-qr-pass-${Date.now()}.png`,a.href=o.toDataURL("image/png"),document.body.appendChild(a),a.click(),document.body.removeChild(a)},l.onerror=()=>{URL.revokeObjectURL(s),y("Failed to export QR PNG.","error")},l.src=s}w.addEventListener("click",()=>E(!0)),I.addEventListener("click",W),document.addEventListener("visibilitychange",()=>{if(!document.hidden&&i?.expires_at){const t=Date.parse(i.expires_at);!Number.isNaN(t)&&Date.now()>=t-3e3&&E(!1)}}),window.addEventListener("pagehide",()=>{c&&(clearInterval(c),c=null)});async function Y(){if(!await U(["student"]))return;F({subtitle:"STUDENT // QR PASS",activePage:"student",activePath:"/student",onRefresh:()=>q(!0)});const e=A("envision_swr_student_dash",6e4);e&&e.meData&&e.historyData&&k(e.meData,e.historyData),await q(!1),z()}Y();
+import { apiFetch, logout, requireRolePage } from "./api.js";
+import { renderQRPassSVG } from "./qr.js";
+
+requireRolePage("student");
+
+document.getElementById("logout-btn").addEventListener("click", logout);
+
+const downloadQrBtn = document.getElementById("download-qr-btn");
+let currentQrPass = null;
+
+// --- Top-left Main Menu Drawer & Section Navigation ---
+const menuBtn = document.getElementById("student-menu-btn");
+const menuCloseBtn = document.getElementById("student-menu-close");
+const navDrawer = document.getElementById("student-nav-drawer");
+const navBackdrop = document.getElementById("student-nav-backdrop");
+const pageTitle = document.getElementById("student-page-title");
+const navItems = Array.from(document.querySelectorAll(".drawer-nav-item[data-section]"));
+const sectionPanels = Array.from(document.querySelectorAll("[data-section-panel]"));
+
+const SECTION_TITLES = {
+  profile: "Profile",
+  scanner: "Participant QR Code",
+  history: "History",
+};
+
+function setMenuOpen(isOpen) {
+  navDrawer.classList.toggle("is-open", isOpen);
+  navDrawer.setAttribute("aria-hidden", String(!isOpen));
+  navBackdrop.classList.toggle("hidden", !isOpen);
+  menuBtn.setAttribute("aria-expanded", String(isOpen));
+}
+
+function showSection(sectionKey, updateHash = true) {
+  const target = SECTION_TITLES[sectionKey] ? sectionKey : "scanner";
+  pageTitle.textContent = SECTION_TITLES[target];
+
+  sectionPanels.forEach((panel) => {
+    panel.classList.toggle("hidden", panel.getAttribute("data-section-panel") !== target);
+  });
+
+  navItems.forEach((btn) => {
+    const active = btn.getAttribute("data-section") === target;
+    btn.classList.toggle("is-active", active);
+    if (active) {
+      btn.setAttribute("aria-current", "page");
+    } else {
+      btn.removeAttribute("aria-current");
+    }
+  });
+
+  if (updateHash && window.location.hash !== `#${target}`) {
+    window.history.replaceState(null, "", `#${target}`);
+  }
+}
+
+menuBtn.addEventListener("click", () => {
+  const isOpen = navDrawer.classList.contains("is-open");
+  setMenuOpen(!isOpen);
+});
+menuCloseBtn.addEventListener("click", () => setMenuOpen(false));
+navBackdrop.addEventListener("click", () => setMenuOpen(false));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && navDrawer.classList.contains("is-open")) {
+    setMenuOpen(false);
+    menuBtn.focus();
+  }
+});
+
+navItems.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    showSection(btn.getAttribute("data-section"));
+    setMenuOpen(false);
+  });
+});
+
+window.addEventListener("hashchange", () => {
+  const hashSection = window.location.hash.replace(/^#/, "");
+  showSection(hashSection, false);
+});
+
+showSection(window.location.hash.replace(/^#/, ""), false);
+
+function downloadQRPassAsPNG() {
+  if (!currentQrPass) return;
+  const svgEl = document.querySelector("#qr-svg-container svg");
+  if (!svgEl) return;
+
+  const svgData = new XMLSerializer().serializeToString(svgEl);
+  const svgBlob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(svgBlob);
+
+  const img = new Image();
+  img.onload = () => {
+    const width = 600;
+    const height = 700;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "700 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("ENVISION EVENT PASS", width / 2, 48);
+
+    ctx.drawImage(img, 50, 72, 500, 500);
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "500 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillText(`${currentQrPass.student_name} — ${currentQrPass.college_name}`, width / 2, 620);
+
+    URL.revokeObjectURL(url);
+
+    const link = document.createElement("a");
+    link.download = "envision-qr-pass.png";
+    link.href = canvas.toDataURL("image/png");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+  img.src = url;
+}
+
+downloadQrBtn.addEventListener("click", downloadQRPassAsPNG);
+
+async function loadStudentDashboard() {
+  const errorBox = document.getElementById("student-error");
+  try {
+    const [profileData, qrData, historyData] = await Promise.all([
+      apiFetch("/api/v1/students/me"),
+      apiFetch("/api/v1/students/me/qr"),
+      apiFetch("/api/v1/students/me/participation"),
+    ]);
+
+    document.getElementById("student-name").textContent = qrData.student_name;
+    document.getElementById("college-name").textContent = qrData.college_name;
+    document.getElementById("student-phone").textContent = profileData.phone || "—";
+    document.getElementById("student-cc-code").textContent = profileData.cc_code || "—";
+    document.getElementById("qr-svg-container").innerHTML = renderQRPassSVG(qrData.qr_token);
+    currentQrPass = qrData;
+    downloadQrBtn.disabled = false;
+
+    const tbody = document.getElementById("participation-tbody");
+    if (!historyData.participations || historyData.participations.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="2" class="muted">No game participations recorded yet.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = historyData.participations
+      .map((item, idx) => `
+          <tr>
+            <td class="mono">${idx + 1}</td>
+            <td><strong>${escapeHtml(item.game_name)}</strong></td>
+          </tr>
+        `)
+      .join("");
+  } catch (err) {
+    errorBox.textContent = err.message || "Unable to load student dashboard";
+    errorBox.classList.remove("hidden");
+  }
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+loadStudentDashboard();

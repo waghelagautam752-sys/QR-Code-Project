@@ -1,207 +1,893 @@
-import{apiFetch as f,escapeHtml as l,formatTimestamp as V,getCurrentUserMeta as pe,getToken as W,requireAuthPage as ye,saveSession as X}from"./api.js";import{initAppShell as fe,showToast as R}from"./nav.js";const a={colleges:[],games:[],ccCodes:[],users:[],participations:[],participationsById:new Map,usersById:new Map,editingGameId:null,appShell:null,participationsQuery:{page:1,pageSize:50,collegeId:"",gameId:"",status:"",search:"",total:0},auditQuery:{limit:50,currentCursor:null,cursorHistory:[],nextCursor:null,action:"",actorId:""},lastSnapshotMeta:{totalRecords:null,totalPoints:null},eventSource:null,sseReconnectTimer:null,sseReconnectPaused:!1,sseRetryAttempt:0,fallbackPollTimer:null,isPollingActive:!1,isServerlessPolling:!1,pollIntervalMs:1e4,isUnloading:!1,lastCreatedSummaryText:"",lastFocusedElement:null};function y(t,e="Request failed"){return t&&typeof t.toDisplayString=="function"?t.toDisplayString():t?.message||e}function be(t){if(!t)return"--";const e=new Date(t);return Number.isNaN(e.getTime())?String(t):e.toLocaleTimeString(void 0,{hour:"2-digit",minute:"2-digit",hour12:!1})}function I(t){const e=document.getElementById("admin-error");e&&(e.textContent=t,e.classList.remove("hidden"))}function Z(){const t=document.getElementById("admin-error");t&&(t.classList.add("hidden"),t.textContent="")}function g(t,e,n="success"){t&&(t.className=`alert alert-${n}`,t.textContent=e,t.classList.remove("hidden"))}function b(t){t&&(t.classList.add("hidden"),t.textContent="")}function O(t){const e=document.getElementById(t);if(!e)return;a.lastFocusedElement=document.activeElement,e.classList.remove("hidden");const n=e.querySelector("input:not([type='hidden']), select, textarea, button:not(.modal-close)");n&&typeof n.focus=="function"&&n.focus()}function H(t){const e=document.getElementById(t);e&&(e.classList.add("hidden"),a.lastFocusedElement&&typeof a.lastFocusedElement.focus=="function"&&a.lastFocusedElement.focus())}function ee(){document.querySelectorAll(".admin-modal-backdrop:not(.hidden)").forEach(t=>{t.classList.add("hidden")}),a.lastFocusedElement&&typeof a.lastFocusedElement.focus=="function"&&a.lastFocusedElement.focus()}function A(t,e){const n=document.getElementById("live-stream-pill");n&&(n.className=`pill pill-${e}`,n.textContent=t)}function te(t){const e=document.getElementById("winner-banner"),n=document.getElementById("leader-highlight-pill");t&&(e&&(e.classList.remove("hidden","alert-success","alert-warning"),t.status==="tie"?(e.classList.add("alert-warning"),e.innerHTML=`<div><strong>TIE DETECTED (${Number(t.highest_points||0)} pts):</strong> ${l(t.message)}<br><small>${l(t.tie_breaking_rule)}</small></div>`):t.status==="winner_declared"&&t.winning_college?(e.classList.add("alert-success"),e.innerHTML=`<div><strong>LEADING COLLEGE:</strong> ${l(t.winning_college.college_name)} (${l(t.winning_college.college_code)}) \u2014 ${Number(t.highest_points||0)} points</div>`):(e.classList.add("alert-warning"),e.textContent=t.message||"No valid college scores recorded yet.")),n&&(t.status==="winner_declared"&&t.winning_college?(n.className="pill pill-winner",n.textContent=`#1 ${t.winning_college.college_code} (${t.highest_points} PTS)`):t.status==="tie"?(n.className="pill pill-warning",n.textContent=`TIE @ ${t.highest_points} PTS`):(n.className="pill pill-neutral",n.textContent="NO SCORES YET")))}function ne(t,e){const n=document.getElementById("college-bar-chart");if(!n)return;if(!t||t.length===0){n.innerHTML='<p class="muted">No colleges registered yet.</p>';return}const i=t.slice(0,12),o=Math.max(1,...i.map(E=>Number(E.total_points)||0)),s=Number(e?.highest_points||0),r=36,c=14,d=175,p=96,u=620,m=u-d-p-16,h=c+i.length*r+12,k=i.map((E,C)=>{const x=c+C*r,S=Number(E.total_points)||0,T=s>0&&S===s,$=S>0?Math.max(6,Math.round(S/o*m)):0,w=T?"#E3FF05":"#ECE5D1",M=T?"#E3FF05":"#ECE5D1",G=`#${E.rank} ${E.college_name}`,Q=G.length>22?`${G.slice(0,20)}..`:G,j=T?e?.is_tie?"TIE":"LEAD":"";return`
-        <g>
-          <title>${l(E.college_name)} (${l(E.college_code)}): ${S} pts, ${Number(E.total_participating_students)||0} students, ${Number(E.total_game_participations)||0} participations</title>
-          <text x="8" y="${x+18}" fill="${M}" font-size="11" font-weight="${T?"700":"500"}">${l(Q)}</text>
-          <rect x="${d}" y="${x+5}" width="${m}" height="18" fill="#141211" stroke="#302F2C" stroke-width="1"></rect>
-          ${$>0?`<rect x="${d}" y="${x+5}" width="${$}" height="18" fill="${w}"></rect>`:""}
-          <text x="${d+m+10}" y="${x+18}" fill="${M}" font-size="11" font-weight="700">${S} pts${j?` [${j}]`:""}</text>
+import { apiFetch, logout, requireRolePage } from "./api.js";
+
+requireRolePage("admin");
+
+document.getElementById("logout-btn").addEventListener("click", logout);
+
+const errorBox = document.getElementById("admin-error");
+const statusBox = document.getElementById("admin-status");
+
+// Cached reference lists for modals and tables
+let cachedColleges = [];
+let cachedCCCodes = [];
+let cachedGames = [];
+let cachedStudents = [];
+let cachedVolunteers = [];
+let activeSection = "home";
+let refreshInFlight = false;
+
+const SECTION_META = {
+  home: {
+    kicker: "01 // HOME & LIVE GRAPH",
+    title: "College Competition Dashboard",
+    subtitle: "Live college graph, rankings, participation records, and winner tracking.",
+  },
+  students: {
+    kicker: "02 // STUDENT & CC CODE MANAGEMENT",
+    title: "Student Navigation",
+    subtitle: "Admin-exclusive CC Code controls and complete registered student directory.",
+  },
+  volunteers: {
+    kicker: "03 // VOLUNTEER & LIVE AUDIT LOG",
+    title: "Volunteer Navigation",
+    subtitle: "Provision accounts, edit volunteer details, and monitor live QR scan activity.",
+  },
+  reset: {
+    kicker: "04 // RESET CONTROL",
+    title: "Reset Navigation",
+    subtitle: "Inspect full student and volunteer details before resetting competition data.",
+  },
+};
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function showError(message) {
+  errorBox.textContent = message;
+  errorBox.classList.remove("hidden");
+  statusBox.classList.add("hidden");
+}
+
+function showStatus(message) {
+  statusBox.textContent = message;
+  statusBox.classList.remove("hidden");
+  errorBox.classList.add("hidden");
+}
+
+function clearBanners() {
+  errorBox.classList.add("hidden");
+  statusBox.classList.add("hidden");
+}
+
+function formatTime(value) {
+  if (!value) return "—";
+  return String(value).replace("T", " ").slice(0, 19);
+}
+
+// --- Top-Left Menu Drawer & Section Routing ---
+const menuBtn = document.getElementById("admin-menu-btn");
+const menuCloseBtn = document.getElementById("admin-menu-close");
+const navDrawer = document.getElementById("admin-nav-drawer");
+const navBackdrop = document.getElementById("admin-nav-backdrop");
+const navItems = Array.from(document.querySelectorAll(".drawer-nav-item[data-section]"));
+const sectionPanels = Array.from(document.querySelectorAll("[data-section-panel]"));
+
+function setMenuOpen(isOpen) {
+  navDrawer.classList.toggle("is-open", isOpen);
+  navDrawer.setAttribute("aria-hidden", String(!isOpen));
+  navBackdrop.classList.toggle("hidden", !isOpen);
+  menuBtn.setAttribute("aria-expanded", String(isOpen));
+}
+
+function showSection(sectionKey, updateHash = true) {
+  const target = SECTION_META[sectionKey] ? sectionKey : "home";
+  activeSection = target;
+  document.getElementById("admin-page-kicker").textContent = SECTION_META[target].kicker;
+  document.getElementById("admin-page-title").textContent = SECTION_META[target].title;
+  document.getElementById("admin-page-subtitle").textContent = SECTION_META[target].subtitle;
+
+  sectionPanels.forEach((panel) => {
+    panel.classList.toggle("hidden", panel.getAttribute("data-section-panel") !== target);
+  });
+
+  navItems.forEach((btn) => {
+    const active = btn.getAttribute("data-section") === target;
+    btn.classList.toggle("is-active", active);
+    if (active) {
+      btn.setAttribute("aria-current", "page");
+    } else {
+      btn.removeAttribute("aria-current");
+    }
+  });
+
+  if (updateHash && window.location.hash !== `#${target}`) {
+    window.history.replaceState(null, "", `#${target}`);
+  }
+
+  refreshAllData(false);
+}
+
+menuBtn.addEventListener("click", () => setMenuOpen(!navDrawer.classList.contains("is-open")));
+menuCloseBtn.addEventListener("click", () => setMenuOpen(false));
+navBackdrop.addEventListener("click", () => setMenuOpen(false));
+
+navItems.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    clearBanners();
+    showSection(btn.getAttribute("data-section"));
+    setMenuOpen(false);
+  });
+});
+
+window.addEventListener("hashchange", () => {
+  showSection(window.location.hash.replace(/^#/, ""), false);
+});
+
+// --- Modal Helpers ---
+function openModal(id) {
+  document.getElementById(id).classList.remove("hidden");
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.add("hidden");
+}
+
+function isAnyModalOpen() {
+  return Boolean(document.querySelector(".env-modal-backdrop:not(.hidden)"));
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (navDrawer.classList.contains("is-open")) {
+      setMenuOpen(false);
+      menuBtn.focus();
+    }
+    document.querySelectorAll(".env-modal-backdrop:not(.hidden)").forEach((m) => m.classList.add("hidden"));
+  }
+});
+
+// Click backdrop to close non-destructive modals
+["modal-volunteer-created", "modal-edit-cc", "modal-edit-student", "modal-edit-volunteer", "modal-edit-game"].forEach((id) => {
+  const el = document.getElementById(id);
+  el.addEventListener("click", (e) => {
+    if (e.target === el) closeModal(id);
+  });
+});
+
+// --- Live College SVG Bar Graph ---
+function renderLiveCollegeGraph(colleges, winnerStatus) {
+  const container = document.getElementById("live-college-graph");
+  const updatedEl = document.getElementById("live-graph-updated");
+  updatedEl.textContent = `UPDATED ${new Date().toLocaleTimeString()}`;
+
+  if (!colleges || colleges.length === 0) {
+    container.innerHTML = '<p class="muted">No colleges registered yet.</p>';
+    return;
+  }
+
+  const maxPoints = Math.max(10, ...colleges.map((c) => Number(c.total_points) || 0));
+  const topPoints = Math.max(...colleges.map((c) => Number(c.total_points) || 0));
+  const isTie = Boolean(winnerStatus && winnerStatus.is_tie && topPoints > 0);
+  const winningId = winnerStatus && winnerStatus.winning_college ? winnerStatus.winning_college.college_id : null;
+
+  const rowHeight = 56;
+  const labelWidth = 175;
+  const rightPad = 140;
+  const viewW = 760;
+  const barMaxW = viewW - labelWidth - rightPad;
+  const viewH = colleges.length * rowHeight + 34;
+
+  const rowsSvg = colleges
+    .map((c, idx) => {
+      const pts = Number(c.total_points) || 0;
+      const pct = maxPoints > 0 ? pts / maxPoints : 0;
+      const barW = Math.max(pts > 0 ? 18 : 4, Math.round(pct * barMaxW));
+      const y = idx * rowHeight + 24;
+      const isLeader = topPoints > 0 && (c.college_id === winningId || (isTie && pts === topPoints));
+      const fill = isLeader ? "url(#env-bar-gold)" : "url(#env-bar-blaze)";
+      const badgeText = isLeader ? (isTie ? "TIE LEADER" : "WINNING") : `#${c.rank}`;
+      const badgeFill = isLeader ? "#FFD60A" : "rgba(255,140,0,0.22)";
+      const badgeTextColor = isLeader ? "#070404" : "#FFD60A";
+      const displayName = c.college_name.length > 21 ? `${c.college_name.slice(0, 19)}…` : c.college_name;
+
+      return `
+        <g class="live-graph-row ${isLeader ? "is-leader" : ""}" transform="translate(0, ${y})">
+          <text x="0" y="13" fill="#FFFDF7" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">${escapeHtml(displayName)}</text>
+          <text x="0" y="29" fill="#C2A89C" font-family="JetBrains Mono, monospace" font-size="10">${escapeHtml(c.college_code)} · ${c.total_participating_students} std · ${c.total_game_participations} plays</text>
+          <rect x="${labelWidth}" y="4" width="${barMaxW}" height="24" rx="4" fill="rgba(255,255,255,0.06)" stroke="rgba(255,140,0,0.22)" stroke-width="1" />
+          <rect class="live-graph-bar" x="${labelWidth}" y="4" width="${barW}" height="24" rx="4" fill="${fill}" />
+          <text x="${labelWidth + barW + 10}" y="20" fill="${isLeader ? "#FFD60A" : "#FFFDF7"}" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">${pts} pts</text>
+          <rect x="${viewW - 82}" y="6" width="80" height="20" rx="3" fill="${badgeFill}" />
+          <text x="${viewW - 42}" y="20" text-anchor="middle" fill="${badgeTextColor}" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">${escapeHtml(badgeText)}</text>
         </g>
-      `}).join("");n.innerHTML=`
-    <svg class="svg-chart" viewBox="0 0 ${u} ${h}" role="img" aria-label="Horizontal bar chart of college standings">
-      ${k}
+      `;
+    })
+    .join("");
+
+  container.innerHTML = `
+    <svg class="live-graph-svg" viewBox="0 0 ${viewW} ${viewH}" role="img" aria-label="Live college points bar chart">
+      <defs>
+        <linearGradient id="env-bar-gold" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#FF8C00" />
+          <stop offset="55%" stop-color="#FFD60A" />
+          <stop offset="100%" stop-color="#FFF59D" />
+        </linearGradient>
+        <linearGradient id="env-bar-blaze" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#FF1744" />
+          <stop offset="65%" stop-color="#FF3D00" />
+          <stop offset="100%" stop-color="#FF8C00" />
+        </linearGradient>
+      </defs>
+      <text x="${labelWidth}" y="12" fill="#C2A89C" font-family="JetBrains Mono, monospace" font-size="10">0 PTS</text>
+      <text x="${labelWidth + barMaxW}" y="12" text-anchor="end" fill="#C2A89C" font-family="JetBrains Mono, monospace" font-size="10">SCALE: ${maxPoints} PTS</text>
+      ${rowsSvg}
     </svg>
-  `}function ve(t){const e=document.getElementById("velocity-bar-chart"),n=document.getElementById("velocity-total-label");if(!e)return;const i=Array.isArray(t)?t:[],o=i.reduce(($,w)=>$+(Number(w.count)||0),0);if(n&&(n.textContent=`${o} events (${i.length} buckets)`),i.length===0){e.innerHTML='<p class="muted">No participation velocity events recorded yet.</p>';return}const s=i.slice(-16),r=Math.max(1,...s.map($=>Number($.count)||0)),c=460,d=220,p=34,u=12,m=18,h=38,k=c-p-u,E=d-m-h,C=k/s.length,x=Math.max(8,Math.min(26,Math.floor(C*.68))),S=[0,.5,1].map($=>{const w=Math.round(m+E*(1-$)),M=Math.round(r*$);return`
-        <line x1="${p}" y1="${w}" x2="${c-u}" y2="${w}" stroke="#302F2C" stroke-dasharray="3 3"></line>
-        <text x="${p-6}" y="${w+4}" text-anchor="end" fill="#A6A49A" font-size="10">${M}</text>
-      `}).join(""),T=s.map(($,w)=>{const M=Number($.count)||0,G=Number($.points)||0,Q=Math.max(2,Math.round(M/r*E)),j=Math.round(p+w*C+(C-x)/2),Y=m+E-Q,me=s.length<=8||w%2===0||w===s.length-1,ge=be($.bucket);return`
-        <g>
-          <title>${l($.bucket)}: ${M} participations (${G} pts)</title>
-          <rect x="${j}" y="${Y}" width="${x}" height="${Q}" fill="#E3FF05"></rect>
-          ${M>0?`<text x="${j+x/2}" y="${Math.max(12,Y-4)}" text-anchor="middle" fill="#ECE5D1" font-size="9">${M}</text>`:""}
-          ${me?`<text x="${j+x/2}" y="${d-14}" text-anchor="middle" fill="#A6A49A" font-size="9">${l(ge)}</text>`:""}
-        </g>
-      `}).join("");e.innerHTML=`
-    <svg class="svg-chart" viewBox="0 0 ${c} ${d}" role="img" aria-label="Bar chart of participation velocity over 5-minute buckets">
-      ${S}
-      ${T}
-    </svg>
-  `}function he(t){const e=document.getElementById("game-turnout-chart");if(!e)return;const n=Array.isArray(t)?t:[];if(n.length===0){e.innerHTML='<p class="muted">No game turnout records yet.</p>';return}const i=Math.max(1,...n.map(h=>Number(h.total_count)||0)),o=920,s=30,r=10,c=210,p=o-c-160-16,u=r+n.length*s+14,m=n.map((h,k)=>{const E=r+k*s,C=Number(h.total_count)||0,x=Number(h.winner_count)||0,S=Number(h.participant_count)||0,T=C>0?Math.round(x/i*p):0,$=C>0?Math.round(S/i*p):0,w=h.game_name.length>26?`${h.game_name.slice(0,24)}..`:h.game_name;return`
-        <g>
-          <title>${l(h.game_name)}: ${C} total (${x} winners, ${S} participants)</title>
-          <text x="8" y="${E+17}" fill="#ECE5D1" font-size="11">${l(w)}</text>
-          <rect x="${c}" y="${E+5}" width="${p}" height="16" fill="#141211" stroke="#302F2C" stroke-width="1"></rect>
-          ${T>0?`<rect x="${c}" y="${E+5}" width="${T}" height="16" fill="#E3FF05"></rect>`:""}
-          ${$>0?`<rect x="${c+T}" y="${E+5}" width="${$}" height="16" fill="#ECE5D1"></rect>`:""}
-          <text x="${c+p+10}" y="${E+17}" fill="#A6A49A" font-size="11">${C} (${x}W / ${S}P)</text>
-        </g>
-      `}).join("");e.innerHTML=`
-    <svg class="svg-chart" viewBox="0 0 ${o} ${u}" role="img" aria-label="Horizontal stacked bar chart of game turnout">
-      ${m}
-    </svg>
-  `}function ae(t){const e=document.getElementById("college-leaderboard-tbody");if(e){if(!t||t.length===0){e.innerHTML='<tr><td colspan="5" class="muted">No colleges registered.</td></tr>';return}e.innerHTML=t.map(n=>{const i=n.cc_code?` <span class="badge">${l(n.cc_code)}</span>`:"";return`
+  `;
+}
+
+// --- Render Helpers ---
+function renderHome(dashboard, recordsData) {
+  document.getElementById("stat-colleges").textContent = dashboard.total_participating_colleges;
+  document.getElementById("stat-students").textContent = dashboard.total_registered_students;
+  document.getElementById("stat-games").textContent = dashboard.total_games;
+  document.getElementById("stat-participations").textContent = dashboard.total_participation_records;
+  document.getElementById("stat-points").textContent = dashboard.total_points_distributed;
+
+  const winnerBanner = document.getElementById("winner-banner");
+  const w = dashboard.winner_status;
+  winnerBanner.classList.remove("hidden", "alert-success", "alert-warning");
+  if (w.status === "tie") {
+    winnerBanner.classList.add("alert-warning");
+    winnerBanner.innerHTML = `<strong>Tie Detected:</strong> ${escapeHtml(w.message)}<br><small>${escapeHtml(w.tie_breaking_rule)}</small>`;
+  } else if (w.status === "winner_declared" && w.winning_college) {
+    winnerBanner.classList.add("alert-success");
+    winnerBanner.innerHTML = `<strong>Currently Winning College:</strong> ${escapeHtml(w.winning_college.college_name)} (${w.highest_points} points)`;
+  } else {
+    winnerBanner.classList.add("alert-warning");
+    winnerBanner.textContent = w.message;
+  }
+
+  renderLiveCollegeGraph(dashboard.college_leaderboard, w);
+
+  const lbBody = document.getElementById("college-leaderboard-tbody");
+  if (!dashboard.college_leaderboard || dashboard.college_leaderboard.length === 0) {
+    lbBody.innerHTML = '<tr><td colspan="5" class="muted">No colleges registered.</td></tr>';
+  } else {
+    lbBody.innerHTML = dashboard.college_leaderboard
+      .map((c) => `
         <tr>
-          <td><strong>#${Number(n.rank)}</strong></td>
-          <td>${l(n.college_name)} <span class="muted">(${l(n.college_code)})</span>${i}</td>
-          <td><strong>${Number(n.total_points).toLocaleString()}</strong></td>
-          <td>${Number(n.total_participating_students).toLocaleString()}</td>
-          <td>${Number(n.total_game_participations).toLocaleString()}</td>
+          <td><strong>#${c.rank}</strong></td>
+          <td>${escapeHtml(c.college_name)} <span class="muted">(${escapeHtml(c.college_code)})</span></td>
+          <td><strong>${c.total_points}</strong></td>
+          <td>${c.total_participating_students}</td>
+          <td>${c.total_game_participations}</td>
         </tr>
-      `}).join("")}}function ie(t,{fromStream:e=!1}={}){if(!t||typeof t!="object")return;const n=t.summary_kpis||{};document.getElementById("stat-colleges").textContent=n.total_participating_colleges??0,document.getElementById("stat-students").textContent=n.total_registered_students??0,document.getElementById("stat-games").textContent=n.total_games??0,document.getElementById("stat-participations").textContent=n.total_participation_records??0,document.getElementById("stat-points").textContent=n.total_points_distributed??0;const i=t.status_breakdown||{};document.getElementById("sb-valid").textContent=i.valid_count??0,document.getElementById("sb-winners").textContent=i.winner_count??0,document.getElementById("sb-participants").textContent=i.participant_count??0,document.getElementById("sb-reversed").textContent=i.reversed_count??0;const o=document.getElementById("graph-updated-at");o&&(o.textContent=`Updated: ${V(t.generated_at)}`);const s=document.getElementById("last-synced-label");s&&(s.textContent=`Last synced: ${V(new Date().toISOString())}`),te(t.winner_status),ne(t.college_leaderboard,t.winner_status),ve(t.participation_velocity),he(t.game_turnout),ae(t.college_leaderboard);const r=a.lastSnapshotMeta.totalRecords,c=a.lastSnapshotMeta.totalPoints,d=n.total_participation_records??null,p=n.total_points_distributed??null;a.lastSnapshotMeta={totalRecords:d,totalPoints:p},e&&r!==null&&(r!==d||c!==p)&&(B().catch(()=>{}),v().catch(()=>{}))}async function _(){const t=await f("/api/live/graph-snapshot",{method:"GET"});ie(t,{fromStream:!1})}function oe(t,e=.2){const n=Math.max(0,Number(t)||0),i=n*e;return Math.max(250,Math.round(n+(Math.random()*2-1)*i))}function P(){return typeof document<"u"&&document.hidden===!0}function F({keepActiveFlag:t=!1}={}){t||(a.isPollingActive=!1),a.fallbackPollTimer&&(clearTimeout(a.fallbackPollTimer),a.fallbackPollTimer=null)}function se(t){if(a.isUnloading||!a.isPollingActive||a.fallbackPollTimer||P())return;const e=oe(t,.2);a.fallbackPollTimer=setTimeout(async()=>{a.fallbackPollTimer=null,!(a.isUnloading||!a.isPollingActive||P())&&(await _().catch(()=>{}),!a.isUnloading&&a.isPollingActive&&!P()&&se(t))},e)}function D(t=a.pollIntervalMs||1e4){if(a.isUnloading)return;const e=Math.max(5e3,Number(t)||1e4);if(a.pollIntervalMs=e,a.isPollingActive=!0,P()){F({keepActiveFlag:!0});return}se(e)}function U(){F(),a.sseReconnectPaused=!1,a.sseReconnectTimer&&(clearTimeout(a.sseReconnectTimer),a.sseReconnectTimer=null),a.eventSource&&(a.eventSource.close(),a.eventSource=null)}function q(){if(U(),a.isUnloading)return;if(a.isServerlessPolling){A("STREAM: POLLING","winner"),D();return}const t=W();if(!t||typeof EventSource>"u"){A("STREAM: POLLING","neutral"),D();return}A("STREAM: CONNECTING","neutral");const e=`/api/live/graph-stream?token=${encodeURIComponent(t)}`,n=new EventSource(e);a.eventSource=n,n.onopen=()=>{a.isServerlessPolling||(a.sseRetryAttempt=0,a.sseReconnectPaused=!1,A("STREAM: LIVE","winner"))},n.addEventListener("graph_update",i=>{if(!a.isServerlessPolling){A("STREAM: LIVE","winner");try{const o=JSON.parse(i.data);ie(o,{fromStream:!0})}catch{}}}),n.addEventListener("heartbeat",()=>{a.isServerlessPolling||(a.sseRetryAttempt=0,A("STREAM: LIVE","winner"))}),n.addEventListener("serverless_polling",i=>{a.isServerlessPolling=!0;let o=a.pollIntervalMs||1e4;try{const s=JSON.parse(i.data);s&&Number(s.poll_interval_ms)>=5e3&&(o=Number(s.poll_interval_ms))}catch{}a.pollIntervalMs=o,U(),A("STREAM: POLLING","winner"),D(o)}),n.onerror=()=>{if(n.close(),a.eventSource===n&&(a.eventSource=null),a.isUnloading||a.isServerlessPolling)return;if(P()){a.sseReconnectPaused=!0,A("STREAM: PAUSED","neutral");return}A("STREAM: RECONNECTING","warning"),a.sseRetryAttempt+=1;const i=Math.min(3e4,1500*Math.pow(2,Math.min(4,a.sseRetryAttempt-1))),o=oe(i,.2);a.sseReconnectTimer=setTimeout(async()=>{if(a.sseReconnectTimer=null,!(a.isUnloading||a.isServerlessPolling)){if(P()){a.sseReconnectPaused=!0;return}await _().catch(()=>{}),!(a.isUnloading||a.isServerlessPolling||P())&&q()}},o)}}async function Ee(){if(!a.isUnloading){if(P()){a.isPollingActive&&F({keepActiveFlag:!0}),a.sseReconnectTimer&&(clearTimeout(a.sseReconnectTimer),a.sseReconnectTimer=null,a.sseReconnectPaused=!0);return}if(a.isServerlessPolling||a.isPollingActive){F({keepActiveFlag:!0}),await _().catch(()=>{}),!a.isUnloading&&!P()&&D(a.pollIntervalMs);return}(a.sseReconnectPaused||!a.eventSource&&!a.sseReconnectTimer)&&(a.sseReconnectPaused=!1,await _().catch(()=>{}),!a.isUnloading&&!a.isServerlessPolling&&!P()&&q())}}function Ie(t){const e=document.getElementById("individual-records-tbody"),n=document.getElementById("participations-count-badge"),i=document.getElementById("participations-page-info"),o=document.getElementById("participations-prev-btn"),s=document.getElementById("participations-next-btn");if(!e)return;const r=t.items||t.records||[],c=Number(t.total??r.length)||0,d=Number(t.page||a.participationsQuery.page||1),p=Number(t.page_size||a.participationsQuery.pageSize||50),u=Math.max(1,Math.ceil(c/p));a.participations=r,a.participationsQuery.total=c,a.participationsById.clear();for(const m of r)a.participationsById.set(Number(m.participation_id),m);if(n&&(n.textContent=`${c} total records`),i&&(i.textContent=`Page ${d} of ${u} (${c} total)`),o&&(o.disabled=d<=1),s&&(s.disabled=d>=u),r.length===0){e.innerHTML='<tr><td colspan="8" class="muted">No participation records match the current filters.</td></tr>';return}e.innerHTML=r.map(m=>{const h=m.result==="winner"?'<span class="pill pill-winner">Winner</span>':'<span class="pill pill-participated">Participant</span>',k=m.is_valid?'<span class="pill pill-winner">Valid</span>':'<span class="pill pill-invalid">Reversed</span>',E=Number(m.adjustment_count)>0?`<span class="subtext">Adj: ${Number(m.adjustment_count)}</span>`:"",C=m.is_valid?`<button class="btn btn-secondary btn-xs-touch" type="button" data-adjust-action="REVERSE" data-id="${Number(m.participation_id)}">Reverse</button>`:`<button class="btn btn-secondary btn-xs-touch" type="button" data-adjust-action="RESTORE" data-id="${Number(m.participation_id)}">Restore</button>`;return`
-        <tr>
-          <td>
-            <strong>${l(m.student_name)}</strong>
-            ${m.student_email?`<span class="subtext">${l(m.student_email)}</span>`:""}
-          </td>
-          <td>${l(m.college_name)}</td>
-          <td>${l(m.game_name)}</td>
-          <td>${h}</td>
-          <td><strong>${m.is_valid&&Number(m.points)||0}</strong>${m.is_valid?"":`<span class="subtext">(was ${Number(m.points)||0})</span>`}</td>
-          <td>${k}${E}</td>
-          <td>${l(m.volunteer_name)}</td>
-          <td>
-            <div class="action-group">
-              <button class="btn btn-secondary btn-xs-touch" type="button" data-adjust-action="VERIFY" data-id="${Number(m.participation_id)}">Verify</button>
-              <button class="btn btn-secondary btn-xs-touch" type="button" data-adjust-action="CORRECT_SCORE" data-id="${Number(m.participation_id)}">Correct</button>
-              ${C}
-            </div>
-          </td>
-        </tr>
-      `}).join("")}async function B(){const t=a.participationsQuery,e=new URLSearchParams({page:String(t.page),page_size:String(t.pageSize)});t.collegeId&&e.set("college_id",String(t.collegeId)),t.gameId&&e.set("game_id",String(t.gameId)),t.status&&e.set("status",t.status),t.search&&e.set("search",t.search);const n=await f(`/api/admin/participations?${e.toString()}`,{method:"GET"});Ie(n)}function re(){const t=document.getElementById("adjust-action-select"),e=document.getElementById("adjust-result-wrap");if(!t||!e)return;const n=t.value==="CORRECT_SCORE"||t.value==="RESTORE";e.classList.toggle("hidden",!n)}function $e(t,e){const n=a.participationsById.get(Number(t));if(!n)return;const i=document.getElementById("adjust-modal-error");b(i),document.getElementById("adjust-participation-id").value=String(n.participation_id);const o=document.getElementById("adjust-action-select");o.value=e;const s=document.getElementById("adjust-result-select");e==="CORRECT_SCORE"?s.value=n.result==="winner"?"participant":"winner":s.value=n.result,re(),document.getElementById("adjust-reason-input").value="",document.getElementById("adjust-record-summary").innerHTML=`
-    <div class="detail-label">Record ID</div><div class="detail-value">#${Number(n.participation_id)}</div>
-    <div class="detail-label">Student</div><div class="detail-value">${l(n.student_name)}</div>
-    <div class="detail-label">College</div><div class="detail-value">${l(n.college_name)}</div>
-    <div class="detail-label">Game</div><div class="detail-value">${l(n.game_name)}</div>
-    <div class="detail-label">Current</div><div class="detail-value">${l(n.result)} (${Number(n.points)||0} pts) \u2014 ${n.is_valid?"Valid":"Reversed"}</div>
-  `,O("adjust-modal")}async function _e(t){t.preventDefault();const e=document.getElementById("adjust-modal-error");b(e);const n=Number(document.getElementById("adjust-participation-id").value),i=document.getElementById("adjust-action-select").value,o=document.getElementById("adjust-result-select").value,s=document.getElementById("adjust-reason-input").value.trim();if(s.length<3){g(e,"Reason must be at least 3 characters.","error");return}const r={action:i,reason:s};(i==="CORRECT_SCORE"||i==="RESTORE")&&(r.result=o);const c=document.getElementById("adjust-submit-btn");c.disabled=!0;try{await f(`/api/admin/participations/${n}/adjust`,{method:"POST",autoIdempotency:!0,body:JSON.stringify(r)}),H("adjust-modal"),R(`Participation #${n} updated (${i}).`,"success"),await Promise.all([B(),_(),v()])}catch(d){g(e,y(d,"Failed to adjust participation"),"error")}finally{c.disabled=!1}}function Be(){const t=document.getElementById("filter-college"),e=document.getElementById("filter-game"),n=document.getElementById("new-college"),i=document.getElementById("edit-user-college"),o=document.getElementById("new-games-list"),s=document.getElementById("edit-user-games-list"),r=document.getElementById("new-cc-code"),c=a.colleges.map(u=>`<option value="${Number(u.id)}">${l(u.name)} (${l(u.code)})${u.is_custom?" [Custom]":""}</option>`).join("");if(t){const u=t.value;t.innerHTML=`<option value="">All Colleges</option>${c}`,t.value=u}n&&(n.innerHTML=`${c}<option value="__OTHER__">Other (Enter Custom College)</option>`),i&&(i.innerHTML=c);const d=a.games.map(u=>`<option value="${Number(u.game_id)}">${l(u.game_name)} (${l(u.category)})</option>`).join("");if(e){const u=e.value;e.innerHTML=`<option value="">All Games</option>${d}`,e.value=u}const p=(u,m)=>{if(u){if(a.games.length===0){u.innerHTML='<span class="muted">No games configured.</span>';return}u.innerHTML=a.games.map(h=>`
-        <label class="checkbox-card" for="${m}-game-${Number(h.game_id)}">
-          <input id="${m}-game-${Number(h.game_id)}" type="checkbox" value="${Number(h.game_id)}" />
-          <span>${l(h.game_name)} <span class="subtext">${l(h.category)}</span></span>
-        </label>
-      `).join("")}};if(p(o,"create"),p(s,"edit"),r){const u=a.ccCodes.filter(m=>m.is_active);r.innerHTML='<option value="">None / Default College CC</option>'+u.map(m=>`<option value="${l(m.code)}">${l(m.code)}${m.college_name?` \u2014 ${l(m.college_name)}`:""}</option>`).join("")}}function xe(){const t=document.getElementById("colleges-tbody");if(t){if(a.colleges.length===0){t.innerHTML='<tr><td colspan="4" class="muted">No colleges found.</td></tr>';return}t.innerHTML=a.colleges.map(e=>{const n=e.is_custom?e.approved?'<span class="pill pill-warning">Custom</span>':'<span class="pill pill-invalid">Pending</span>':'<span class="pill pill-winner">Canonical</span>',i=e.is_custom||!e.approved?`<button class="btn btn-secondary btn-xs-touch" type="button" data-college-action="approve" data-id="${Number(e.id)}">Approve</button>`:"",o=a.colleges.length>1?`<button class="btn btn-secondary btn-xs-touch" type="button" data-college-action="merge" data-id="${Number(e.id)}">Merge</button>`:"";return`
-        <tr>
-          <td><strong>${l(e.name)}</strong></td>
-          <td><code>${l(e.code)}</code>${e.cc_code?`<span class="subtext">CC: ${l(e.cc_code)}</span>`:""}</td>
-          <td>${n}</td>
-          <td><div class="action-group">${i}${o}</div></td>
-        </tr>
-      `}).join("")}}function we(){const t=document.getElementById("cc-codes-tbody");if(t){if(a.ccCodes.length===0){t.innerHTML='<tr><td colspan="4" class="muted">No CC codes created yet.</td></tr>';return}t.innerHTML=a.ccCodes.map(e=>{const n=e.is_active?'<span class="pill pill-winner">Active</span>':'<span class="pill pill-invalid">Inactive</span>',i=e.is_active?"Deactivate":"Activate";return`
-        <tr>
-          <td><code>${l(e.code)}</code></td>
-          <td>${l(e.college_name||"--")}</td>
-          <td>${n}</td>
-          <td>
-            <button
-              class="btn btn-secondary btn-xs-touch"
-              type="button"
-              data-cc-action="toggle"
-              data-id="${Number(e.id)}"
-              data-next-active="${!e.is_active}"
-            >${i}</button>
-          </td>
-        </tr>
-      `}).join("")}}function Ce(t){const e=document.getElementById("users-directory-tbody");if(e){a.users=t||[],a.usersById.clear();for(const n of a.users)a.usersById.set(Number(n.id),n);if(a.users.length===0){e.innerHTML='<tr><td colspan="6" class="muted">No matching accounts found.</td></tr>';return}e.innerHTML=a.users.map(n=>{const i=n.is_active?'<span class="pill pill-winner">Active</span>':'<span class="pill pill-invalid">Suspended</span>',o=n.role==="volunteer"?n.assigned_game_names&&n.assigned_game_names.length>0?l(n.assigned_game_names.join(", ")):'<span class="muted">No games assigned</span>':l(n.college_name||"--"),s=n.role!=="admin"?`<button class="btn btn-secondary btn-xs-touch" type="button" data-user-action="edit" data-id="${Number(n.id)}">Edit</button>`:'<span class="subtext">Root Admin</span>';return`
-        <tr>
-          <td><strong>${l(n.full_name)}</strong></td>
-          <td><code>${l(n.email)}</code></td>
-          <td><span class="badge">${l(n.role)}</span></td>
-          <td>${o}</td>
-          <td>${i}</td>
-          <td>${s}</td>
-        </tr>
-      `}).join("")}}async function L(){const t=document.getElementById("users-role-filter")?.value||"",e=document.getElementById("users-search")?.value.trim()||"",n=new URLSearchParams;t&&n.set("role",t),e&&n.set("search",e);const i=n.toString(),o=await f(`/api/admin/users${i?`?${i}`:""}`,{method:"GET"});Ce(o.users||[])}function z(){const t=document.getElementById("games-tbody");if(t){if(a.games.length===0){t.innerHTML='<tr><td colspan="6" class="muted">No games configured yet.</td></tr>';return}t.innerHTML=a.games.map(e=>{const n=Number(e.game_id);if(a.editingGameId!==null&&Number(a.editingGameId)===n)return`
-          <tr data-editing-game-id="${n}">
-            <td>
-              <input type="text" data-game-edit-field="name" aria-label="Game name" minlength="2" maxlength="120" value="${l(e.game_name)}" style="margin-bottom:0.35rem;" />
-              <input type="text" data-game-edit-field="description" aria-label="Game description" maxlength="500" placeholder="Description (optional)" value="${l(e.description||"")}" style="margin-bottom:0;" />
-            </td>
-            <td>
-              <input type="text" data-game-edit-field="category" aria-label="Game category" maxlength="60" value="${l(e.category||"General")}" style="margin-bottom:0;" />
-            </td>
-            <td>
-              <div style="display:flex;gap:0.35rem;align-items:center;">
-                <input type="number" data-game-edit-field="winner_points" aria-label="Winner points" min="0" max="1000" value="${Number(e.winner_points)||0}" style="width:76px;margin-bottom:0;" />
-                <span>/</span>
-                <input type="number" data-game-edit-field="participant_points" aria-label="Participant points" min="0" max="1000" value="${Number(e.participant_points)||0}" style="width:76px;margin-bottom:0;" />
-              </div>
-            </td>
-            <td>
-              <span class="subtext">${Number(e.volunteer_count)||0} volunteers</span>
-              <span class="subtext">${Number(e.participation_count)||0} participations</span>
-            </td>
-            <td>
-              <select data-game-edit-field="is_active" aria-label="Game active status" style="width:auto;margin-bottom:0;">
-                <option value="true"${e.is_active?" selected":""}>Active</option>
-                <option value="false"${e.is_active?"":" selected"}>Inactive</option>
-              </select>
-            </td>
-            <td>
-              <div class="action-group">
-                <button class="btn btn-primary btn-xs-touch" type="button" data-game-action="save-edit" data-id="${n}">Save</button>
-                <button class="btn btn-secondary btn-xs-touch" type="button" data-game-action="cancel-edit" data-id="${n}">Cancel</button>
-              </div>
-            </td>
-          </tr>
-        `;const o=e.is_active?'<span class="pill pill-winner">Active</span>':'<span class="pill pill-invalid">Inactive</span>',s=e.is_active?"Deactivate":"Activate";return`
-        <tr>
-          <td>
-            <strong>${l(e.game_name)}</strong>
-            ${e.description?`<span class="subtext">${l(e.description)}</span>`:""}
-          </td>
-          <td><span class="badge">${l(e.category||"General")}</span></td>
-          <td class="mono"><strong>${Number(e.winner_points)||0}</strong>W / <strong>${Number(e.participant_points)||0}</strong>P</td>
-          <td>
-            <span class="subtext">${Number(e.volunteer_count)||0} volunteers</span>
-            <span class="subtext">${Number(e.participation_count)||0} participations</span>
-          </td>
-          <td>${o}</td>
-          <td>
-            <div class="action-group">
-              <button class="btn btn-secondary btn-xs-touch" type="button" data-game-action="edit" data-id="${n}">Edit</button>
-              <button class="btn btn-secondary btn-xs-touch" type="button" data-game-action="toggle" data-id="${n}" data-next-active="${!e.is_active}">${s}</button>
-              <button class="btn btn-danger btn-xs-touch" type="button" data-game-action="delete" data-id="${n}">Delete</button>
-            </div>
-          </td>
-        </tr>
-      `}).join("")}}function le({colleges:t,games:e,ccCodes:n}){a.colleges=Array.isArray(t)?t:[],a.games=Array.isArray(e)?e:[],a.ccCodes=Array.isArray(n)?n:[],Be(),xe(),z(),we()}async function N(){const[t,e,n]=await Promise.all([f("/api/admin/colleges",{method:"GET"}),f("/api/admin/games",{method:"GET"}),f("/api/admin/cc-codes",{method:"GET"})]);le({colleges:t,games:e,ccCodes:n})}function J(){const t=document.getElementById("new-role").value,e=document.getElementById("new-college-wrap"),n=document.getElementById("new-games-wrap"),i=t==="volunteer";e.classList.toggle("hidden",i),n.classList.toggle("hidden",!i),ce()}function ce(){const t=document.getElementById("new-role").value,e=document.getElementById("new-college"),n=document.getElementById("new-custom-college-wrap"),i=document.getElementById("new-custom-college"),o=t==="student"&&e.value==="__OTHER__";n.classList.toggle("hidden",!o),i.required=o}function Ne(t){const e=document.getElementById("user-created-details");if(!e)return;const n=new Map(a.games.map(s=>[Number(s.game_id),s.game_name])),i=(t.assigned_game_ids||[]).map(s=>n.get(Number(s))||`Game #${s}`),o=[["Account ID",`#${t.id}`],["Role",String(t.role).toUpperCase()],["Full Name",t.full_name],["Email",t.email],["Status",t.is_active?"Active":"Inactive"]];t.role==="student"?(o.push(["College",t.college_name||"--"]),o.push(["QR Code",t.qr_token||t.static_qr_code||"--"])):(o.push(["Assigned Games",i.length>0?i.join(", "):"None"]),o.push(["Profile Lock","Admin-only editable (Locked for volunteer)"])),e.innerHTML=o.map(([s,r])=>`<div class="detail-label">${l(s)}</div><div class="detail-value">${l(r)}</div>`).join(""),a.lastCreatedSummaryText=o.map(([s,r])=>`${s}: ${r}`).join(`
-`),O("user-created-modal")}async function Se(t){t.preventDefault();const e=document.getElementById("create-user-alert");b(e);const n=document.getElementById("new-role").value,i=document.getElementById("new-name").value.trim(),o=document.getElementById("new-email").value.trim(),s=document.getElementById("new-password").value,r={full_name:i,email:o,password:s,role:n};if(n==="student"){const d=document.getElementById("new-college").value;if(d==="__OTHER__"){const u=document.getElementById("new-custom-college").value.trim();if(u.length<2){g(e,"Please enter a valid custom college name.","error");return}r.custom_college_name=u}else r.college_id=Number(d);const p=document.getElementById("new-cc-code").value.trim();p&&(r.cc_code=p)}else r.game_ids=Array.from(document.querySelectorAll('#new-games-list input[type="checkbox"]:checked')).map(d=>Number(d.value));const c=document.getElementById("create-user-submit");c.disabled=!0;try{const d=await f("/api/admin/users",{method:"POST",autoIdempotency:!0,body:JSON.stringify(r)});t.target.reset(),document.querySelectorAll('#new-games-list input[type="checkbox"]').forEach(p=>{p.checked=!1}),J(),g(e,`Created ${d.role} account for ${d.full_name} (${d.email}).`,"success"),Ne(d),await Promise.all([N(),L(),_(),v()])}catch(d){g(e,y(d,"Failed to create account"),"error")}finally{c.disabled=!1}}function Le(t){const e=a.usersById.get(Number(t));if(!e)return;const n=document.getElementById("edit-user-error");b(n),document.getElementById("edit-user-id").value=String(e.id),document.getElementById("edit-user-role").value=e.role,document.getElementById("edit-user-title").textContent=`Edit ${e.role==="volunteer"?"Volunteer":"Student"} Account #${e.id}`,document.getElementById("edit-user-name").value=e.full_name||"",document.getElementById("edit-user-email").value=e.email||"",document.getElementById("edit-user-password").value="",document.getElementById("edit-user-active").value=e.is_active?"true":"false";const i=e.role==="volunteer",o=document.getElementById("edit-user-college-wrap"),s=document.getElementById("edit-user-games-wrap");if(o.classList.toggle("hidden",i),s.classList.toggle("hidden",!i),!i&&e.college_id&&(document.getElementById("edit-user-college").value=String(e.college_id)),i){const r=new Set((e.assigned_game_ids||[]).map(c=>Number(c)));document.querySelectorAll('#edit-user-games-list input[type="checkbox"]').forEach(c=>{c.checked=r.has(Number(c.value))})}O("edit-user-modal")}async function Te(t){t.preventDefault();const e=document.getElementById("edit-user-error");b(e);const n=Number(document.getElementById("edit-user-id").value),i=document.getElementById("edit-user-role").value,o=document.getElementById("edit-user-name").value.trim(),s=document.getElementById("edit-user-email").value.trim(),r=document.getElementById("edit-user-password").value,c=document.getElementById("edit-user-active").value==="true",d={full_name:o,email:s,is_active:c};if(r){if(r.length<8){g(e,"New password must be at least 8 characters.","error");return}d.password=r}if(i==="volunteer")d.game_ids=Array.from(document.querySelectorAll('#edit-user-games-list input[type="checkbox"]:checked')).map(u=>Number(u.value));else if(i==="student"){const u=Number(document.getElementById("edit-user-college").value);u>0&&(d.college_id=u)}const p=document.getElementById("edit-user-submit-btn");p.disabled=!0;try{const u=await f(`/api/admin/users/${n}`,{method:"PATCH",autoIdempotency:!0,body:JSON.stringify(d)});H("edit-user-modal"),R(`Updated ${u.role} account ${u.full_name}.`,"success"),await Promise.all([L(),v()])}catch(u){g(e,y(u,"Failed to update account"),"error")}finally{p.disabled=!1}}async function Ae(t){t.preventDefault();const e=document.getElementById("cc-alert");b(e);const n=document.getElementById("cc-code-input").value.trim().toUpperCase(),i=document.getElementById("cc-college-input").value.trim();try{const o=await f("/api/admin/cc-codes",{method:"POST",autoIdempotency:!0,body:JSON.stringify({code:n,college_name:i,is_active:!0})});t.target.reset(),g(e,`Added CC code ${o.code}.`,"success"),await Promise.all([N(),v()])}catch(o){g(e,y(o,"Failed to create CC code"),"error")}}async function Pe(t){t.preventDefault();const e=document.getElementById("college-alert");b(e);const n=document.getElementById("college-name-input").value.trim(),i=document.getElementById("college-code-input").value.trim().toUpperCase(),o=document.getElementById("college-cc-input").value.trim().toUpperCase();try{const s=await f("/api/admin/colleges",{method:"POST",autoIdempotency:!0,body:JSON.stringify({name:n,code:i,cc_code:o||null,approved:!0})});t.target.reset(),g(e,`Added college ${s.name} (${s.code}).`,"success"),await Promise.all([N(),_(),v()])}catch(s){g(e,y(s,"Failed to create college"),"error")}}async function Me(t){t.preventDefault();const e=document.getElementById("games-alert");b(e);const n=document.getElementById("game-name-input").value.trim(),i=document.getElementById("game-category-input").value.trim()||"General",o=document.getElementById("game-description-input").value.trim(),s=Number(document.getElementById("game-winner-points-input").value),r=Number(document.getElementById("game-participant-points-input").value),c=document.getElementById("game-active-input").value==="true";if(n.length<2){g(e,"Game name must be at least 2 characters.","error");return}if(!Number.isInteger(s)||s<0||s>1e3){g(e,"Winner points must be an integer between 0 and 1000.","error");return}if(!Number.isInteger(r)||r<0||r>1e3){g(e,"Participant points must be an integer between 0 and 1000.","error");return}const d=document.getElementById("game-create-submit");d.disabled=!0;try{const p=await f("/api/admin/games",{method:"POST",autoIdempotency:!0,body:JSON.stringify({name:n,category:i,description:o,winner_points:s,participant_points:r,is_active:c})});t.target.reset(),document.getElementById("game-category-input").value="General",document.getElementById("game-winner-points-input").value="10",document.getElementById("game-participant-points-input").value="5",document.getElementById("game-active-input").value="true",g(e,`Added game "${p.game_name}" (${p.category}).`,"success"),R(`Added game ${p.game_name}.`,"success"),await Promise.all([N(),_(),v()])}catch(p){g(e,y(p,"Failed to create game"),"error")}finally{d.disabled=!1}}async function Re(t,e,n){const i=document.getElementById("games-alert");b(i);const o=e.querySelector('[data-game-edit-field="name"]')?.value.trim()||"",s=e.querySelector('[data-game-edit-field="description"]')?.value.trim()||"",r=e.querySelector('[data-game-edit-field="category"]')?.value.trim()||"",c=Number(e.querySelector('[data-game-edit-field="winner_points"]')?.value),d=Number(e.querySelector('[data-game-edit-field="participant_points"]')?.value),p=e.querySelector('[data-game-edit-field="is_active"]')?.value==="true";if(o.length<2){g(i,"Game name must be at least 2 characters.","error");return}if(!r){g(i,"Category cannot be empty.","error");return}if(!Number.isInteger(c)||c<0||c>1e3){g(i,"Winner points must be an integer between 0 and 1000.","error");return}if(!Number.isInteger(d)||d<0||d>1e3){g(i,"Participant points must be an integer between 0 and 1000.","error");return}n&&(n.disabled=!0);try{const u=await f(`/api/admin/games/${Number(t)}`,{method:"PATCH",autoIdempotency:!0,body:JSON.stringify({name:o,category:r,description:s,winner_points:c,participant_points:d,is_active:p})});a.editingGameId=null,g(i,`Updated game "${u.game_name}".`,"success"),R(`Updated game ${u.game_name}.`,"success"),await Promise.all([N(),_(),L(),v()])}catch(u){g(i,y(u,"Failed to update game"),"error")}finally{n&&(n.disabled=!1)}}function ke(t){const e=a.games.find(s=>Number(s.game_id)===Number(t));if(!e)return;const n=document.getElementById("delete-game-error");b(n),document.getElementById("delete-game-id").value=String(Number(e.game_id));const i=Number(e.participation_count)||0,o=Number(e.volunteer_count)||0;document.getElementById("delete-game-copy").textContent=i>0?`Game "${e.game_name}" currently has ${i} participation record(s). Deleting it will be blocked unless participations are cleared.`:`Delete "${e.game_name}" (${e.category})? This removes its volunteer game assignments and cannot be undone.`,document.getElementById("delete-game-summary").innerHTML=`
-    <div class="detail-label">Game ID</div><div class="detail-value">#${Number(e.game_id)}</div>
-    <div class="detail-label">Name</div><div class="detail-value">${l(e.game_name)}</div>
-    <div class="detail-label">Category</div><div class="detail-value">${l(e.category||"General")}</div>
-    <div class="detail-label">Points</div><div class="detail-value">${Number(e.winner_points)||0}W / ${Number(e.participant_points)||0}P</div>
-    <div class="detail-label">Assignments</div><div class="detail-value">${o} volunteer(s), ${i} participation(s)</div>
-  `,O("delete-game-modal")}async function je(t){t.preventDefault();const e=document.getElementById("delete-game-error"),n=document.getElementById("games-alert");b(e),b(n);const i=Number(document.getElementById("delete-game-id").value),o=a.games.find(r=>Number(r.game_id)===i),s=document.getElementById("delete-game-confirm-btn");s.disabled=!0;try{await f(`/api/admin/games/${i}`,{method:"DELETE",autoIdempotency:!0}),a.editingGameId===i&&(a.editingGameId=null),H("delete-game-modal");const r=o?o.game_name:`#${i}`;g(n,`Deleted game "${r}".`,"success"),R(`Deleted game ${r}.`,"success"),await Promise.all([N(),_(),L(),v()])}catch(r){const c=y(r,"Failed to delete game");g(e,c,"error"),g(n,c,"error")}finally{s.disabled=!1}}function Oe(t){const e=a.colleges.find(o=>Number(o.id)===Number(t));if(!e)return;const n=document.getElementById("merge-college-error");b(n),document.getElementById("merge-source-id").value=String(e.id),document.getElementById("merge-college-copy").textContent=`Reassign all students from "${e.name} (${e.code})" into a canonical college and remove the duplicate entry.`;const i=document.getElementById("merge-target-select");i.innerHTML=a.colleges.filter(o=>Number(o.id)!==Number(e.id)).map(o=>`<option value="${Number(o.id)}">${l(o.name)} (${l(o.code)})</option>`).join(""),O("merge-college-modal")}async function He(t){t.preventDefault();const e=document.getElementById("merge-college-error");b(e);const n=Number(document.getElementById("merge-source-id").value),i=Number(document.getElementById("merge-target-select").value);try{const o=await f(`/api/admin/colleges/${n}/merge`,{method:"POST",autoIdempotency:!0,body:JSON.stringify({target_college_id:i})});H("merge-college-modal"),R(`Merged ${o.source_college_name} into ${o.target_college_name} (${o.reassigned_students} students reassigned).`,"success"),await Promise.all([N(),_(),B(),v()])}catch(o){g(e,y(o,"Failed to merge college"),"error")}}async function Ge(t){t.preventDefault();const e=document.getElementById("csv-import-alert"),n=document.getElementById("csv-report-box");b(e);let i=document.getElementById("csv-text-input").value.trim();const o=document.getElementById("csv-file-input");if(!i&&o.files&&o.files[0])try{i=(await o.files[0].text()).trim(),document.getElementById("csv-text-input").value=i}catch(c){g(e,y(c,"Failed to read selected CSV file"),"error");return}if(!i){g(e,"Please upload a CSV file or paste CSV rows.","error");return}if(i.split(/\r?\n/).filter(c=>c.trim().length>0).length-1>2e3){g(e,"CSV exceeds the 2,000 student row limit per batch.","error");return}const r=document.getElementById("csv-import-submit");r.disabled=!0;try{const c=await f("/api/admin/users/import-csv",{method:"POST",autoIdempotency:!0,body:JSON.stringify({csv:i})});document.getElementById("csv-stat-total").textContent=c.total_rows??0,document.getElementById("csv-stat-created").textContent=c.created_count??0,document.getElementById("csv-stat-skipped").textContent=c.skipped_count??0,document.getElementById("csv-stat-errors").textContent=c.error_count??0,n.classList.remove("hidden");const d=document.getElementById("csv-errors-wrap"),p=document.getElementById("csv-errors-tbody"),u=c.errors||[];u.length>0?(p.innerHTML=u.map(m=>`
+      `)
+      .join("");
+  }
+
+  const recBody = document.getElementById("individual-records-tbody");
+  if (!recordsData.records || recordsData.records.length === 0) {
+    recBody.innerHTML = '<tr><td colspan="8" class="muted">No participation records yet.</td></tr>';
+  } else {
+    recBody.innerHTML = recordsData.records
+      .map((r) => {
+        const resultLabel = r.result === "winner" ? "Winner" : "Participated";
+        const statusPill = r.is_valid
+          ? '<span class="pill pill-winner">Valid</span>'
+          : '<span class="pill pill-invalid">Reversed</span>';
+        const toggleLabel = r.is_valid ? "Reverse" : "Restore";
+        const nextResult = r.result === "winner" ? "participant" : "winner";
+        const switchLabel = r.result === "winner" ? "Set 5 pts" : "Set Winner (10)";
+        return `
           <tr>
-            <td>${Number(m.row_number)||0}</td>
-            <td><code>${l(m.email||"--")}</code></td>
-            <td>${l(m.error)}</td>
+            <td>${escapeHtml(r.student_name)}</td>
+            <td>${escapeHtml(r.college_name)}</td>
+            <td>${escapeHtml(r.game_name)}</td>
+            <td>${resultLabel}</td>
+            <td><strong>${r.is_valid ? r.points : 0}</strong></td>
+            <td>${statusPill}</td>
+            <td>${escapeHtml(r.volunteer_name)}</td>
+            <td class="inline-actions">
+              <button class="btn btn-secondary btn-sm" data-action="toggle-valid" data-id="${r.participation_id}" data-valid="${!r.is_valid}">${toggleLabel}</button>
+              <button class="btn btn-secondary btn-sm" data-action="switch-result" data-id="${r.participation_id}" data-result="${nextResult}">${switchLabel}</button>
+            </td>
           </tr>
-        `).join(""),d.classList.remove("hidden")):(p.innerHTML="",d.classList.add("hidden")),g(e,`Imported ${c.created_count} accounts (${c.skipped_count} skipped, ${c.error_count} errors).`,c.error_count>0?"warning":"success"),await Promise.all([N(),L(),_(),v()])}catch(c){g(e,y(c,"CSV import failed"),"error")}finally{r.disabled=!1}}function De(){const t=a.colleges[0]?.code||"AIT",e=a.ccCodes[0]?.code||"CC-AIT",n=["full_name,email,password,role,college_code,cc_code",`Riya Sharma,riya.sharma@${t.toLowerCase()}.edu,Student@2026,student,${t},${e}`,`Kabir Mehta,kabir.mehta@${t.toLowerCase()}.edu,Student@2026,student,${t},${e}`].join(`
-`),i=new Blob([n],{type:"text/csv;charset=utf-8"}),o=URL.createObjectURL(i),s=document.createElement("a");s.href=o,s.download="envision-students-template.csv",document.body.appendChild(s),s.click(),document.body.removeChild(s),setTimeout(()=>URL.revokeObjectURL(o),1e3)}function Qe(t,e,n,i){const o=[];if(e&&e!=="success"&&o.push(`<span class="pill pill-invalid">${l(e)}</span>`),n&&o.push(`<span class="detail-chip"><span class="detail-chip-key">code:</span> ${l(n)}</span>`),t&&typeof t=="object")for(const[r,c]of Object.entries(t)){if(c==null||c==="")continue;const d=typeof c=="object"?JSON.stringify(c):String(c);o.push(`<span class="detail-chip" title="${l(`${r}: ${d}`)}"><span class="detail-chip-key">${l(r)}:</span> ${l(d)}</span>`)}const s=i?`<span class="subtext">req: ${l(i)}</span>`:"";return o.length===0?`<span class="muted">--</span>${s}`:`<div class="detail-chips">${o.join("")}</div>${s}`}function de(t){const e=document.getElementById("volunteer-scan-summary-grid"),n=document.getElementById("audit-actor-filter");if(!e)return;const i=Array.isArray(t)?t:[];if(n){const o=n.value;n.innerHTML='<option value="">All Actors</option>'+i.map(s=>`<option value="${Number(s.volunteer_id)}">${l(s.volunteer_name)} (${Number(s.total_scans)||0} scans)</option>`).join(""),n.value=o}if(i.length===0){e.innerHTML='<p class="muted">No volunteers registered yet.</p>';return}e.innerHTML=i.map(o=>`
-      <div class="scan-summary-card">
-        <div class="scan-summary-head">
-          <strong>${l(o.volunteer_name)}</strong>
-          <button
-            class="btn btn-secondary btn-xs-touch"
-            type="button"
-            data-filter-actor="${Number(o.volunteer_id)}"
-          >View Logs</button>
-        </div>
-        <div class="scan-summary-stats">
-          <span>Scans: <strong>${Number(o.total_scans)||0}</strong></span>
-          <span>Valid: <strong>${Number(o.valid_scans)||0}</strong></span>
-          <span>Submitted: <strong>${Number(o.submitted_count)||0}</strong></span>
-        </div>
-      </div>
-    `).join("")}function Fe(t){const e=document.getElementById("audit-logs-tbody"),n=document.getElementById("audit-page-info"),i=document.getElementById("audit-prev-btn"),o=document.getElementById("audit-next-btn");if(de(t.volunteer_scan_summary||[]),a.auditQuery.nextCursor=t.next_cursor??null,i&&(i.disabled=a.auditQuery.cursorHistory.length===0),o&&(o.disabled=a.auditQuery.nextCursor===null),n){const r=a.auditQuery.cursorHistory.length;n.textContent=r===0?"Latest records":`Cursor page ${r+1}`}if(!e)return;const s=t.items||[];if(s.length===0){e.innerHTML='<tr><td colspan="5" class="muted">No audit log records match the current filters.</td></tr>';return}e.innerHTML=s.map(r=>{const c=r.actor_name?`${l(r.actor_name)} <span class="subtext">${l(r.actor_role)} #${Number(r.actor_id)}</span>`:`<span class="muted">${l(r.actor_role||"system")}</span>`;return`
+        `;
+      })
+      .join("");
+  }
+}
+
+function renderCCCodes(ccCodes) {
+  const tbody = document.getElementById("cc-codes-tbody");
+  if (!ccCodes || ccCodes.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" class="muted">No CC codes configured.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = ccCodes
+    .map((cc) => `
+      <tr>
+        <td><strong>${escapeHtml(cc.name)}</strong></td>
+        <td class="mono">${escapeHtml(cc.code)}</td>
+        <td class="mono">${cc.student_count}</td>
+        <td class="inline-actions">
+          <button class="btn btn-secondary btn-sm" type="button" data-cc-action="edit" data-id="${cc.id}">Edit</button>
+          <button class="btn btn-danger btn-sm" type="button" data-cc-action="delete" data-id="${cc.id}" ${cc.student_count > 0 ? 'title="Cannot delete while students are assigned"' : ""}>Delete</button>
+        </td>
+      </tr>
+    `)
+    .join("");
+}
+
+function renderStudentsTables(students) {
+  document.getElementById("students-count-pill").textContent = `${students.length} STUDENTS`;
+  document.getElementById("reset-students-count").textContent = `${students.length} STUDENTS`;
+
+  const adminBody = document.getElementById("admin-students-tbody");
+  const resetBody = document.getElementById("reset-students-tbody");
+
+  if (!students || students.length === 0) {
+    adminBody.innerHTML = '<tr><td colspan="10" class="muted">No students registered yet.</td></tr>';
+    resetBody.innerHTML = '<tr><td colspan="10" class="muted">No students registered yet.</td></tr>';
+    return;
+  }
+
+  adminBody.innerHTML = students
+    .map((s, idx) => `
+      <tr>
+        <td class="mono">${idx + 1}</td>
+        <td><strong>${escapeHtml(s.full_name)}</strong></td>
+        <td class="mono">${escapeHtml(s.email)}</td>
+        <td class="mono">${escapeHtml(s.phone || "—")}</td>
+        <td>${escapeHtml(s.college_name || "—")}</td>
+        <td class="mono">${escapeHtml(s.cc_code || "—")}</td>
+        <td class="mono">${escapeHtml(s.qr_token || s.static_qr_code || "—")}</td>
+        <td class="mono">${s.total_participations ?? 0}</td>
+        <td class="mono"><strong>${s.total_points ?? 0}</strong></td>
+        <td><button class="btn btn-secondary btn-sm" type="button" data-student-edit="${s.id}">Edit</button></td>
+      </tr>
+    `)
+    .join("");
+
+  resetBody.innerHTML = students
+    .map((s, idx) => `
+      <tr>
+        <td class="mono">${idx + 1}</td>
+        <td><strong>${escapeHtml(s.full_name)}</strong></td>
+        <td class="mono">${escapeHtml(s.email)}</td>
+        <td class="mono">${escapeHtml(s.phone || "—")}</td>
+        <td>${escapeHtml(s.college_name || "—")}</td>
+        <td class="mono">${escapeHtml(s.cc_code || "—")}</td>
+        <td class="mono">${escapeHtml(s.qr_token || s.static_qr_code || "—")}</td>
+        <td class="mono">${s.total_participations ?? 0}</td>
+        <td class="mono"><strong>${s.total_points ?? 0}</strong></td>
+        <td>${s.is_active ? '<span class="pill pill-winner">Active</span>' : '<span class="pill pill-invalid">Disabled</span>'}</td>
+      </tr>
+    `)
+    .join("");
+}
+
+function renderVolunteersTables(volunteers, recordsData, auditLogs) {
+  document.getElementById("volunteers-count-pill").textContent = `${volunteers.length} VOLUNTEERS`;
+  document.getElementById("reset-volunteers-count").textContent = `${volunteers.length} VOLUNTEERS`;
+
+  const volBody = document.getElementById("admin-volunteers-tbody");
+  const resetVolBody = document.getElementById("reset-volunteers-tbody");
+
+  if (!volunteers || volunteers.length === 0) {
+    volBody.innerHTML = '<tr><td colspan="9" class="muted">No volunteers created yet.</td></tr>';
+    resetVolBody.innerHTML = '<tr><td colspan="9" class="muted">No volunteers created yet.</td></tr>';
+  } else {
+    volBody.innerHTML = volunteers
+      .map((v, idx) => `
         <tr>
-          <td>${l(V(r.created_at))}</td>
-          <td>${c}</td>
-          <td><code>${l(r.action)}</code></td>
-          <td>${l(r.entity_type)}${r.entity_id?` #${l(r.entity_id)}`:""}</td>
-          <td>${Qe(r.details,r.outcome,r.reason_code,r.request_id)}</td>
+          <td class="mono">${idx + 1}</td>
+          <td><strong>${escapeHtml(v.full_name)}</strong></td>
+          <td class="mono">${escapeHtml(v.email)}</td>
+          <td>${v.assigned_game_names.length ? escapeHtml(v.assigned_game_names.join(", ")) : '<span class="muted">None</span>'}</td>
+          <td class="mono"><strong>${v.total_scans ?? 0}</strong></td>
+          <td class="mono">${v.valid_scans ?? 0}</td>
+          <td class="mono">${v.reversed_scans ?? 0}</td>
+          <td>${v.is_active ? '<span class="pill pill-winner">Active</span>' : '<span class="pill pill-invalid">Disabled</span>'}</td>
+          <td><button class="btn btn-secondary btn-sm" type="button" data-vol-edit="${v.id}">Edit</button></td>
         </tr>
-      `}).join("")}async function v(){const t=a.auditQuery,e=new URLSearchParams({limit:String(t.limit)});t.currentCursor!==null&&e.set("cursor",String(t.currentCursor)),t.action&&e.set("action",t.action),t.actorId&&e.set("actor_id",t.actorId);const n=await f(`/api/admin/audit-logs?${e.toString()}`,{method:"GET"});Fe(n)}async function Ue(){const t=document.getElementById("totp-alert"),e=document.getElementById("totp-secret-box");b(t);try{const n=await f("/api/admin/totp/setup",{method:"GET"});e.innerHTML=`
-      <div class="detail-label">Issuer</div><div class="detail-value">${l(n.issuer)}</div>
-      <div class="detail-label">Secret</div><div class="detail-value"><code>${l(n.secret)}</code></div>
-      <div class="detail-label">OTPAuth URI</div><div class="detail-value"><code>${l(n.otpauth_uri)}</code></div>
-    `,e.classList.remove("hidden"),g(t,"TOTP secret generated. Enter a 6-digit code below to activate.","warning")}catch(n){g(t,y(n,"Failed to initiate TOTP setup"),"error")}}async function Ve(t){t.preventDefault();const e=document.getElementById("totp-alert");b(e);const n=document.getElementById("totp-code-input").value.trim();try{await f("/api/admin/totp/confirm",{method:"POST",autoIdempotency:!0,body:JSON.stringify({code:n})});const i=await f("/api/auth/me",{method:"GET"}).catch(()=>null);if(i)X(W(),i);else{const o=pe();o&&X(W(),{...o,has_totp:!0})}t.target.reset(),g(e,"Admin TOTP 2FA enabled successfully.","success"),await v()}catch(i){g(e,y(i,"Invalid TOTP verification code"),"error")}}function We(t){const e=["create","volunteers","games","cc","csv"];for(const n of e){const i=document.getElementById(`tab-btn-${n}`),o=document.getElementById(`panel-${n}`),s=n===t;i&&i.setAttribute("aria-selected",s?"true":"false"),o&&o.classList.toggle("hidden",!s)}}function qe(t){!t||typeof t!="object"||(document.getElementById("stat-colleges").textContent=Number(t.total_participating_colleges||0),document.getElementById("stat-students").textContent=Number(t.total_registered_students||0),document.getElementById("stat-games").textContent=Number(t.total_games||0),document.getElementById("stat-participations").textContent=Number(t.total_participation_records||0),document.getElementById("stat-points").textContent=Number(t.total_points_distributed||0),t.winner_status&&te(t.winner_status),Array.isArray(t.college_leaderboard)&&(ne(t.college_leaderboard,t.winner_status),ae(t.college_leaderboard)),Array.isArray(t.volunteer_scan_counts)&&de(t.volunteer_scan_counts))}async function ue(){Z();try{await Promise.all([_(),N(),B(),L(),v()])}catch(t){I(y(t,"Failed to load admin control data"))}}let K=null;function ze(){K&&clearTimeout(K),K=setTimeout(()=>{a.participationsQuery.page=1,a.participationsQuery.search=document.getElementById("filter-search").value.trim(),B().catch(t=>I(y(t)))},260)}function Je(){window.addEventListener("envision:audit-mode-changed",()=>{v().catch(()=>{})}),document.getElementById("open-totp-modal-btn")?.addEventListener("click",()=>{O("totp-modal")}),document.addEventListener("click",t=>{const e=t.target.closest("[data-close-modal]");if(e){H(e.getAttribute("data-close-modal"));return}t.target.classList&&t.target.classList.contains("admin-modal-backdrop")&&(t.target.id?H(t.target.id):ee())}),document.addEventListener("keydown",t=>{if(t.key==="Escape"){ee();return}if(t.key==="Tab"){const e=document.querySelectorAll(".admin-modal-backdrop:not(.hidden)");if(!e.length)return;const n=e[e.length-1],i=Array.from(n.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter(r=>r.offsetParent!==null);if(!i.length)return;const o=i[0],s=i[i.length-1];t.shiftKey?(document.activeElement===o||!n.contains(document.activeElement))&&(t.preventDefault(),s.focus()):(document.activeElement===s||!n.contains(document.activeElement))&&(t.preventDefault(),o.focus())}}),document.getElementById("participations-filter-form")?.addEventListener("submit",t=>{t.preventDefault(),a.participationsQuery.page=1,a.participationsQuery.search=document.getElementById("filter-search").value.trim(),a.participationsQuery.collegeId=document.getElementById("filter-college").value,a.participationsQuery.gameId=document.getElementById("filter-game").value,a.participationsQuery.status=document.getElementById("filter-status").value,B().catch(e=>I(y(e)))}),document.getElementById("filter-search")?.addEventListener("input",ze),document.getElementById("filter-college")?.addEventListener("change",()=>{a.participationsQuery.page=1,a.participationsQuery.collegeId=document.getElementById("filter-college").value,B().catch(t=>I(y(t)))}),document.getElementById("filter-game")?.addEventListener("change",()=>{a.participationsQuery.page=1,a.participationsQuery.gameId=document.getElementById("filter-game").value,B().catch(t=>I(y(t)))}),document.getElementById("filter-status")?.addEventListener("change",()=>{a.participationsQuery.page=1,a.participationsQuery.status=document.getElementById("filter-status").value,B().catch(t=>I(y(t)))}),document.getElementById("filter-reset-btn")?.addEventListener("click",()=>{document.getElementById("participations-filter-form").reset(),a.participationsQuery={...a.participationsQuery,page:1,collegeId:"",gameId:"",status:"",search:""},B().catch(t=>I(y(t)))}),document.getElementById("participations-page-size")?.addEventListener("change",t=>{a.participationsQuery.pageSize=Number(t.target.value)||50,a.participationsQuery.page=1,B().catch(e=>I(y(e)))}),document.getElementById("participations-prev-btn")?.addEventListener("click",()=>{a.participationsQuery.page>1&&(a.participationsQuery.page-=1,B().catch(t=>I(y(t))))}),document.getElementById("participations-next-btn")?.addEventListener("click",()=>{const t=Math.max(1,Math.ceil(a.participationsQuery.total/a.participationsQuery.pageSize));a.participationsQuery.page<t&&(a.participationsQuery.page+=1,B().catch(e=>I(y(e))))}),document.getElementById("individual-records-tbody")?.addEventListener("click",t=>{const e=t.target.closest("button[data-adjust-action]");e&&$e(e.getAttribute("data-id"),e.getAttribute("data-adjust-action"))}),document.getElementById("adjust-action-select")?.addEventListener("change",re),document.getElementById("adjust-modal-form")?.addEventListener("submit",_e),document.querySelector(".tabs-bar")?.addEventListener("click",t=>{const e=t.target.closest("button[data-tab]");e&&We(e.getAttribute("data-tab"))}),document.getElementById("new-role")?.addEventListener("change",J),document.getElementById("new-college")?.addEventListener("change",ce),document.getElementById("create-user-form")?.addEventListener("submit",Se),document.getElementById("copy-created-details-btn")?.addEventListener("click",async()=>{if(a.lastCreatedSummaryText)try{await navigator.clipboard.writeText(a.lastCreatedSummaryText),R("Account details copied to clipboard.","success")}catch{R("Clipboard unavailable in this browser context.","error")}}),document.getElementById("users-role-filter")?.addEventListener("change",()=>{L().catch(t=>I(y(t)))}),document.getElementById("users-refresh-btn")?.addEventListener("click",()=>{L().catch(t=>I(y(t)))}),document.getElementById("users-search")?.addEventListener("keydown",t=>{t.key==="Enter"&&(t.preventDefault(),L().catch(e=>I(y(e))))}),document.getElementById("users-directory-tbody")?.addEventListener("click",t=>{const e=t.target.closest('button[data-user-action="edit"]');e&&Le(e.getAttribute("data-id"))}),document.getElementById("edit-user-form")?.addEventListener("submit",Te),document.getElementById("game-create-form")?.addEventListener("submit",Me),document.getElementById("games-tbody")?.addEventListener("click",async t=>{const e=t.target.closest("button[data-game-action]");if(!e)return;const n=Number(e.getAttribute("data-id")),i=e.getAttribute("data-game-action"),o=document.getElementById("games-alert");if(i==="edit"){b(o),a.editingGameId=n,z();return}if(i==="cancel-edit"){b(o),a.editingGameId=null,z();return}if(i==="save-edit"){const s=e.closest("tr");s&&await Re(n,s,e);return}if(i==="toggle"){b(o);const s=e.getAttribute("data-next-active")==="true";e.disabled=!0;try{const r=await f(`/api/admin/games/${n}`,{method:"PATCH",autoIdempotency:!0,body:JSON.stringify({is_active:s})});g(o,`Game "${r.game_name}" is now ${r.is_active?"Active":"Inactive"}.`,"success"),R(`${r.game_name} ${r.is_active?"activated":"deactivated"}.`,"success"),await Promise.all([N(),_(),L(),v()])}catch(r){g(o,y(r,"Failed to update game status"),"error")}finally{e.disabled=!1}return}i==="delete"&&(b(o),ke(n))}),document.getElementById("delete-game-form")?.addEventListener("submit",je),document.getElementById("cc-create-form")?.addEventListener("submit",Ae),document.getElementById("cc-codes-tbody")?.addEventListener("click",async t=>{const e=t.target.closest('button[data-cc-action="toggle"]');if(!e)return;const n=Number(e.getAttribute("data-id")),i=e.getAttribute("data-next-active")==="true",o=document.getElementById("cc-alert");b(o);try{const s=await f(`/api/admin/cc-codes/${n}`,{method:"PATCH",autoIdempotency:!0,body:JSON.stringify({is_active:i})});g(o,`CC code ${s.code} is now ${s.is_active?"Active":"Inactive"}.`,"success"),await Promise.all([N(),v()])}catch(s){g(o,y(s,"Failed to update CC code"),"error")}}),document.getElementById("college-create-form")?.addEventListener("submit",Pe),document.getElementById("colleges-tbody")?.addEventListener("click",async t=>{const e=t.target.closest("button[data-college-action]");if(!e)return;const n=Number(e.getAttribute("data-id")),i=e.getAttribute("data-college-action");if(i==="merge"){Oe(n);return}if(i==="approve"){const o=document.getElementById("college-alert");b(o);try{const s=await f(`/api/admin/colleges/${n}`,{method:"PATCH",autoIdempotency:!0,body:JSON.stringify({approved:!0})});g(o,`Approved college ${s.name}.`,"success"),await Promise.all([N(),v()])}catch(s){g(o,y(s,"Failed to approve college"),"error")}}}),document.getElementById("merge-college-form")?.addEventListener("submit",He),document.getElementById("csv-file-input")?.addEventListener("change",async t=>{const e=t.target.files?.[0];if(!e)return;const n=document.getElementById("csv-import-alert");b(n);try{document.getElementById("csv-text-input").value=await e.text()}catch(i){g(n,y(i,"Failed to read selected CSV file"),"error")}}),document.getElementById("csv-sample-btn")?.addEventListener("click",De),document.getElementById("csv-import-form")?.addEventListener("submit",Ge),document.getElementById("volunteer-scan-summary-grid")?.addEventListener("click",t=>{const e=t.target.closest("button[data-filter-actor]");if(!e)return;const n=e.getAttribute("data-filter-actor")||"";document.getElementById("audit-actor-filter").value=n,a.auditQuery.actorId=n,a.auditQuery.currentCursor=null,a.auditQuery.cursorHistory=[],v().catch(i=>I(y(i)))}),document.getElementById("audit-filter-form")?.addEventListener("submit",t=>{t.preventDefault(),a.auditQuery.action=document.getElementById("audit-action-filter").value,a.auditQuery.actorId=document.getElementById("audit-actor-filter").value,a.auditQuery.limit=Number(document.getElementById("audit-limit-select").value)||50,a.auditQuery.currentCursor=null,a.auditQuery.cursorHistory=[],v().catch(e=>I(y(e)))}),document.getElementById("audit-filter-clear-btn")?.addEventListener("click",()=>{document.getElementById("audit-filter-form").reset(),a.auditQuery={limit:50,currentCursor:null,cursorHistory:[],nextCursor:null,action:"",actorId:""},v().catch(t=>I(y(t)))}),document.getElementById("audit-next-btn")?.addEventListener("click",()=>{a.auditQuery.nextCursor!==null&&(a.auditQuery.cursorHistory.push(a.auditQuery.currentCursor),a.auditQuery.currentCursor=a.auditQuery.nextCursor,v().catch(t=>I(y(t))))}),document.getElementById("audit-prev-btn")?.addEventListener("click",()=>{a.auditQuery.cursorHistory.length!==0&&(a.auditQuery.currentCursor=a.auditQuery.cursorHistory.pop()??null,v().catch(t=>I(y(t))))}),document.getElementById("totp-generate-btn")?.addEventListener("click",Ue),document.getElementById("totp-confirm-form")?.addEventListener("submit",Ve),document.addEventListener("visibilitychange",()=>{Ee().catch(()=>{})}),window.addEventListener("pagehide",()=>{a.isUnloading=!0,U()}),window.addEventListener("beforeunload",()=>{a.isUnloading=!0,U()})}async function Ke(){if(!await ye(["admin"]))return;a.appShell=fe({subtitle:"ADMIN CONTROL",activePath:"/admin",onRefresh:ue,showRefresh:!0}),Je(),J(),Z();let e=null;try{e=await f("/api/admin/bootstrap",{method:"GET"})}catch{e=null}let n=null;if(e&&typeof e=="object")le({colleges:e.colleges,games:e.games,ccCodes:e.cc_codes}),e.dashboard&&qe(e.dashboard),e.audit_mode&&a.appShell?.setAuditModeUI&&a.appShell.setAuditModeUI(e.audit_mode),e.health_summary&&typeof e.health_summary=="object"&&(n=e.health_summary),await Promise.all([_(),B(),L(),v()]).catch(i=>I(y(i,"Failed to load admin control data")));else{const[i]=await Promise.all([f("/api/health",{skipAuthRefresh:!0}).catch(()=>null),ue()]);n=i}if((!n||!("serverless_polling"in n))&&(n=await f("/api/health",{skipAuthRefresh:!0}).catch(()=>null)),n?.serverless_polling===!0){a.isServerlessPolling=!0,A("STREAM: POLLING","winner"),D();return}q()}Ke();
+      `)
+      .join("");
+
+    resetVolBody.innerHTML = volunteers
+      .map((v, idx) => `
+        <tr>
+          <td class="mono">${idx + 1}</td>
+          <td><strong>${escapeHtml(v.full_name)}</strong></td>
+          <td class="mono">${escapeHtml(v.email)}</td>
+          <td>${v.assigned_game_names.length ? escapeHtml(v.assigned_game_names.join(", ")) : '<span class="muted">None</span>'}</td>
+          <td class="mono"><strong>${v.total_scans ?? 0}</strong></td>
+          <td class="mono">${v.valid_scans ?? 0}</td>
+          <td class="mono">${v.reversed_scans ?? 0}</td>
+          <td>${v.is_active ? '<span class="pill pill-winner">Active</span>' : '<span class="pill pill-invalid">Disabled</span>'}</td>
+          <td class="mono">${escapeHtml(formatTime(v.created_at))}</td>
+        </tr>
+      `)
+      .join("");
+  }
+
+  const scanBody = document.getElementById("volunteer-audit-scans-tbody");
+  if (!recordsData.records || recordsData.records.length === 0) {
+    scanBody.innerHTML = '<tr><td colspan="9" class="muted">No student QR scans recorded yet.</td></tr>';
+  } else {
+    scanBody.innerHTML = recordsData.records
+      .map((r) => `
+        <tr>
+          <td class="mono">${escapeHtml(formatTime(r.created_at))}</td>
+          <td><strong>${escapeHtml(r.volunteer_name)}</strong></td>
+          <td>${escapeHtml(r.student_name)}</td>
+          <td class="mono">${escapeHtml(r.student_email)}</td>
+          <td>${escapeHtml(r.college_name)}</td>
+          <td>${escapeHtml(r.game_name)}</td>
+          <td>${r.result === "winner" ? "Winner" : "Participant"}</td>
+          <td class="mono"><strong>${r.is_valid ? r.points : 0}</strong></td>
+          <td>${r.is_valid ? '<span class="pill pill-winner">Valid</span>' : '<span class="pill pill-invalid">Reversed</span>'}</td>
+        </tr>
+      `)
+      .join("");
+  }
+
+  const auditBody = document.getElementById("audit-logs-tbody");
+  if (!auditLogs || auditLogs.length === 0) {
+    auditBody.innerHTML = '<tr><td colspan="5" class="muted">No audit logs yet.</td></tr>';
+  } else {
+    auditBody.innerHTML = auditLogs
+      .slice(0, 50)
+      .map((a) => `
+        <tr>
+          <td class="mono">${escapeHtml(formatTime(a.created_at))}</td>
+          <td>${escapeHtml(a.actor_name || "System")}</td>
+          <td><code>${escapeHtml(a.action)}</code></td>
+          <td>${escapeHtml(a.entity_type)} #${escapeHtml(a.entity_id ?? "-")}</td>
+          <td><code>${escapeHtml(JSON.stringify(a.details))}</code></td>
+        </tr>
+      `)
+      .join("");
+  }
+}
+
+function renderGamesTable(games) {
+  document.getElementById("games-count-pill").textContent = `${games.length} GAMES`;
+  const tbody = document.getElementById("admin-games-tbody");
+  if (!games || games.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="muted">No games created yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = games
+    .map((g, idx) => `
+      <tr>
+        <td class="mono">${idx + 1}</td>
+        <td><strong>${escapeHtml(g.game_name)}</strong></td>
+        <td>${escapeHtml(g.category)}</td>
+        <td>${g.description ? escapeHtml(g.description) : '<span class="muted">—</span>'}</td>
+        <td class="mono">${g.volunteer_count ?? 0}</td>
+        <td class="mono">${g.participation_count ?? 0}</td>
+        <td class="inline-actions">
+          <button class="btn btn-secondary btn-sm" type="button" data-game-action="edit" data-id="${g.game_id}">Edit</button>
+          <button class="btn btn-danger btn-sm" type="button" data-game-action="delete" data-id="${g.game_id}" ${(g.participation_count || 0) > 0 ? 'title="Cannot delete while participation records exist"' : ""}>Delete</button>
+        </td>
+      </tr>
+    `)
+    .join("");
+}
+
+function populateGameSelects(games) {
+  const html = games
+    .map((g) => `<option value="${g.game_id}">${escapeHtml(g.game_name)} (${escapeHtml(g.category)})</option>`)
+    .join("");
+  const createSelect = document.getElementById("vol-games");
+  const editSelect = document.getElementById("edit-vol-games");
+  const prevCreate = new Set(Array.from(createSelect.selectedOptions).map((o) => o.value));
+  createSelect.innerHTML = html;
+  Array.from(createSelect.options).forEach((o) => {
+    o.selected = prevCreate.has(o.value);
+  });
+  editSelect.innerHTML = html;
+}
+
+// --- Data Loader ---
+async function refreshAllData(showErrors = true) {
+  if (refreshInFlight) return;
+  refreshInFlight = true;
+  try {
+    const [dashboard, recordsData, auditLogsData, collegesData, ccCodes, games, studentsData, volunteersData] = await Promise.all([
+      apiFetch("/api/v1/admin/dashboard"),
+      apiFetch("/api/v1/admin/participations"),
+      apiFetch("/api/v1/admin/audit-logs"),
+      apiFetch("/api/v1/auth/colleges"),
+      apiFetch("/api/v1/admin/cc-codes"),
+      apiFetch("/api/v1/admin/games"),
+      apiFetch("/api/v1/admin/users?role=student"),
+      apiFetch("/api/v1/admin/users?role=volunteer"),
+    ]);
+
+    const colleges = Array.isArray(collegesData) ? collegesData : (collegesData.colleges || []);
+    const auditLogs = Array.isArray(auditLogsData) ? auditLogsData : (auditLogsData.items || []);
+    const students = Array.isArray(studentsData) ? studentsData : (studentsData.users || []);
+    const volunteers = Array.isArray(volunteersData) ? volunteersData : (volunteersData.users || []);
+
+    cachedColleges = colleges;
+    cachedCCCodes = ccCodes;
+    cachedGames = games;
+    cachedStudents = students;
+    cachedVolunteers = volunteers;
+
+    renderHome(dashboard, recordsData);
+    renderCCCodes(ccCodes);
+    renderStudentsTables(students);
+    renderGamesTable(games);
+    renderVolunteersTables(volunteers, recordsData, auditLogs);
+    populateGameSelects(games);
+  } catch (err) {
+    if (showErrors) {
+      showError(err.message || "Failed to load admin data");
+    }
+  } finally {
+    refreshInFlight = false;
+  }
+}
+
+document.getElementById("refresh-btn").addEventListener("click", () => {
+  clearBanners();
+  refreshAllData(true);
+});
+
+// --- Individual Participation Actions (Reverse / Switch Result) ---
+document.getElementById("individual-records-tbody").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-action]");
+  if (!btn) return;
+  const id = btn.getAttribute("data-id");
+  const action = btn.getAttribute("data-action");
+  const payload = {};
+  if (action === "toggle-valid") {
+    payload.is_valid = btn.getAttribute("data-valid") === "true";
+  } else if (action === "switch-result") {
+    payload.result = btn.getAttribute("data-result");
+  }
+  try {
+    await apiFetch(`/api/v1/admin/participations/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+    showStatus("Participation record updated.");
+    await refreshAllData(true);
+  } catch (err) {
+    showError(err.message || "Failed to update record");
+  }
+});
+
+// --- CC Code CRUD ---
+const ccAlert = document.getElementById("cc-alert");
+function showCcAlert(msg, type = "success") {
+  ccAlert.className = `alert alert-${type}`;
+  ccAlert.textContent = msg;
+  ccAlert.classList.remove("hidden");
+}
+
+document.getElementById("create-cc-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  ccAlert.classList.add("hidden");
+  const payload = {
+    name: document.getElementById("cc-name-input").value.trim(),
+    code: document.getElementById("cc-code-input").value.trim() || null,
+  };
+  try {
+    const created = await apiFetch("/api/v1/admin/cc-codes", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    showCcAlert(`Added CC Code: ${created.name} (${created.code})`, "success");
+    e.target.reset();
+    await refreshAllData(true);
+  } catch (err) {
+    showCcAlert(err.message || "Failed to create CC code", "error");
+  }
+});
+
+document.getElementById("cc-codes-tbody").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-cc-action]");
+  if (!btn) return;
+  const id = Number(btn.getAttribute("data-id"));
+  const action = btn.getAttribute("data-cc-action");
+  const cc = cachedCCCodes.find((item) => item.id === id);
+  if (!cc) return;
+
+  if (action === "edit") {
+    document.getElementById("edit-cc-id").value = String(cc.id);
+    document.getElementById("edit-cc-name").value = cc.name;
+    document.getElementById("edit-cc-code").value = cc.code;
+    openModal("modal-edit-cc");
+  } else if (action === "delete") {
+    ccAlert.classList.add("hidden");
+    try {
+      await apiFetch(`/api/v1/admin/cc-codes/${id}`, { method: "DELETE" });
+      showCcAlert(`Deleted CC Code ${cc.code}.`, "success");
+      await refreshAllData(true);
+    } catch (err) {
+      showCcAlert(err.message || "Failed to delete CC code", "error");
+    }
+  }
+});
+
+document.getElementById("cancel-edit-cc-btn").addEventListener("click", () => closeModal("modal-edit-cc"));
+document.getElementById("edit-cc-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const id = document.getElementById("edit-cc-id").value;
+  try {
+    const updated = await apiFetch(`/api/v1/admin/cc-codes/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        name: document.getElementById("edit-cc-name").value.trim(),
+        code: document.getElementById("edit-cc-code").value.trim(),
+      }),
+    });
+    closeModal("modal-edit-cc");
+    showCcAlert(`Updated CC Code: ${updated.name} (${updated.code})`, "success");
+    await refreshAllData(true);
+  } catch (err) {
+    showCcAlert(err.message || "Failed to update CC code", "error");
+  }
+});
+
+// --- Edit Student Modal ---
+document.getElementById("admin-students-tbody").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-student-edit]");
+  if (!btn) return;
+  const id = Number(btn.getAttribute("data-student-edit"));
+  const s = cachedStudents.find((item) => item.id === id);
+  if (!s) return;
+
+  document.getElementById("edit-student-id").value = String(s.id);
+  document.getElementById("edit-student-meta").textContent = `${s.full_name} — ${s.email}`;
+
+  const collegeSel = document.getElementById("edit-student-college");
+  collegeSel.innerHTML = cachedColleges
+    .map((c) => `<option value="${c.id}" ${c.id === s.college_id ? "selected" : ""}>${escapeHtml(c.name)} (${escapeHtml(c.code)})</option>`)
+    .join("");
+
+  const ccSel = document.getElementById("edit-student-cc");
+  const ccOptions = cachedCCCodes
+    .map((cc) => `<option value="${escapeHtml(cc.code)}" ${(s.cc_code || "").toUpperCase() === cc.code.toUpperCase() ? "selected" : ""}>${escapeHtml(cc.name)} (${escapeHtml(cc.code)})</option>`)
+    .join("");
+  ccSel.innerHTML = `<option value="">— None —</option>${ccOptions}`;
+  openModal("modal-edit-student");
+});
+
+document.getElementById("cancel-edit-student-btn").addEventListener("click", () => closeModal("modal-edit-student"));
+document.getElementById("edit-student-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const id = document.getElementById("edit-student-id").value;
+  try {
+    await apiFetch(`/api/v1/admin/users/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        college_id: Number(document.getElementById("edit-student-college").value),
+        cc_code: document.getElementById("edit-student-cc").value,
+      }),
+    });
+    closeModal("modal-edit-student");
+    showStatus("Student college / CC assignment updated.");
+    await refreshAllData(true);
+  } catch (err) {
+    showError(err.message || "Failed to update student");
+  }
+});
+
+// --- Create Volunteer Account + Confirmation Modal ---
+const createVolAlert = document.getElementById("create-volunteer-alert");
+document.getElementById("close-vol-created-btn").addEventListener("click", () => closeModal("modal-volunteer-created"));
+
+document.getElementById("create-volunteer-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  createVolAlert.classList.add("hidden");
+
+  const fullName = document.getElementById("vol-name").value.trim();
+  const email = document.getElementById("vol-email").value.trim();
+  const password = document.getElementById("vol-password").value;
+  const gameSelect = document.getElementById("vol-games");
+  const gameIds = Array.from(gameSelect.selectedOptions).map((opt) => Number(opt.value));
+  const selectedGameNames = Array.from(gameSelect.selectedOptions).map((opt) => opt.textContent);
+
+  try {
+    const created = await apiFetch("/api/v1/admin/users", {
+      method: "POST",
+      body: JSON.stringify({
+        full_name: fullName,
+        email,
+        password,
+        role: "volunteer",
+        game_ids: gameIds,
+      }),
+    });
+
+    document.getElementById("created-vol-name").textContent = created.full_name;
+    document.getElementById("created-vol-email").textContent = created.email;
+    document.getElementById("created-vol-password").textContent = password;
+    document.getElementById("created-vol-games").textContent = selectedGameNames.length
+      ? selectedGameNames.join(", ")
+      : "None assigned yet";
+    openModal("modal-volunteer-created");
+
+    e.target.reset();
+    await refreshAllData(true);
+  } catch (err) {
+    createVolAlert.className = "alert alert-error";
+    createVolAlert.textContent = err.message || "Failed to create volunteer account";
+    createVolAlert.classList.remove("hidden");
+  }
+});
+
+// --- Edit Volunteer Modal ---
+document.getElementById("admin-volunteers-tbody").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-vol-edit]");
+  if (!btn) return;
+  const id = Number(btn.getAttribute("data-vol-edit"));
+  const v = cachedVolunteers.find((item) => item.id === id);
+  if (!v) return;
+
+  document.getElementById("edit-vol-id").value = String(v.id);
+  document.getElementById("edit-vol-name").value = v.full_name;
+  document.getElementById("edit-vol-email").value = v.email;
+  document.getElementById("edit-vol-password").value = "";
+  document.getElementById("edit-vol-active").value = v.is_active ? "true" : "false";
+
+  const assignedSet = new Set(v.assigned_game_ids.map(String));
+  const editGames = document.getElementById("edit-vol-games");
+  editGames.innerHTML = cachedGames
+    .map((g) => `<option value="${g.game_id}" ${assignedSet.has(String(g.game_id)) ? "selected" : ""}>${escapeHtml(g.game_name)} (${escapeHtml(g.category)})</option>`)
+    .join("");
+  openModal("modal-edit-volunteer");
+});
+
+document.getElementById("cancel-edit-vol-btn").addEventListener("click", () => closeModal("modal-edit-volunteer"));
+document.getElementById("edit-volunteer-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const id = document.getElementById("edit-vol-id").value;
+  const newPassword = document.getElementById("edit-vol-password").value;
+  const payload = {
+    full_name: document.getElementById("edit-vol-name").value.trim(),
+    email: document.getElementById("edit-vol-email").value.trim(),
+    is_active: document.getElementById("edit-vol-active").value === "true",
+    game_ids: Array.from(document.getElementById("edit-vol-games").selectedOptions).map((o) => Number(o.value)),
+  };
+  if (newPassword) {
+    payload.password = newPassword;
+  }
+  try {
+    await apiFetch(`/api/v1/admin/users/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+    closeModal("modal-edit-volunteer");
+    showStatus("Volunteer account updated.");
+    await refreshAllData(true);
+  } catch (err) {
+    showError(err.message || "Failed to update volunteer account");
+  }
+});
+
+// --- Admin-Exclusive Games CRUD ---
+const gamesAlert = document.getElementById("games-alert");
+function showGamesAlert(msg, type = "success") {
+  gamesAlert.className = `alert alert-${type}`;
+  gamesAlert.textContent = msg;
+  gamesAlert.classList.remove("hidden");
+}
+
+document.getElementById("create-game-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  gamesAlert.classList.add("hidden");
+  const payload = {
+    name: document.getElementById("game-name-input").value.trim(),
+    category: document.getElementById("game-category-input").value.trim(),
+    description: document.getElementById("game-desc-input").value.trim(),
+  };
+  try {
+    const created = await apiFetch("/api/v1/admin/games", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    showGamesAlert(`Added game: ${created.game_name} (${created.category})`, "success");
+    e.target.reset();
+    await refreshAllData(true);
+  } catch (err) {
+    showGamesAlert(err.message || "Failed to create game", "error");
+  }
+});
+
+document.getElementById("admin-games-tbody").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-game-action]");
+  if (!btn) return;
+  const id = Number(btn.getAttribute("data-id"));
+  const action = btn.getAttribute("data-game-action");
+  const game = cachedGames.find((item) => item.game_id === id);
+  if (!game) return;
+
+  if (action === "edit") {
+    document.getElementById("edit-game-id").value = String(game.game_id);
+    document.getElementById("edit-game-name").value = game.game_name;
+    document.getElementById("edit-game-category").value = game.category;
+    document.getElementById("edit-game-desc").value = game.description || "";
+    openModal("modal-edit-game");
+  } else if (action === "delete") {
+    gamesAlert.classList.add("hidden");
+    try {
+      await apiFetch(`/api/v1/admin/games/${id}`, { method: "DELETE" });
+      showGamesAlert(`Deleted game: ${game.game_name}.`, "success");
+      await refreshAllData(true);
+    } catch (err) {
+      showGamesAlert(err.message || "Failed to delete game", "error");
+    }
+  }
+});
+
+document.getElementById("cancel-edit-game-btn").addEventListener("click", () => closeModal("modal-edit-game"));
+document.getElementById("edit-game-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  gamesAlert.classList.add("hidden");
+  const id = document.getElementById("edit-game-id").value;
+  try {
+    const updated = await apiFetch(`/api/v1/admin/games/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        name: document.getElementById("edit-game-name").value.trim(),
+        category: document.getElementById("edit-game-category").value.trim(),
+        description: document.getElementById("edit-game-desc").value.trim(),
+      }),
+    });
+    closeModal("modal-edit-game");
+    showGamesAlert(`Updated game: ${updated.game_name} (${updated.category})`, "success");
+    await refreshAllData(true);
+  } catch (err) {
+    showGamesAlert(err.message || "Failed to update game", "error");
+  }
+});
+
+// --- Reset Event Data Modal (CONFIRM LEFT, DENY RIGHT) ---
+document.getElementById("open-reset-modal-btn").addEventListener("click", () => {
+  openModal("modal-reset-confirm");
+});
+document.getElementById("reset-deny-btn").addEventListener("click", () => {
+  closeModal("modal-reset-confirm");
+});
+document.getElementById("reset-confirm-btn").addEventListener("click", async () => {
+  const btn = document.getElementById("reset-confirm-btn");
+  btn.disabled = true;
+  btn.textContent = "RESETTING...";
+  try {
+    const res = await apiFetch("/api/v1/admin/reset", { method: "POST" });
+    closeModal("modal-reset-confirm");
+    showStatus(res.message);
+    await refreshAllData(true);
+  } catch (err) {
+    closeModal("modal-reset-confirm");
+    showError(err.message || "Reset failed");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "CONFIRM";
+  }
+});
+
+// --- Initial Load & Live 5-Second Auto-Refresh ---
+showSection(window.location.hash.replace(/^#/, "") || "home", false);
+setInterval(() => {
+  if (document.visibilityState === "visible" && !isAnyModalOpen()) {
+    const activeEl = document.activeElement;
+    const isTyping = activeEl && ["INPUT", "TEXTAREA", "SELECT"].includes(activeEl.tagName);
+    if (!isTyping || activeSection === "home") {
+      refreshAllData(false);
+    }
+  }
+}, 5000);

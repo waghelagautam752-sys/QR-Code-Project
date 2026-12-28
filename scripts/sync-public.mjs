@@ -2,7 +2,6 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { transform } from "esbuild";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FRONTEND = path.join(ROOT, "frontend");
@@ -76,7 +75,7 @@ function rewriteHtmlAssetRefs(html, assetHashes) {
   );
 }
 
-async function build() {
+function build() {
   if (existsSync(PUBLIC)) {
     rmSync(PUBLIC, { recursive: true, force: true });
   }
@@ -94,31 +93,22 @@ async function build() {
   }
   writeFileSync(path.join(PUBLIC, "favicon.ico"), FAVICON_SVG, "utf8");
 
-  // 2. Minify and emit every CSS file under frontend/css/** into public/static/css/**
+  // 2. Copy all CSS files under frontend/css/** into public/static/css/**
   const cssFiles = walkFiles(path.join(FRONTEND, "css")).filter((f) => f.endsWith(".css"));
   for (const srcCss of cssFiles) {
     const rel = path.relative(path.join(FRONTEND, "css"), srcCss);
     const outCss = path.join(PUBLIC_STATIC, "css", rel);
     mkdirSync(path.dirname(outCss), { recursive: true });
-    const raw = readFileSync(srcCss, "utf8");
-    const min = await transform(raw, { loader: "css", minify: true });
-    writeFileSync(outCss, min.code, "utf8");
+    cpSync(srcCss, outCss);
   }
 
-  // 3. Minify every JS module under frontend/js/** into public/static/js/**
+  // 3. Copy all JS modules under frontend/js/** into public/static/js/**
   const jsFiles = walkFiles(path.join(FRONTEND, "js")).filter((f) => f.endsWith(".js"));
   for (const srcFile of jsFiles) {
     const rel = path.relative(path.join(FRONTEND, "js"), srcFile);
     const outFile = path.join(PUBLIC_STATIC, "js", rel);
     mkdirSync(path.dirname(outFile), { recursive: true });
-    const raw = readFileSync(srcFile, "utf8");
-    const min = await transform(raw, {
-      loader: "js",
-      minify: true,
-      format: "esm",
-      target: "es2020",
-    });
-    writeFileSync(outFile, min.code, "utf8");
+    cpSync(srcFile, outFile);
   }
 
   // 4. Copy vendor bundles verbatim if present
@@ -138,15 +128,7 @@ async function build() {
   // 6. Emit service worker (or cleanup SW if frontend/sw.js is absent)
   const swPath = path.join(FRONTEND, "sw.js");
   if (existsSync(swPath)) {
-    const hash = crypto.createHash("sha256");
-    for (const file of walkFiles(PUBLIC).filter((f) => /\.(css|js|html|ico)$/.test(f))) {
-      hash.update(path.relative(PUBLIC, file).replaceAll("\\", "/"));
-      hash.update(readFileSync(file));
-    }
-    const swBuildHash = hash.digest("hex").slice(0, 12);
-    const swSource = readFileSync(swPath, "utf8").replaceAll("__SW_BUILD_HASH__", swBuildHash);
-    const swMin = await transform(swSource, { loader: "js", minify: true, format: "iife", target: "es2020" });
-    writeFileSync(path.join(PUBLIC, "sw.js"), swMin.code, "utf8");
+    cpSync(swPath, path.join(PUBLIC, "sw.js"));
   } else {
     writeFileSync(path.join(PUBLIC, "sw.js"), CLEANUP_SW, "utf8");
   }
@@ -158,7 +140,4 @@ async function build() {
   );
 }
 
-build().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+build();

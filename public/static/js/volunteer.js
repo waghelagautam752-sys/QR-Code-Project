@@ -1,21 +1,647 @@
-import{apiFetch as $,escapeHtml as g,formatTimestamp as ve,generateIdempotencyKey as he,requireAuthPage as we}from"./api.js";import{initShell as Ee,showToast as B}from"./nav.js";const I=document.getElementById("vol-alert"),be=document.getElementById("vol-freeze-notice"),Y=document.getElementById("volunteer-name"),X=document.getElementById("tab-profile"),Z=document.getElementById("tab-scanner"),ee=document.getElementById("tab-history"),Be=document.getElementById("panel-profile"),Ie=document.getElementById("panel-scanner"),Le=document.getElementById("panel-history"),Re=document.getElementById("profile-name"),Se=document.getElementById("profile-email"),Ce=document.getElementById("profile-role"),te=document.getElementById("profile-games-tbody"),ne=document.getElementById("scanner-screen-1"),ae=document.getElementById("scanner-screen-2"),f=document.getElementById("game-select"),L=document.getElementById("qr-input"),_e=document.getElementById("verify-form"),ie=document.getElementById("verify-btn"),H=document.getElementById("verify-loading"),xe=document.getElementById("verify-loading-text"),M=document.getElementById("verify-badge"),V=document.getElementById("submit-form"),q=document.getElementById("result-select"),re=document.getElementById("notes-input"),R=document.getElementById("submit-btn"),De=document.getElementById("back-to-scanner-btn"),O=document.getElementById("submit-complete-box"),Ae=document.getElementById("submit-complete-msg"),Ne=document.getElementById("scan-next-btn"),Te=document.getElementById("legend-winner-pts"),Pe=document.getElementById("legend-participant-pts"),S=document.getElementById("scan-toggle-btn"),ke=document.getElementById("scan-photo-btn"),C=document.getElementById("qr-file-input"),oe=document.getElementById("scanner-box"),F=document.getElementById("scanner-viewport"),se=document.getElementById("scanner-status-pill"),de=document.getElementById("scanner-hint"),le=document.getElementById("scanner-engine"),s=document.getElementById("qr-video"),p=document.getElementById("qr-canvas"),Qe=document.getElementById("history-count-pill"),ce=document.getElementById("history-tbody");let W="scanner",E=[],m=null,_=null,h=!1,l=null,u=null,w=null,y=null,x=!1,D=!1,A=!1,N="",T=0,ue=0;const $e=2800,me="/static/vendor/jsqr.min.js";function d(e,t="success"){I.className=`alert alert-${t}`,I.textContent=e,I.classList.remove("hidden")}function b(){I.textContent="",I.classList.add("hidden")}function c(e,t="neutral"){se.textContent=e,se.className=`pill pill-${t}`}function P(e){h=!!e,be.classList.toggle("hidden",!h),R.disabled=h||A,h?R.textContent="Frozen (Audit Mode)":A||(R.textContent="Submit")}window.addEventListener("envision:audit-mode-changed",e=>{P(!!e?.detail?.read_only_freeze)});function U(e){W=e;const t=[["profile",X,Be],["scanner",Z,Ie],["history",ee,Le]];for(const[a,n,i]of t){const o=a===e;n.classList.toggle("is-active",o),n.setAttribute("aria-selected",String(o)),i.classList.toggle("hidden",!o)}e!=="scanner"&&k(),e==="history"?fe(!1):e==="profile"&&z(!1)}X.addEventListener("click",()=>U("profile")),Z.addEventListener("click",()=>U("scanner")),ee.addEventListener("click",()=>U("history"));function ge(e=!0){m=null,_=null,N="",T=0,ae.classList.add("hidden"),ne.classList.remove("hidden"),V.classList.remove("hidden"),O.classList.add("hidden"),re.value="",q.value="participant",e&&(L.value=""),c("[ SCANNER READY ]","neutral"),L.focus()}function Me(e,t,a){k(),m={qr_token:t,game_id:a},_=he("scan");const n=E.find(r=>Number(r.game_id)===Number(a)),i=Number(n?.winner_points??10),o=Number(n?.participant_points??5);Te.textContent=`Winner +${i}`,Pe.textContent=`Participant +${o}`,q.innerHTML=`
-    <option value="participant">Participant (+${o} points)</option>
-    <option value="winner">Winner (+${i} points)</option>
-  `,document.getElementById("v-student-name").textContent=e.student_name||"Unknown",document.getElementById("v-college-name").textContent=e.college_name||"Unknown",document.getElementById("v-game-name").textContent=e.game_name||"Assigned Game",document.getElementById("v-status-msg").textContent=e.message||"Verified and eligible",M.textContent="ELIGIBLE",M.className="pill pill-winner",V.classList.remove("hidden"),O.classList.add("hidden"),P(h),ne.classList.add("hidden"),ae.classList.remove("hidden"),q.focus()}De.addEventListener("click",()=>{b(),ge(!0)}),Ne.addEventListener("click",()=>{b(),ge(!0)});function Ve(e){if(Y.textContent=e.full_name||"VOLUNTEER",Re.textContent=e.full_name||"\u2014",Se.textContent=e.email||"\u2014",Ce.textContent=e.role||"volunteer",E=Array.isArray(e.assigned_games)?e.assigned_games:[],E.length===0){te.innerHTML='<tr><td colspan="4" class="muted">No active games assigned yet.</td></tr>',f.innerHTML='<option value="">No games assigned</option>';return}te.innerHTML=E.map(a=>`
-      <tr>
-        <td><strong>${g(a.game_name)}</strong></td>
-        <td>${g(a.category)}</td>
-        <td class="tabular-nums">+${Number(a.winner_points)}</td>
-        <td class="tabular-nums">+${Number(a.participant_points)}</td>
-      </tr>
-    `).join("");const t=f.value;f.innerHTML=E.map(a=>`<option value="${Number(a.game_id)}">${g(a.game_name)} (${g(a.category)})</option>`).join(""),t&&E.some(a=>String(a.game_id)===t)&&(f.value=t)}async function z(e=!1){try{const t=await $("/api/volunteer/profile");Ve(t),e&&B("Volunteer profile & assigned games refreshed.","success")}catch(t){d(t?.toDisplayString?t.toDisplayString():t?.message||"Failed to load volunteer profile","error")}}async function fe(e=!1){try{const t=await $("/api/volunteer/history"),a=Array.isArray(t?.items)?t.items:[];if(Qe.textContent=`${a.length} RECORDS`,a.length===0){ce.innerHTML='<tr><td colspan="5" class="muted">No scans or marks recorded yet.</td></tr>',e&&B("History refreshed.","success");return}ce.innerHTML=a.map(n=>{const i=String(n.result||"").toLowerCase()==="winner",o=i?"pill-winner":"pill-participated",r=i?"Winner":"Participant",v=n.is_valid?'<span class="pill pill-winner">Valid</span>':'<span class="pill pill-invalid">Reversed</span>';return`
+import { apiFetch, logout, requireRolePage } from "./api.js";
+
+const user = requireRolePage("volunteer");
+if (user) {
+  document.getElementById("volunteer-name").textContent = user.full_name;
+}
+document.getElementById("logout-btn").addEventListener("click", logout);
+
+const alertBox = document.getElementById("vol-alert");
+const gameSelect = document.getElementById("game-select");
+
+// --- Top-left Main Menu Drawer & Section Navigation ---
+const menuBtn = document.getElementById("volunteer-menu-btn");
+const menuCloseBtn = document.getElementById("volunteer-menu-close");
+const navDrawer = document.getElementById("volunteer-nav-drawer");
+const navBackdrop = document.getElementById("volunteer-nav-backdrop");
+const pageTitle = document.getElementById("volunteer-page-title");
+const pageSubtitle = document.getElementById("volunteer-page-subtitle");
+const navItems = Array.from(document.querySelectorAll(".drawer-nav-item[data-section]"));
+const sectionPanels = Array.from(document.querySelectorAll("[data-section-panel]"));
+const historyTbody = document.getElementById("volunteer-history-tbody");
+const historyRefreshBtn = document.getElementById("history-refresh-btn");
+
+const SECTION_META = {
+  scanner: {
+    title: "Scanner",
+    subtitle: "Scan the participant's QR pass to open verification and award points.",
+  },
+  history: {
+    title: "History",
+    subtitle: "Participations recorded from your volunteer desk.",
+  },
+  profile: {
+    title: "Profile",
+    subtitle: "Your volunteer account details and assigned games.",
+  },
+};
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function setMenuOpen(isOpen) {
+  navDrawer.classList.toggle("is-open", isOpen);
+  navDrawer.setAttribute("aria-hidden", String(!isOpen));
+  navBackdrop.classList.toggle("hidden", !isOpen);
+  menuBtn.setAttribute("aria-expanded", String(isOpen));
+}
+
+function showSection(sectionKey, updateHash = true) {
+  const target = SECTION_META[sectionKey] ? sectionKey : "scanner";
+  pageTitle.textContent = SECTION_META[target].title;
+  pageSubtitle.textContent = SECTION_META[target].subtitle;
+
+  if (target !== "scanner") {
+    if (typeof mediaStream !== "undefined" && mediaStream) {
+      stopScanner();
+    }
+  } else if (typeof showScannerStage === "function") {
+    showScannerStage(false);
+  }
+
+  sectionPanels.forEach((panel) => {
+    panel.classList.toggle("hidden", panel.getAttribute("data-section-panel") !== target);
+  });
+
+  navItems.forEach((btn) => {
+    const active = btn.getAttribute("data-section") === target;
+    btn.classList.toggle("is-active", active);
+    if (active) {
+      btn.setAttribute("aria-current", "page");
+    } else {
+      btn.removeAttribute("aria-current");
+    }
+  });
+
+  if (target === "history") {
+    loadVolunteerHistory();
+  } else if (target === "profile") {
+    loadVolunteerProfile();
+  }
+
+  if (updateHash && window.location.hash !== `#${target}`) {
+    window.history.replaceState(null, "", `#${target}`);
+  }
+}
+
+menuBtn.addEventListener("click", () => {
+  const isOpen = navDrawer.classList.contains("is-open");
+  setMenuOpen(!isOpen);
+});
+menuCloseBtn.addEventListener("click", () => setMenuOpen(false));
+navBackdrop.addEventListener("click", () => setMenuOpen(false));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && navDrawer.classList.contains("is-open")) {
+    setMenuOpen(false);
+    menuBtn.focus();
+  }
+});
+
+navItems.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    showSection(btn.getAttribute("data-section"));
+    setMenuOpen(false);
+  });
+});
+
+window.addEventListener("hashchange", () => {
+  showSection(window.location.hash.replace(/^#/, ""), false);
+});
+
+async function loadVolunteerHistory() {
+  try {
+    const data = await apiFetch("/api/v1/volunteer/history");
+    const rows = data.items || data.records || [];
+    if (rows.length === 0) {
+      historyTbody.innerHTML = '<tr><td colspan="3" class="muted">No scans recorded yet.</td></tr>';
+      return;
+    }
+    historyTbody.innerHTML = rows
+      .map((r, idx) => `
           <tr>
-            <td><strong>${g(n.student_name)}</strong></td>
-            <td>${g(n.game_name)}</td>
-            <td>
-              <span class="pill ${o}">${g(r)} (+${Number(n.points_awarded)})</span>
-            </td>
-            <td>${v}</td>
-            <td class="mono">${g(ve(n.created_at))}</td>
+            <td class="mono">${idx + 1}</td>
+            <td><strong>${escapeHtml(r.student_name)}</strong></td>
+            <td>${escapeHtml(r.game_name)}</td>
           </tr>
-        `}).join(""),e&&B("Volunteer history synced.","success")}catch(t){d(t?.toDisplayString?t.toDisplayString():t?.message||"Failed to load volunteer history","error")}}async function K(e,t){const a=String(e||"").trim();if(!a){d("Please scan or enter a student QR pass token.","warning");return}if(!t){d("Please select an assigned game.","warning");return}if(!D){D=!0,ie.disabled=!0,b(),xe.textContent="Verifying student QR pass...",H.classList.remove("hidden");try{const n=await $("/api/volunteer/qr/verify",{method:"POST",body:JSON.stringify({qr_token:a,game_id:t})});if(H.classList.add("hidden"),n.valid&&n.eligible){Me(n,a,t);return}n.already_participated?(c("Already Participated","warning"),d(`${n.student_name||"Student"}: ${n.message}`,"warning")):(c("Invalid / Expired QR","invalid"),d(n.message||"QR pass verification failed.","error"))}catch(n){H.classList.add("hidden"),c("Verification Error","invalid"),d(n?.toDisplayString?n.toDisplayString():n?.message||"QR verification failed","error")}finally{D=!1,ie.disabled=!1}}}_e.addEventListener("submit",async e=>{e.preventDefault();const t=Number(f.value),a=L.value.trim();N=`${t}:${a}`,T=Date.now(),await K(a,t)}),V.addEventListener("submit",async e=>{if(e.preventDefault(),!m||A)return;if(h){d("AUDIT MODE ACTIVE: Score submissions are frozen until unfrozen by an admin.","error");return}A=!0,R.disabled=!0,R.textContent="Submitting...",b();const t=q.value,a=re.value.trim();try{const n=await $("/api/volunteer/participation",{method:"POST",idempotencyKey:_,body:JSON.stringify({qr_token:m.qr_token,game_id:m.game_id,result:t,idempotency_key:_,notes:a})});M.textContent=n.idempotent_replay?"REPLAY RECORDED":"RECORDED",M.className="pill pill-winner",document.getElementById("v-status-msg").textContent=`Recorded: ${n.result} (+${n.points_awarded} pts)`,V.classList.add("hidden"),Ae.textContent=n.message||`Recorded ${n.result} (+${n.points_awarded} pts)`,O.classList.remove("hidden"),B(n.message||"Marks recorded.","success"),m=null,_=null}catch(n){(n?.code==="AUDIT_MODE_ACTIVE"||n?.status===423)&&P(!0),d(n?.toDisplayString?n.toDisplayString():n?.message||"Failed to submit marks","error")}finally{A=!1,P(h)}}),f.addEventListener("change",()=>{N="",T=0});async function pe(){if("BarcodeDetector"in window)try{const e=await window.BarcodeDetector.getSupportedFormats();if(Array.isArray(e)&&e.includes("qr_code"))return new window.BarcodeDetector({formats:["qr_code"]})}catch{}return null}function G(){return typeof window.jsQR=="function"?Promise.resolve(window.jsQR):y||(y=new Promise((e,t)=>{const a=document.querySelector(`script[src="${me}"]`);if(a){a.addEventListener("load",()=>{typeof window.jsQR=="function"?e(window.jsQR):(y=null,t(new Error("Local QR decoder failed to initialize.")))},{once:!0}),a.addEventListener("error",()=>{y=null,t(new Error("Unable to load local QR decoder."))},{once:!0});return}const n=document.createElement("script");n.src=me,n.async=!0,n.onload=()=>{typeof window.jsQR=="function"?e(window.jsQR):(y=null,t(new Error("Local QR decoder failed to initialize.")))},n.onerror=()=>{n.remove(),y=null,t(new Error("Unable to load local QR decoder."))},document.head.appendChild(n)}),y)}function k(){u&&(clearTimeout(u),u=null),x=!1,l&&(l.getTracks().forEach(e=>e.stop()),l=null),s.srcObject=null,oe.classList.add("hidden"),F.classList.remove("is-detected"),S.textContent="Start Camera Scan",c("[ SCANNER READY ]","neutral")}function qe(e){const t=String(e||"").trim();if(!t)return;const a=Number(f.value),n=`${a}:${t}`,i=Date.now();D||m&&m.qr_token===t&&m.game_id===a||n===N&&i-T<$e||(N=n,T=i,F.classList.add("is-detected"),c("QR Detected \u2014 Verifying","winner"),de.textContent="QR detected \u2014 verifying student pass...",L.value=t,setTimeout(()=>{F.classList.remove("is-detected")},500),K(t,a))}async function J(){if(u=null,!(!l||document.hidden||x)){x=!0;try{if(!D&&s.readyState>=s.HAVE_CURRENT_DATA&&s.videoWidth>0){ue+=1;let e=null;if(w)try{const t=await w.detect(s);t&&t.length>0&&t[0].rawValue&&(e=t[0].rawValue)}catch{w=null,G().then(()=>{l&&(le.textContent="jsQR Canvas Decoder")}).catch(()=>{})}if(!e&&typeof window.jsQR=="function"){const t=s.videoWidth,a=s.videoHeight,n=Math.min(480,t),i=Math.max(1,Math.round(a/t*n));(p.width!==n||p.height!==i)&&(p.width=n,p.height=i);const o=p.getContext("2d",{willReadFrequently:!0});if(o){o.drawImage(s,0,0,n,i);const r=o.getImageData(0,0,n,i),v=window.jsQR(r.data,n,i,{inversionAttempts:ue%5===0?"attemptBoth":"dontInvert"});v&&v.data&&(e=v.data)}}e&&qe(e)}}catch{}finally{x=!1,l&&!document.hidden&&!u&&(u=setTimeout(J,70))}}}async function Ue(){if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){d('Live camera streaming requires HTTPS or localhost. Use "Scan Photo / Camera" or paste the QR token directly.',"warning");return}b(),c("Starting Camera...","warning"),S.disabled=!0;try{if(w=await pe(),w||await G(),!w&&typeof window.jsQR!="function")throw new Error("In-browser QR camera decoder is unavailable; paste the token or use a Chromium browser.");try{l=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:!1})}catch{l=await navigator.mediaDevices.getUserMedia({video:!0,audio:!1})}s.setAttribute("playsinline","true"),s.setAttribute("webkit-playsinline","true"),s.muted=!0,s.srcObject=l,await s.play(),oe.classList.remove("hidden"),S.textContent="Stop Camera",c("Scanning Live","participated"),de.textContent="Point camera at the participant's QR pass",le.textContent=w?"Hardware BarcodeDetector":"jsQR Canvas Decoder",document.hidden||J()}catch(e){k(),d(`Unable to start camera: ${e?.message||e}`,"error")}finally{S.disabled=!1}}S.addEventListener("click",()=>{l?k():Ue()});async function je(e){const t=URL.createObjectURL(e);try{const a=await new Promise((i,o)=>{const r=new Image;r.onload=()=>i(r),r.onerror=()=>o(new Error("Could not load selected image")),r.src=t});let n=await pe();if(n)try{const i=await n.detect(a);if(i&&i.length>0&&i[0].rawValue)return i[0].rawValue}catch{n=null}if(n||await G(),typeof window.jsQR=="function"){const i=p.getContext("2d",{willReadFrequently:!0}),o=[Math.min(1e3,a.naturalWidth),Math.min(640,a.naturalWidth),Math.min(400,a.naturalWidth)];for(const r of o){if(r<1)continue;const v=r/a.naturalWidth,Q=Math.max(1,Math.round(a.naturalHeight*v));p.width=r,p.height=Q,i.drawImage(a,0,0,r,Q);const ye=i.getImageData(0,0,r,Q),j=window.jsQR(ye.data,r,Q,{inversionAttempts:"attemptBoth"});if(j&&j.data)return j.data}}return null}finally{URL.revokeObjectURL(t)}}document.addEventListener("visibilitychange",()=>{if(document.hidden){u&&(clearTimeout(u),u=null);return}l&&!u&&!x&&W==="scanner"&&(s.paused&&s.play().catch(()=>{}),J())}),ke.addEventListener("click",()=>{C.value="",C.click()}),C.addEventListener("change",async()=>{const e=C.files&&C.files[0];if(e){b(),c("Reading QR Image...","warning");try{const t=await je(e);if(!t){c("No QR Found","invalid"),d("Could not detect a QR code in that photo. Try moving closer or enter the token manually.","warning");return}L.value=t.trim();const a=Number(f.value);await K(t.trim(),a)}catch(t){c("Read Error","invalid"),d(t?.message||"Unable to read QR image.","error")}}}),window.addEventListener("pagehide",k);async function He(e=!1){await z(!1),W==="history"?await fe(e):e&&B("Volunteer desk synced.","success")}async function Oe(){const e=await we(["volunteer"]);if(!e)return;Y.textContent=e.full_name||"VOLUNTEER";const t=Ee({subtitle:"VOLUNTEER // DESK",activePage:"volunteer",activePath:"/volunteer",onRefresh:()=>He(!0)});t&&typeof t.getAuditState=="function"&&P(t.getAuditState().read_only_freeze),U("scanner"),await z(!1)}Oe();
+        `)
+      .join("");
+  } catch (err) {
+    historyTbody.innerHTML = `<tr><td colspan="3" class="muted">${escapeHtml(err.message || "Failed to load history")}</td></tr>`;
+  }
+}
+
+async function loadVolunteerProfile() {
+  try {
+    const [me, games] = await Promise.all([
+      apiFetch("/api/v1/auth/me"),
+      apiFetch("/api/v1/volunteers/me/games"),
+    ]);
+    document.getElementById("profile-name").textContent = me.full_name;
+    document.getElementById("profile-email").textContent = me.email;
+    document.getElementById("profile-role").textContent = me.role.toUpperCase();
+    const gamesList = document.getElementById("profile-games-list");
+    if (!games || games.length === 0) {
+      gamesList.innerHTML = '<span class="muted">No games assigned.</span>';
+    } else {
+      gamesList.innerHTML = games
+        .map((g) => `<span class="pill pill-participated">${escapeHtml(g.game_name)} (${escapeHtml(g.category)})</span>`)
+        .join("");
+    }
+  } catch (err) {
+    showAlert(err.message || "Failed to load profile", "error");
+  }
+}
+
+historyRefreshBtn.addEventListener("click", loadVolunteerHistory);
+const scannerStage = document.getElementById("scanner-stage");
+const verificationStage = document.getElementById("verification-stage");
+const verifyLoading = document.getElementById("verify-loading");
+const verifyLoadingText = document.getElementById("verify-loading-text");
+const verifyDetails = document.getElementById("verify-details");
+const verifyBadge = document.getElementById("verify-badge");
+const submitForm = document.getElementById("submit-form");
+const submitBtn = document.getElementById("submit-btn");
+const clearBtn = document.getElementById("clear-btn");
+const backToScannerWrap = document.getElementById("back-to-scanner-wrap");
+const backToScannerBtn = document.getElementById("back-to-scanner-btn");
+
+const scanToggleBtn = document.getElementById("scan-toggle-btn");
+const scanPhotoBtn = document.getElementById("scan-photo-btn");
+const qrFileInput = document.getElementById("qr-file-input");
+const scannerViewport = document.getElementById("scanner-viewport");
+const scannerStatusPill = document.getElementById("scanner-status-pill");
+const scannerHint = document.getElementById("scanner-hint");
+const scannerEngine = document.getElementById("scanner-engine");
+const videoEl = document.getElementById("qr-video");
+const canvasEl = document.getElementById("qr-canvas");
+
+let currentVerified = null;
+let currentIdempotencyKey = null;
+let resumeCameraAfterVerify = false;
+
+// Performance & deduplication state
+let mediaStream = null;
+let scanTimerId = null;
+let nativeDetector = null;
+let isVerifying = false;
+let isSubmitting = false;
+let lastScanKey = "";
+let lastScanAt = 0;
+const SCAN_COOLDOWN_MS = 2800;
+
+function showAlert(message, type = "success") {
+  alertBox.className = `alert alert-${type}`;
+  alertBox.textContent = message;
+  alertBox.classList.remove("hidden");
+}
+
+function hideAlert() {
+  alertBox.classList.add("hidden");
+}
+
+function setScannerPill(text, variant = "neutral") {
+  scannerStatusPill.textContent = text;
+  scannerStatusPill.className = `pill pill-${variant}`;
+}
+
+function setVerifyBadge(text, variant = "neutral") {
+  if (!text) {
+    verifyBadge.classList.add("hidden");
+    return;
+  }
+  verifyBadge.textContent = text;
+  verifyBadge.className = `pill pill-${variant}`;
+  verifyBadge.classList.remove("hidden");
+}
+
+function resetVerificationPanel() {
+  currentVerified = null;
+  currentIdempotencyKey = null;
+  lastScanKey = "";
+  lastScanAt = 0;
+  verifyLoading.classList.add("hidden");
+  verifyDetails.classList.add("hidden");
+  submitForm.classList.add("hidden");
+  backToScannerWrap.classList.add("hidden");
+  document.getElementById("v-student-name").textContent = "—";
+  document.getElementById("v-college-name").textContent = "—";
+  document.getElementById("v-game-name").textContent = "—";
+  document.getElementById("v-status-msg").textContent = "—";
+  setVerifyBadge("");
+}
+
+function showScannerStage(autoRestartCamera = false) {
+  resetVerificationPanel();
+  verificationStage.classList.add("hidden");
+  scannerStage.classList.remove("hidden");
+  pageTitle.textContent = SECTION_META.scanner.title;
+  pageSubtitle.textContent = SECTION_META.scanner.subtitle;
+  scannerViewport.classList.remove("is-detected");
+  if (autoRestartCamera && resumeCameraAfterVerify && !mediaStream) {
+    resumeCameraAfterVerify = false;
+    startScanner();
+  } else if (!mediaStream) {
+    setScannerPill("Scanner Ready", "neutral");
+    scannerHint.textContent = "Point camera at the participant's QR pass";
+  }
+}
+
+function showVerificationStage() {
+  resumeCameraAfterVerify = Boolean(mediaStream);
+  if (mediaStream) {
+    stopScanner();
+  }
+  scannerStage.classList.add("hidden");
+  verificationStage.classList.remove("hidden");
+  pageTitle.textContent = "Verification & Award";
+  pageSubtitle.textContent = "Review participant details and submit the match result.";
+}
+
+async function loadAssignedGames() {
+  try {
+    const games = await apiFetch("/api/v1/volunteers/me/games");
+    if (!games || games.length === 0) {
+      gameSelect.innerHTML = '<option value="">No games assigned</option>';
+      return;
+    }
+    gameSelect.innerHTML = games
+      .map((g) => `<option value="${g.game_id}">${g.game_name} (${g.category})</option>`)
+      .join("");
+  } catch (err) {
+    showAlert(err.message || "Failed to load assigned games", "error");
+  }
+}
+
+async function verifyParticipant(qrToken, gameId) {
+  const cleanToken = qrToken.trim();
+  if (!cleanToken) return;
+  if (!gameId) {
+    showAlert("Please select an assigned game.", "warning");
+    return;
+  }
+  if (isVerifying) return;
+
+  isVerifying = true;
+  hideAlert();
+  showVerificationStage();
+  verifyDetails.classList.add("hidden");
+  submitForm.classList.add("hidden");
+  backToScannerWrap.classList.add("hidden");
+  verifyLoadingText.textContent = `Verifying ${cleanToken}...`;
+  verifyLoading.classList.remove("hidden");
+
+  const tApiStart = performance.now();
+  try {
+    const res = await apiFetch("/api/v1/qr/verify", {
+      method: "POST",
+      body: JSON.stringify({ qr_token: cleanToken, game_id: gameId }),
+    });
+    const apiMs = Math.round(performance.now() - tApiStart);
+
+    verifyLoading.classList.add("hidden");
+    verifyDetails.classList.remove("hidden");
+    document.getElementById("v-student-name").textContent = res.student_name || "Unknown";
+    document.getElementById("v-college-name").textContent = res.college_name || "Unknown";
+    document.getElementById("v-game-name").textContent = res.game_name;
+    document.getElementById("v-status-msg").textContent = `${res.message} (${apiMs}ms)`;
+
+    if (res.valid && res.eligible) {
+      currentVerified = { qr_token: cleanToken, game_id: gameId };
+      currentIdempotencyKey = `env-${gameId}-${cleanToken}-${Date.now()}`;
+      setVerifyBadge("Eligible", "winner");
+      submitForm.classList.remove("hidden");
+      backToScannerWrap.classList.add("hidden");
+    } else {
+      currentVerified = null;
+      submitForm.classList.add("hidden");
+      backToScannerWrap.classList.remove("hidden");
+      if (res.already_participated) {
+        setVerifyBadge("Already Participated", "warning");
+        showAlert(`${res.student_name}: ${res.message}`, "warning");
+      } else {
+        setVerifyBadge("Invalid QR", "invalid");
+        showAlert(res.message, "error");
+      }
+    }
+  } catch (err) {
+    verifyLoading.classList.add("hidden");
+    verifyDetails.classList.remove("hidden");
+    backToScannerWrap.classList.remove("hidden");
+    setVerifyBadge("Verification Error", "invalid");
+    showAlert(err.message || "QR verification failed. Check connection and retry.", "error");
+  } finally {
+    isVerifying = false;
+  }
+}
+
+submitForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!currentVerified || isSubmitting) return;
+
+  isSubmitting = true;
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Submitting...";
+
+  const result = document.getElementById("result-select").value;
+  const notes = document.getElementById("notes-input").value.trim();
+
+  try {
+    const res = await apiFetch("/api/v1/participation", {
+      method: "POST",
+      body: JSON.stringify({
+        qr_token: currentVerified.qr_token,
+        game_id: currentVerified.game_id,
+        result,
+        idempotency_key: currentIdempotencyKey,
+        notes,
+      }),
+    });
+    showAlert(res.message, "success");
+    loadVolunteerHistory();
+    document.getElementById("notes-input").value = "";
+    showScannerStage(true);
+  } catch (err) {
+    showAlert(err.message || "Failed to record participation", "error");
+  } finally {
+    isSubmitting = false;
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Confirm & Submit Points";
+  }
+});
+
+clearBtn.addEventListener("click", () => {
+  hideAlert();
+  document.getElementById("notes-input").value = "";
+  showScannerStage(true);
+});
+
+backToScannerBtn.addEventListener("click", () => {
+  hideAlert();
+  showScannerStage(true);
+});
+
+gameSelect.addEventListener("change", () => {
+  lastScanKey = "";
+  lastScanAt = 0;
+});
+
+// --- Persistent High-Speed QR Scanner (Native BarcodeDetector + Downscaled jsQR Fallback) ---
+async function initDetector() {
+  if ("BarcodeDetector" in window) {
+    try {
+      const formats = await window.BarcodeDetector.getSupportedFormats();
+      if (Array.isArray(formats) && formats.includes("qr_code")) {
+        return new window.BarcodeDetector({ formats: ["qr_code"] });
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+function stopScanner() {
+  if (scanTimerId) {
+    clearTimeout(scanTimerId);
+    scanTimerId = null;
+  }
+  if (mediaStream) {
+    mediaStream.getTracks().forEach((t) => t.stop());
+    mediaStream = null;
+  }
+  videoEl.srcObject = null;
+  scannerViewport.classList.remove("is-detected");
+  scanToggleBtn.textContent = "Start Camera Scan";
+  setScannerPill("Scanner Ready", "neutral");
+}
+
+function handleDetectedToken(rawToken) {
+  const token = String(rawToken || "").trim();
+  if (!token) return;
+
+  const gameId = Number(gameSelect.value);
+  const scanKey = `${gameId}:${token}`;
+  const now = Date.now();
+
+  // Deduplicate: ignore if a verification is already in flight, or if the same student is
+  // currently active on screen, or if scanned again within the cooldown window.
+  if (isVerifying) return;
+  if (currentVerified && currentVerified.qr_token === token && currentVerified.game_id === gameId) return;
+  if (scanKey === lastScanKey && now - lastScanAt < SCAN_COOLDOWN_MS) return;
+
+  lastScanKey = scanKey;
+  lastScanAt = now;
+
+  // Immediate visual feedback on detection
+  scannerViewport.classList.add("is-detected");
+  setScannerPill(`Detected: ${token}`, "winner");
+  scannerHint.textContent = `QR detected (${token}) — verifying...`;
+
+  setTimeout(() => {
+    scannerViewport.classList.remove("is-detected");
+  }, 600);
+
+  verifyParticipant(token, gameId);
+}
+
+let scanFrameCount = 0;
+
+async function scanLoop() {
+  if (!mediaStream) return;
+
+  try {
+    if (!isVerifying && videoEl.readyState >= videoEl.HAVE_CURRENT_DATA && videoEl.videoWidth > 0) {
+      scanFrameCount += 1;
+      let detected = null;
+
+      if (nativeDetector) {
+        try {
+          const codes = await nativeDetector.detect(videoEl);
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            detected = codes[0].rawValue;
+          }
+        } catch (_) {
+          nativeDetector = null;
+        }
+      }
+
+      // Full-frame 480px scan (never crops QR corners); fast single pass most frames, attemptBoth every 5th
+      if (!detected && typeof window.jsQR === "function") {
+        const vw = videoEl.videoWidth;
+        const vh = videoEl.videoHeight;
+        const targetW = Math.min(480, vw);
+        const targetH = Math.max(1, Math.round((vh / vw) * targetW));
+
+        if (canvasEl.width !== targetW || canvasEl.height !== targetH) {
+          canvasEl.width = targetW;
+          canvasEl.height = targetH;
+        }
+        const ctx = canvasEl.getContext("2d", { willReadFrequently: true });
+        if (ctx) {
+          ctx.drawImage(videoEl, 0, 0, targetW, targetH);
+          const imgData = ctx.getImageData(0, 0, targetW, targetH);
+          const code = window.jsQR(imgData.data, targetW, targetH, {
+            inversionAttempts: scanFrameCount % 5 === 0 ? "attemptBoth" : "dontInvert",
+          });
+          if (code && code.data) {
+            detected = code.data;
+          }
+        }
+      }
+
+      if (detected) {
+        handleDetectedToken(detected);
+      }
+    }
+  } catch (_) {
+    // Never let a transient frame error kill the scan loop
+  } finally {
+    if (mediaStream) {
+      scanTimerId = setTimeout(scanLoop, 70);
+    }
+  }
+}
+
+async function startScanner() {
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showAlert(
+      "Live camera streaming requires HTTPS or localhost on phones. Use \"Scan Photo / Camera\" right now — it works on every device over Wi-Fi.",
+      "warning"
+    );
+    return;
+  }
+
+  hideAlert();
+  setScannerPill("Starting Camera...", "warning");
+  scanToggleBtn.disabled = true;
+
+  try {
+    nativeDetector = await initDetector();
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
+    } catch (_) {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: true,
+        audio: false,
+      });
+    }
+
+    videoEl.setAttribute("playsinline", "true");
+    videoEl.setAttribute("webkit-playsinline", "true");
+    videoEl.muted = true;
+    videoEl.srcObject = mediaStream;
+    await videoEl.play();
+
+    scanToggleBtn.textContent = "Stop Camera";
+    setScannerPill("Scanning Live", "participated");
+    scannerHint.textContent = "Point camera at the participant's QR pass";
+    scannerEngine.textContent = nativeDetector ? "Hardware BarcodeDetector + jsQR" : "Fast Canvas jsQR";
+
+    scanLoop();
+  } catch (err) {
+    stopScanner();
+    showAlert(`Unable to start camera: ${err.message || err}`, "error");
+  } finally {
+    scanToggleBtn.disabled = false;
+  }
+}
+
+scanToggleBtn.addEventListener("click", () => {
+  if (mediaStream) {
+    stopScanner();
+  } else {
+    startScanner();
+  }
+});
+
+// Universal cross-device QR photo/camera fallback (works on iOS, Android, and plain HTTP Wi-Fi)
+async function decodeImageFile(file) {
+  const imgUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Could not load selected image"));
+      el.src = imgUrl;
+    });
+
+    const detector = await initDetector();
+    if (detector) {
+      try {
+        const codes = await detector.detect(img);
+        if (codes && codes.length > 0 && codes[0].rawValue) {
+          return codes[0].rawValue;
+        }
+      } catch (_) {}
+    }
+
+    if (typeof window.jsQR === "function") {
+      const ctx = canvasEl.getContext("2d", { willReadFrequently: true });
+      const widths = [Math.min(1000, img.naturalWidth), Math.min(640, img.naturalWidth), Math.min(400, img.naturalWidth)];
+      for (const targetW of widths) {
+        if (targetW < 1) continue;
+        const scale = targetW / img.naturalWidth;
+        const targetH = Math.max(1, Math.round(img.naturalHeight * scale));
+        canvasEl.width = targetW;
+        canvasEl.height = targetH;
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        const data = ctx.getImageData(0, 0, targetW, targetH);
+        const code = window.jsQR(data.data, targetW, targetH, {
+          inversionAttempts: "attemptBoth",
+        });
+        if (code && code.data) {
+          return code.data;
+        }
+      }
+    }
+    return null;
+  } finally {
+    URL.revokeObjectURL(imgUrl);
+  }
+}
+
+scanPhotoBtn.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    qrFileInput.value = "";
+    qrFileInput.click();
+  }
+});
+scanPhotoBtn.addEventListener("click", () => {
+  qrFileInput.value = "";
+});
+
+qrFileInput.addEventListener("change", async () => {
+  const file = qrFileInput.files && qrFileInput.files[0];
+  if (!file) return;
+  hideAlert();
+  setScannerPill("Reading QR Image...", "warning");
+  try {
+    const token = await decodeImageFile(file);
+    if (!token) {
+      setScannerPill("No QR Found", "invalid");
+      showAlert("Could not detect a QR code in that photo. Try moving closer with better lighting.", "warning");
+      return;
+    }
+    const gameId = Number(gameSelect.value);
+    setScannerPill(`Detected: ${token.trim()}`, "winner");
+    await verifyParticipant(token.trim(), gameId);
+  } catch (err) {
+    setScannerPill("Read Error", "invalid");
+    showAlert(err.message || "Unable to read QR image.", "error");
+  }
+});
+
+loadAssignedGames();
+showSection(window.location.hash.replace(/^#/, ""), false);

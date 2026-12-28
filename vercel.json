@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
-  "buildCommand": "npm ci --no-audit --no-fund && npm run build:public",
+  "buildCommand": "npm run build:public",
   "regions": ["sin1"],
   "functions": {
     "backend/app/main.py": {

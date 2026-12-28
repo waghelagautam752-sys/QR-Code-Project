@@ -1,1 +1,97 @@
-const v="envision_token",K="envision_user",P="envision_health_cache",ke=1e4,He=5e3,le="envision_swr_",fe=new Set(["/api/live/graph-snapshot","/api/v1/live/graph-snapshot","/api/auth/colleges","/api/v1/auth/colleges"]),x=new Map,M=new Map,ue=new Set(["/api/auth/login","/api/v1/auth/login","/api/auth/register","/api/v1/auth/register","/api/auth/refresh","/api/v1/auth/refresh","/api/auth/logout","/api/v1/auth/logout","/api/auth/challenge","/api/v1/auth/challenge","/api/auth/request-otp","/api/v1/auth/request-otp","/api/auth/verify-otp","/api/v1/auth/verify-otp"]),$="envision_refresh_lock",z=8e3,de="envision_auth",W="envision_auth_refreshed_at",he=3e3;let C=null,I=null,E=0,k=null,N=0;function j(e){return new Promise(t=>setTimeout(t,e))}function F(e){return e===0||e===429||e>=500}function pe(e){return e===400||e===401||e===403}function X(e,t=""){const n=Number(e)||Date.now();n>N&&(N=n),typeof t=="string"&&t&&Q(t)}function ye(){if(!(typeof window>"u")){if(typeof BroadcastChannel=="function"&&!k)try{k=new BroadcastChannel(de),k.addEventListener("message",e=>{if(e.origin&&window.location?.origin&&e.origin!==window.location.origin)return;const t=e?.data;!t||typeof t!="object"||t.type==="refreshed"&&X(t.ts,t.accessToken||"")})}catch{k=null}window.addEventListener("storage",e=>{if(e.key!==W||!e.newValue)return;const t=Number(e.newValue);Number.isFinite(t)&&t>0&&X(t)})}}function ge(e){const t=Date.now();N=t;try{typeof localStorage<"u"&&localStorage.setItem(W,String(t))}catch{}if(k)try{k.postMessage({type:"refreshed",accessToken:String(e||""),ts:t})}catch{}}function we(){let e=N;try{if(typeof localStorage<"u"){const t=localStorage.getItem(W),n=Number(t);Number.isFinite(n)&&n>e&&(e=n)}}catch{}return e}ye();function Y(){try{if(typeof localStorage>"u")return null;const e=localStorage.getItem($);if(!e)return null;const t=JSON.parse(e);return!t||typeof t!="object"?null:t}catch{return null}}function me(e,t){try{return typeof localStorage>"u"?!1:(localStorage.setItem($,JSON.stringify({owner:e,expiresAt:t})),!0)}catch{return!1}}function _e(e){try{if(typeof localStorage>"u")return;const t=Y();t&&t.owner===e&&localStorage.removeItem($)}catch{}}async function Se(e){if(typeof navigator<"u"&&navigator.locks&&typeof navigator.locks.request=="function")try{return await navigator.locks.request("envision_auth_refresh_lock",{mode:"exclusive"},e)}catch{}let t=!1;try{t=typeof localStorage<"u",t&&localStorage.getItem($)}catch{t=!1}if(!t)return e();const n=te("lock"),r=Date.now()+z;let s=!1;try{for(;Date.now()<r;){const o=Y(),c=Date.now();if(!o||Number(o.expiresAt||0)<=c){if(!me(n,c+z))return await e();await j(15);const d=Y();if(d&&d.owner===n){s=!0;break}}const p=50+Math.floor(Math.random()*51);await j(p)}return await e()}finally{s&&_e(n)}}class L extends Error{constructor({status:t=0,code:n="REQUEST_FAILED",message:r="Request failed",requestId:s="",retryAfter:o=null,details:c=null}){super(r),this.name="ApiError",this.status=t,this.code=n,this.requestId=s,this.retryAfter=o,this.details=c}toDisplayString(){const t=[];return this.code&&t.push(`[${this.code}]`),t.push(this.message||"Request failed"),this.requestId&&t.push(`(Ref: ${this.requestId})`),t.join(" ")}}function ve(e){return String(e??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;")}function Ce(e){if(!e)return"\u2014";const t=new Date(e);return Number.isNaN(t.getTime())?String(e):t.toLocaleString(void 0,{year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"})}function Z(e,t){e&&sessionStorage.setItem(v,e),t&&sessionStorage.setItem(K,JSON.stringify({id:t.id,email:t.email||"",full_name:t.full_name,role:t.role,college_id:t.college_id??null,college_name:t.college_name||null,cc_code:t.cc_code||null,has_totp:!!t.has_totp}))}function Q(e){e?sessionStorage.setItem(v,e):sessionStorage.removeItem(v)}function _(){return sessionStorage.getItem(v)}function D(){const e=sessionStorage.getItem(K);if(!e)return null;try{return JSON.parse(e)}catch{return null}}function Ne(e,t=6e4){try{const n=sessionStorage.getItem(e);if(!n)return null;const r=JSON.parse(n);return!r||typeof r!="object"||typeof r.ts!="number"||Date.now()-r.ts>t?null:r.data??null}catch{return null}}function Le(e,t){try{sessionStorage.setItem(e,JSON.stringify({ts:Date.now(),data:t}))}catch{}}function De(){try{sessionStorage.removeItem(P)}catch{}I=null,x.delete("/api/health"),x.delete("/api/v1/health")}function ee(){sessionStorage.removeItem(v),sessionStorage.removeItem(K),N=0,I=null;try{sessionStorage.removeItem(P);const e=[];for(let t=0;t<sessionStorage.length;t+=1){const n=sessionStorage.key(t);n&&(n.startsWith(le)||n.startsWith("envision_health_"))&&e.push(n)}for(const t of e)sessionStorage.removeItem(t)}catch{}x.clear(),M.clear()}function te(e="env"){const t=String(e||"env").replace(/[^a-zA-Z0-9_-]/g,"");if(typeof crypto<"u"&&typeof crypto.randomUUID=="function")return`${t}-${crypto.randomUUID()}`;if(typeof crypto<"u"&&typeof crypto.getRandomValues=="function"){const n=new Uint8Array(16);crypto.getRandomValues(n);const r=Array.from(n,s=>s.toString(16).padStart(2,"0")).join("");return`${t}-${r}`}return`${t}-${Date.now()}-${Math.random().toString(16).slice(2,14)}`}function xe(e){return String(e||"").split("?")[0].replace(/\/+$/,"")||"/"}function ne(e,t){const n=e.headers.get("X-Request-Id")||"",r=e.headers.get("Retry-After"),s=r?Number(r):null;return t&&typeof t=="object"&&t.error&&typeof t.error=="object"?new L({status:e.status,code:String(t.error.code||`HTTP_${e.status}`),message:String(t.error.message||`Request failed (${e.status})`),requestId:String(t.error.requestId||n||""),retryAfter:Number.isFinite(s)?s:null,details:t}):t&&typeof t=="object"&&t.detail?typeof t.detail=="object"?new L({status:e.status,code:String(t.detail.code||`HTTP_${e.status}`),message:String(t.detail.message||`Request failed (${e.status})`),requestId:n,retryAfter:Number.isFinite(s)?s:null,details:t}):new L({status:e.status,code:`HTTP_${e.status}`,message:String(t.detail),requestId:n,retryAfter:Number.isFinite(s)?s:null,details:t}):new L({status:e.status,code:`HTTP_${e.status}`,message:`Request failed (${e.status})`,requestId:n,retryAfter:Number.isFinite(s)?s:null,details:t})}async function re(e={}){const t=e&&typeof e=="object"&&!("preventDefault"in e)?e:{},n=!!t.skipRequest,r=t.redirectTo===void 0?"/":t.redirectTo,s=_();if(!n)try{const o={};s&&(o.Authorization=`Bearer ${s}`),await fetch("/api/auth/logout",{method:"POST",credentials:"include",headers:o})}catch{}ee(),r&&typeof window<"u"&&(window.location.href=r)}async function se(e){let t=0;for(let n=0;n<2;n+=1){try{const r=await fetch("/api/auth/me",{method:"GET",credentials:"include",headers:{Authorization:`Bearer ${e}`}});if(t=r.status,r.ok){const s=await r.json().catch(()=>null);return s&&s.role?(Z(e,s),{user:s,transient:!1,status:r.status}):{user:null,transient:!1,status:r.status}}if(!F(r.status))return{user:null,transient:!1,status:r.status}}catch{t=0}n===0&&await j(250)}return{user:null,transient:F(t),status:t}}async function J(){if(C)return C;const e=_(),t=Date.now();return C=(async()=>{try{return await Se(async()=>{try{let n=_();if(n&&n!==e)return E=200,!0;const r=we();if(r>=t-1e3&&Date.now()-r<he&&(await j(25),n=_(),n&&n!==e))return E=200,!0;const s=await fetch("/api/auth/refresh",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"}});if(E=s.status,!s.ok)return!1;const o=await s.json().catch(()=>null);if(!o||!o.access_token)return!1;if(Q(o.access_token),ge(o.access_token),!D())try{const c=await fetch("/api/auth/me",{method:"GET",credentials:"include",headers:{Authorization:`Bearer ${o.access_token}`}});if(c.ok){const p=await c.json().catch(()=>null);p&&p.role&&Z(o.access_token,p)}}catch{}return!0}catch{return E=0,!1}})}catch{return E=0,!1}finally{C=null}})(),C}function Ue(e){const t=Array.isArray(e)?e:[e],n=_(),r=D();return!n||!r||!t.includes(r.role)?(typeof window<"u"&&(window.location.href="/"),null):r}async function qe(e=["admin","volunteer","student"]){const t=Array.isArray(e)?e:[e];let n=_(),r=D();if(!n){if(await J())n=_(),r=D();else if(F(E))return null}if(n&&!r){let s=await se(n);if(s.user)r=s.user;else if(s.status===401){if(await J()){if(n=_(),r=D(),n&&!r){if(s=await se(n),s.user)r=s.user;else if(s.transient)return null}}else if(F(E))return null}else if(s.transient)return null}if(!n||!r)return ee(),typeof window<"u"&&(window.location.href="/"),null;if(!t.includes(r.role)){const s={student:"/student",volunteer:"/volunteer",admin:"/admin"};return typeof window<"u"&&(window.location.href=s[r.role]||"/"),null}return r}async function ae(e,t={}){const{idempotencyKey:n,autoIdempotency:r=!1,skipAuthRefresh:s=!1,rawResponse:o=!1,bypassDedupe:c=!1,headers:p={},...g}=t,d=String(g.method||"GET").toUpperCase(),R=d==="POST"||d==="PUT"||d==="PATCH"||d==="DELETE",S=xe(e),A=S==="/api/health"||S==="/api/v1/health",b=d==="GET"&&!o&&fe.has(S);if(d==="GET"&&!o&&!c&&A)try{const w=sessionStorage.getItem(P);if(w){const a=JSON.parse(w),u=a&&typeof a.ts=="number"?Date.now()-a.ts:1/0;if(u<1e4&&a.data){if(u>5e3&&!I&&!x.has(e)){const h=ae(e,{...t,bypassDedupe:!0}).catch(()=>{}).finally(()=>{I===h&&(I=null)});I=h}return a.data}}}catch{}const T=d==="GET"&&!o&&!c&&!g.signal;if(T&&x.has(e))return x.get(e);const l=w=>{const a={...p};if(!(g.body instanceof FormData)&&!a["Content-Type"]&&!a["content-type"]&&(a["Content-Type"]="application/json"),w&&(a.Authorization=`Bearer ${w}`),b&&!a["If-None-Match"]&&!a["if-none-match"]){const u=M.get(e);u&&u.etag&&(a["If-None-Match"]=u.etag)}return n?a["Idempotency-Key"]=n:r&&R&&!a["Idempotency-Key"]&&!a["idempotency-key"]&&(a["Idempotency-Key"]=te()),a},H=async()=>{const w=_();let a=await fetch(e,{...g,credentials:"include",headers:l(w)}),u=!1;if(a.status===401&&!s&&!ue.has(S)){const f=_();(f&&f!==w?!0:await J())?(a=await fetch(e,{...g,credentials:"include",headers:l(_())}),a.status===401&&(u=!0)):pe(E)&&(u=!0)}if(b&&a.status===304){const f=M.get(e);if(f&&f.data!==void 0)return f.data}if(o){if(!a.ok){const f=await a.json().catch(()=>null),y=ne(a,f);throw u&&await re({skipRequest:!0}),y}return a}const h=await a.json().catch(()=>null);if(!a.ok){const f=ne(a,h);throw u&&await re({skipRequest:!0}),f}if(A&&d==="GET"&&h)try{sessionStorage.setItem(P,JSON.stringify({ts:Date.now(),data:h}))}catch{}if(b&&h!==null){const f=a.headers.get("ETag");f&&M.set(e,{etag:f,data:h})}return h};if(!T)return H();const m=H().finally(()=>{x.get(e)===m&&x.delete(e)});return x.set(e,m),m}function be(e,t){const n=Number(t)||0;if(n<=0)return!0;const r=Math.floor(n/8),s=n%8;if(r>e.length)return!1;for(let o=0;o<r;o+=1)if(e[o]!==0)return!1;if(s>0){const o=255<<8-s&255;if((e[r]&o)!==0)return!1}return!0}const Ee=new Uint32Array([1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298]);function Ae(e){const t=e.length,n=Math.floor(t*8/4294967296),r=t*8>>>0,s=Math.ceil((t+9)/64)*64,o=new Uint8Array(s);o.set(e),o[t]=128;const c=new DataView(o.buffer);c.setUint32(s-8,n,!1),c.setUint32(s-4,r,!1);let p=1779033703,g=3144134277,d=1013904242,R=2773480762,S=1359893119,A=2600822924,b=528734635,T=1541459225;const l=new Uint32Array(64);for(let w=0;w<s;w+=64){for(let i=0;i<16;i+=1)l[i]=c.getUint32(w+i*4,!1);for(let i=16;i<64;i+=1){const G=(l[i-15]>>>7|l[i-15]<<25)^(l[i-15]>>>18|l[i-15]<<14)^l[i-15]>>>3,B=(l[i-2]>>>17|l[i-2]<<15)^(l[i-2]>>>19|l[i-2]<<13)^l[i-2]>>>10;l[i]=l[i-16]+G+l[i-7]+B>>>0}let a=p,u=g,h=d,f=R,y=S,U=A,q=b,O=T;for(let i=0;i<64;i+=1){const G=(y>>>6|y<<26)^(y>>>11|y<<21)^(y>>>25|y<<7),B=y&U^~y&q,V=O+G+B+Ee[i]+l[i]>>>0,oe=(a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10),ie=a&u^a&h^u&h,ce=oe+ie>>>0;O=q,q=U,U=y,y=f+V>>>0,f=h,h=u,u=a,a=V+ce>>>0}p=p+a>>>0,g=g+u>>>0,d=d+h>>>0,R=R+f>>>0,S=S+y>>>0,A=A+U>>>0,b=b+q>>>0,T=T+O>>>0}const H=new Uint8Array(32),m=new DataView(H.buffer);return m.setUint32(0,p,!1),m.setUint32(4,g,!1),m.setUint32(8,d,!1),m.setUint32(12,R,!1),m.setUint32(16,S,!1),m.setUint32(20,A,!1),m.setUint32(24,b,!1),m.setUint32(28,T,!1),H}async function Te(e){const t=new TextEncoder().encode(e);if(typeof crypto<"u"&&crypto.subtle&&typeof crypto.subtle.digest=="function"){const n=await crypto.subtle.digest("SHA-256",t);return new Uint8Array(n)}return Ae(t)}async function Re(e,t,n=2e6){const r=String(typeof e=="object"&&e!==null?e.prefix||"":e||""),s=Number(typeof e=="object"&&e!==null?e.difficulty??0:t??0);if(s<=0)return"0";if(!r)throw new Error("PoW challenge prefix is required");for(let o=0;o<n;o+=1){const c=String(o),p=await Te(`${r}:${c}`);if(be(p,s))return c;o>0&&o%1024===0&&await new Promise(g=>setTimeout(g,0))}throw new Error("Exceeded max attempts solving Proof-of-Work challenge")}const Ie=new Set(["CHALLENGE_FAILED","POW_MISSING","POW_EXPIRED","POW_BAD_SIGNATURE","POW_INVALID_NONCE","POW_REPLAYED"]);async function Pe(e,t){try{return await e(!1)}catch(n){if(!(n instanceof L&&n.status===403&&Ie.has(n.code)&&typeof t=="function"))throw n;const s=await t();return await e(!0,s)}}async function Me(){const e=await ae("/api/auth/challenge",{method:"GET",skipAuthRefresh:!0}),t=await Re(e.prefix,e.difficulty);return{challenge:e,challenge_token:e.challenge_token||"",pow_nonce:t,turnstile_site_key:e.turnstile_site_key||""}}export{L as ApiError,Ie as RETRYABLE_CHALLENGE_CODES,ae as apiFetch,ee as clearSession,ve as escapeHtml,Me as fetchAndSolveChallenge,Ce as formatTimestamp,te as generateIdempotencyKey,D as getCurrentUserMeta,_ as getToken,be as hasLeadingZeroBits,De as invalidateHealthCache,re as logout,Ne as readSwrCache,qe as requireAuthPage,Ue as requireRolePage,Z as saveSession,Q as setToken,Re as solvePowChallenge,J as tryRefreshSession,Pe as withChallengeRetry,Le as writeSwrCache};
+// Shared API client for Envision.
+// Stores only the authenticated user's JWT and basic role metadata (never scores or leaderboards).
+
+const TOKEN_KEY = "envision_token";
+const USER_KEY = "envision_user";
+
+export function saveSession(token, user) {
+  sessionStorage.setItem(TOKEN_KEY, token);
+  sessionStorage.setItem(USER_KEY, JSON.stringify({
+    id: user.id,
+    full_name: user.full_name,
+    role: user.role,
+    college_name: user.college_name || null,
+  }));
+}
+
+export function getToken() {
+  return sessionStorage.getItem(TOKEN_KEY);
+}
+
+export function getCurrentUserMeta() {
+  const raw = sessionStorage.getItem(USER_KEY);
+  return raw ? JSON.parse(raw) : null;
+}
+
+export function logout() {
+  sessionStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(USER_KEY);
+  window.location.href = "/";
+}
+
+export function requireRolePage(expectedRole) {
+  const token = getToken();
+  const user = getCurrentUserMeta();
+  if (!token || !user || user.role !== expectedRole) {
+    window.location.href = "/";
+    return null;
+  }
+  return user;
+}
+
+export async function solvePowChallenge(challenge) {
+  const prefix = String(challenge.prefix || "");
+  const difficulty = Number(challenge.difficulty || 0);
+  if (difficulty <= 0) return "0";
+
+  const encoder = new TextEncoder();
+  const fullBytes = Math.floor(difficulty / 8);
+  const remBits = difficulty % 8;
+  const mask = remBits > 0 ? (0xff << (8 - remBits)) & 0xff : 0;
+
+  for (let nonce = 0; nonce < 2_000_000; nonce += 1) {
+    const nonceStr = String(nonce);
+    const buf = await crypto.subtle.digest("SHA-256", encoder.encode(`${prefix}:${nonceStr}`));
+    const bytes = new Uint8Array(buf);
+    let ok = true;
+    for (let i = 0; i < fullBytes; i += 1) {
+      if (bytes[i] !== 0) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok && remBits > 0 && (bytes[fullBytes] & mask) !== 0) {
+      ok = false;
+    }
+    if (ok) return nonceStr;
+    if (nonce > 0 && nonce % 1024 === 0) {
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  }
+  throw new Error("Could not complete security check. Please retry.");
+}
+
+export async function apiFetch(path, options = {}) {
+  const token = getToken();
+  const headers = {
+    "Content-Type": "application/json",
+    ...(options.headers || {}),
+  };
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+  const resp = await fetch(path, { ...options, headers });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    if (resp.status === 401 && path !== "/api/v1/auth/login") {
+      logout();
+    }
+    const msg =
+      (typeof data.error === "object" && data.error?.message) ||
+      (typeof data.detail === "object" && data.detail?.message) ||
+      (typeof data.detail === "string" && data.detail) ||
+      `Request failed (${resp.status})`;
+    throw new Error(msg);
+  }
+  return data;
+}

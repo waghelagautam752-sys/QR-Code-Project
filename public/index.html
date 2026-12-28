@@ -3,502 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#070404" />
-  <meta name="description" content="Envision 2026 — Inter-college competition platform with rotating HMAC-SHA256 QR passes, booth verification, and real-time telemetry." />
-  <title>Envision 2026 — Inter-College Competition Platform</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
+  <title>Envision 2027 — Inter-College Competition Platform</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preload" as="style" data-async-font href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;700&family=Syne:wght@700;800&display=swap" />
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;700&family=Syne:wght@700;800&display=swap" /></noscript>
-  <link rel="stylesheet" href="/static/css/app.min.css?v=971fa537c5" />
-  <link rel="stylesheet" href="/static/css/intro.css?v=5483e2b075" />
-  <link rel="modulepreload" href="/static/js/api.js?v=1d76621dab" />
-  <link rel="modulepreload" href="/static/js/login.js?v=bd52eebe85" />
-  <link rel="modulepreload" href="/static/js/fx/boot.js?v=89b5994df2" />
-  <link rel="modulepreload" href="/static/js/fx/interactions.js?v=029ec73423" />
-  <style>
-    .landing-hero {
-      position: relative;
-      padding: 1.25rem 1.5rem 2.75rem;
-      max-width: 1360px;
-      margin: 0 auto;
-    }
-
-    .landing-masthead {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 1.5rem;
-      align-items: end;
-      margin-bottom: 1.5rem;
-    }
-
-    .landing-hero-title {
-      margin: 0;
-      max-width: 100%;
-      font-family: var(--font-display);
-      font-size: clamp(2.45rem, 10.2vw, 7.6rem);
-      font-weight: 800;
-      line-height: 0.9;
-      letter-spacing: -0.05em;
-      text-transform: uppercase;
-      color: var(--text-primary);
-      overflow-wrap: break-word;
-    }
-
-    .landing-edition-meta {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 0.35rem;
-      padding: 0.75rem 0.95rem;
-      background: var(--glass-bg);
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
-      border: var(--border-hard);
-      border-top: var(--border-lime);
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-      white-space: nowrap;
-    }
-
-    .landing-edition-meta strong {
-      color: var(--accent-lime);
-      font-weight: 700;
-    }
-
-    .landing-hero-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(350px, 440px);
-      gap: clamp(1.5rem, 4vw, 3.5rem);
-      align-items: start;
-    }
-
-    .landing-hero-copy {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 1.75rem;
-      padding-top: 0.5rem;
-      min-width: 0;
-    }
-
-    .landing-hero-tagline {
-      margin: 0;
-      font-family: var(--font-display);
-      font-size: clamp(1.5rem, 3.1vw, 2.6rem);
-      font-weight: 700;
-      line-height: 1.08;
-      letter-spacing: -0.03em;
-      color: var(--text-primary);
-      max-width: 18ch;
-    }
-
-    .landing-hero-sub {
-      margin: 0.75rem 0 0;
-      font-size: 1.02rem;
-      line-height: 1.55;
-      color: var(--text-secondary);
-      max-width: 48ch;
-    }
-
-    .landing-hero-specs {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.75rem;
-      max-width: 620px;
-    }
-
-    .landing-spec-chip {
-      padding: 0.85rem 0.95rem;
-      background: var(--glass-bg);
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
-      border: var(--border-hard);
-      border-top: 1px solid var(--glass-border);
-      transition: border-color 240ms var(--ease-expo), transform 240ms var(--ease-expo);
-    }
-
-    .landing-spec-chip:hover {
-      border-color: var(--accent-lime);
-      transform: translateY(-2px);
-    }
-
-    .landing-spec-value {
-      display: block;
-      font-family: var(--font-mono);
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--accent-lime);
-      letter-spacing: -0.02em;
-    }
-
-    .landing-spec-value.is-cyan {
-      color: var(--accent-cyan);
-    }
-
-    .landing-spec-value.is-violet {
-      color: var(--accent-violet);
-    }
-
-    .landing-spec-label {
-      display: block;
-      margin-top: 0.2rem;
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-    }
-
-    .landing-arena-note {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.65rem 1.25rem;
-      padding: 0.8rem 1rem;
-      border-left: 2px solid var(--accent-cyan);
-      background: var(--glass-bg);
-      max-width: 620px;
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      letter-spacing: 0.06em;
-      color: var(--text-secondary);
-    }
-
-    .landing-arena-note strong {
-      color: var(--text-primary);
-    }
-
-    .landing-auth-card {
-      position: relative;
-      background: var(--glass-bg);
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
-      border: var(--border-hard);
-      border-top: var(--border-lime);
-      padding: 1.4rem;
-      min-width: 0;
-    }
-
-    .landing-auth-card .form-field {
-      margin-bottom: 0.85rem;
-    }
-
-    .landing-turnstile-slot {
-      display: flex;
-      justify-content: center;
-      min-height: 65px;
-      padding: 0.35rem 0;
-    }
-
-    .landing-auth-note {
-      margin: 0.65rem 0 0;
-      text-align: center;
-    }
-
-    .landing-marquee {
-      margin: 1rem 0 3.25rem;
-      border-top: var(--border-hard);
-      border-bottom: var(--border-hard);
-      background: var(--surface-1);
-    }
-
-    .landing-section {
-      max-width: 1360px;
-      margin: 0 auto 3.5rem;
-      padding: 0 1.5rem;
-    }
-
-    .landing-section-head {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 1rem;
-      margin-bottom: 1.5rem;
-    }
-
-    .landing-section-title {
-      margin: 0;
-      font-family: var(--font-display);
-      font-size: clamp(1.9rem, 4.2vw, 3.35rem);
-      font-weight: 800;
-      line-height: 0.98;
-      letter-spacing: -0.035em;
-      text-transform: uppercase;
-      color: var(--text-primary);
-    }
-
-    .landing-section-copy {
-      margin: 0;
-      max-width: 42ch;
-      font-size: 0.95rem;
-      color: var(--text-secondary);
-    }
-
-    .landing-bento-card {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 1.25rem;
-      min-height: 230px;
-      padding: 1.5rem;
-      background: var(--glass-bg);
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
-      border: var(--border-hard);
-    }
-
-    .landing-bento-card.is-lime {
-      border-top: var(--border-lime);
-    }
-
-    .landing-bento-card.is-cyan {
-      border-top: var(--border-cyan);
-    }
-
-    .landing-bento-card.is-violet {
-      border-top: var(--border-violet);
-    }
-
-    .landing-bento-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-    }
-
-    .landing-stage-index {
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-    }
-
-    .landing-bento-title {
-      margin: 0.45rem 0 0.5rem;
-      font-family: var(--font-display);
-      font-size: clamp(1.35rem, 2.3vw, 1.95rem);
-      font-weight: 800;
-      line-height: 1.05;
-      letter-spacing: -0.025em;
-      color: var(--text-primary);
-    }
-
-    .landing-bento-desc {
-      margin: 0;
-      font-size: 0.95rem;
-      line-height: 1.55;
-      color: var(--text-secondary);
-      max-width: 52ch;
-    }
-
-    .landing-bento-terminal {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem 1rem;
-      padding: 0.75rem 0.95rem;
-      background: var(--bg-obsidian);
-      border: var(--border-hard);
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      color: var(--text-secondary);
-    }
-
-    .landing-bento-terminal strong {
-      color: var(--accent-lime);
-    }
-
-    .landing-bento-terminal strong.is-cyan {
-      color: var(--accent-cyan);
-    }
-
-    .landing-bento-terminal strong.is-violet {
-      color: var(--accent-violet);
-    }
-
-    .landing-score-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.55rem;
-    }
-
-    .landing-arch-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1rem;
-      margin-top: 0.5rem;
-    }
-
-    .landing-arch-pillar {
-      padding: 1.15rem;
-      background: var(--surface-2);
-      border: var(--border-hard);
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-
-    .landing-arch-metric {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--accent-lime);
-    }
-
-    .landing-arch-metric.is-cyan {
-      color: var(--accent-cyan);
-    }
-
-    .landing-arch-metric.is-violet {
-      color: var(--accent-violet);
-    }
-
-    .landing-arch-title {
-      margin: 0;
-      font-family: var(--font-display);
-      font-size: 1.2rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--text-primary);
-    }
-
-    .landing-arch-desc {
-      margin: 0;
-      font-size: 0.88rem;
-      line-height: 1.5;
-      color: var(--text-secondary);
-    }
-
-    .landing-cta-strip {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1.5rem;
-      padding: clamp(1.5rem, 3.5vw, 2.5rem);
-      background: var(--glass-bg);
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
-      border: var(--border-hard);
-      border-left: 3px solid var(--accent-lime);
-    }
-
-    .landing-cta-title {
-      margin: 0.25rem 0 0.45rem;
-      font-family: var(--font-display);
-      font-size: clamp(1.75rem, 3.8vw, 2.85rem);
-      font-weight: 800;
-      line-height: 0.98;
-      letter-spacing: -0.03em;
-      text-transform: uppercase;
-      color: var(--text-primary);
-    }
-
-    .landing-footer {
-      max-width: 1360px;
-      margin: 0 auto;
-      padding: 1.5rem 1.5rem 2.75rem;
-      border-top: var(--border-hard);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.75rem 1.5rem;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-    }
-
-    .landing-footer-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1.25rem;
-    }
-
-    .landing-footer-links a {
-      color: var(--text-secondary);
-      text-decoration: none;
-    }
-
-    .landing-footer-links a:hover {
-      color: var(--accent-lime);
-    }
-
-    @media (max-width: 1024px) {
-      .landing-masthead {
-        grid-template-columns: 1fr;
-        align-items: start;
-      }
-
-      .landing-edition-meta {
-        align-items: flex-start;
-        width: fit-content;
-      }
-
-      .landing-hero-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .landing-hero-tagline {
-        max-width: 24ch;
-      }
-
-      .landing-arch-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media (max-width: 640px) {
-      .landing-hero {
-        padding: 1rem 1rem 2rem;
-      }
-
-      .landing-hero-title {
-        font-size: clamp(2.25rem, 10.6vw, 3.35rem);
-        letter-spacing: -0.04em;
-      }
-
-      .landing-hero-specs {
-        grid-template-columns: 1fr;
-      }
-
-      .landing-section {
-        padding: 0 1rem;
-        margin-bottom: 2.5rem;
-      }
-
-      .landing-auth-card {
-        padding: 1.15rem;
-      }
-
-      .landing-bento-card {
-        min-height: 0;
-        padding: 1.2rem;
-      }
-
-      .landing-footer {
-        padding: 1.25rem 1rem 2.25rem;
-      }
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=0a4b9deeb2" />
+  <link rel="stylesheet" href="/static/css/theme-override.css?v=0664987529" />
+  <link rel="stylesheet" href="/static/css/vip-pass.css?v=208098275e" />
+  <link rel="stylesheet" href="/static/css/intro.css?v=bc16dbc711" />
 </head>
-<body data-cinematic-loader="false">
-  <!-- CSI x TSDC 4-Panel Molten Entry Sequence (from frontend-dev-molten) -->
-  <div id="env-intro" class="env-intro" role="dialog" aria-modal="true" aria-label="Envision 2026 Intro">
+<body class="env-intro-active">
+  <!-- Envision Arena High-Energy 4-Panel Rigid Textile Entry Sequence -->
+  <div id="env-intro" class="env-intro" role="presentation" aria-label="Envision Arena presents Envision 2027">
     <div class="env-intro-plate env-intro-plate--tl"></div>
     <div class="env-intro-plate env-intro-plate--tr"></div>
     <div class="env-intro-plate env-intro-plate--bl"></div>
@@ -521,14 +37,14 @@
     <div class="env-intro-slash env-intro-slash--a"></div>
     <div class="env-intro-slash env-intro-slash--b"></div>
     <div class="env-intro-flash"></div>
+
     <div class="env-intro-core">
-      <div class="env-intro-eyebrow">BREACHING // ARENA 2026</div>
+      <div class="env-intro-eyebrow">BREACHING // ARENA 2027</div>
       <div class="env-intro-lockup">
-        <span class="env-intro-word env-intro-word--left" data-text="CSI">CSI</span>
-        <span class="env-intro-x" aria-hidden="true">&times;</span>
-        <span class="env-intro-word env-intro-word--right" data-text="TSDC">TSDC</span>
+        <span class="env-intro-word env-intro-word--left" data-text="ENVISION">ENVISION</span>
+        <span class="env-intro-word env-intro-word--right" data-text="ARENA">ARENA</span>
       </div>
-      <div class="env-intro-sub">PRESENTS <span>//</span> ENVISION 2026</div>
+      <div class="env-intro-sub">PRESENTS <span>//</span> ENVISION 2027</div>
       <div class="env-intro-meter">
         <div class="env-intro-meter-track">
           <div id="env-intro-meter-fill" class="env-intro-meter-fill"></div>
@@ -539,360 +55,235 @@
         </div>
       </div>
     </div>
+
     <button id="env-intro-skip" class="env-intro-skip" type="button">Skip Intro [ESC]</button>
   </div>
   <div class="env-scroll-progress" aria-hidden="true">
     <div id="env-scroll-progress-bar" class="env-scroll-progress-bar"></div>
   </div>
-  <a href="#main-content" class="skip-link">Skip to main content</a>
-
-  <canvas id="hero-webgl-canvas" data-webgl-mode="hero" aria-hidden="true"></canvas>
-  <div class="webgl-fallback-bg" aria-hidden="true"></div>
-  <div class="fx-noise-overlay" aria-hidden="true"></div>
-
   <header class="topbar">
     <div class="brand">
       <span class="brand-badge">ENVISION</span>
-      <span class="brand-subtitle">2026 // FEST TELEMETRY</span>
+      <span class="brand-subtitle">Envision Arena // 2027</span>
     </div>
     <div class="topbar-actions">
-      <span id="audit-mode-badge" class="pill pill-warning hidden">AUDIT MODE</span>
       <span class="status-telemetry"><span class="kicker-dot" aria-hidden="true"></span>SYSTEM LIVE</span>
-      <a href="/signup" class="btn btn-secondary btn-sm" data-magnetic data-cursor="REGISTER">Register</a>
+      <a href="/signup" class="btn btn-secondary btn-sm">Register</a>
     </div>
   </header>
-  <div id="audit-freeze-banner" class="audit-freeze-banner audit-banner hidden" role="status" aria-live="polite">
-    AUDIT FREEZE ACTIVE — Read-only verification mode. Scoring and mutations are paused.
-  </div>
 
-  <main id="main-content" tabindex="-1">
-    <section class="hero-shell landing-hero" aria-label="Envision 2026 Arena and Portal">
-      <div class="landing-masthead">
+  <main>
+    <section class="hero-shell">
+      <canvas id="env-fx-canvas" aria-hidden="true"></canvas>
+      <div class="hero-grid">
         <div>
-          <div class="kicker kicker-primary">
-            <span class="kicker-dot" aria-hidden="true"></span>
-            INTER-COLLEGE ARENA // 2026
-          </div>
-          <h1 class="kinetic-hero-title landing-hero-title" data-split-text aria-label="Envision 2026">ENVISION 2026</h1>
-        </div>
-        <div class="landing-edition-meta" aria-label="Event protocol metadata">
-          <span>PROTOCOL // <strong>ENV2.HMAC</strong></span>
-          <span>AUTH // <strong>ARGON2ID + POW</strong></span>
-          <span>SCORING // <strong>REAL-TIME</strong></span>
-        </div>
-      </div>
-
-      <div class="hero-grid landing-hero-grid">
-        <div class="landing-hero-copy">
-          <div>
-            <p class="landing-hero-tagline" data-scroll-skew>College vs college. Every game counts.</p>
-            <p class="landing-hero-sub">
-              Mint a rotating cryptographic student pass, verify matches once at the desk, and watch every college leaderboard shift live.
-            </p>
-          </div>
-
-          <div class="hero-actions">
-            <a href="#login-card" class="btn btn-primary btn-lg" data-magnetic data-cursor="LOGIN">Enter Portal</a>
-            <a href="/signup" class="btn btn-secondary btn-lg" data-magnetic data-cursor="REGISTER">Claim Student Pass</a>
-          </div>
-
-          <div class="landing-hero-specs" aria-label="Platform telemetry benchmarks">
-            <div class="landing-spec-chip">
-              <span class="landing-spec-value tabular-nums">30s</span>
-              <span class="landing-spec-label">HMAC QR Rotation</span>
-            </div>
-            <div class="landing-spec-chip">
-              <span class="landing-spec-value is-cyan tabular-nums">&lt;6ms</span>
-              <span class="landing-spec-label">Peppered Argon2id</span>
-            </div>
-            <div class="landing-spec-chip">
-              <span class="landing-spec-value is-violet tabular-nums">LIVE</span>
-              <span class="landing-spec-label">Edge Telemetry</span>
-            </div>
-          </div>
-
-          <div class="landing-arena-note">
-            <span><strong>+10 PTS</strong> WINNER</span>
-            <span><strong>+5 PTS</strong> PARTICIPANT</span>
-            <span><strong>0 REPLAY</strong> SINGLE-USE LOCK</span>
-          </div>
-        </div>
-
-        <section id="login-card" class="card card-featured landing-auth-card" data-tilt aria-labelledby="login-heading">
-          <div class="kicker">AUTH // PORTAL SIGN IN</div>
-          <div class="card-header">
-            <h2 id="login-heading">Sign in to Envision</h2>
-            <span class="pill pill-neutral">SECURE AUTH</span>
-          </div>
-          <p class="card-copy">QR-based inter-college event management and live college scoring.</p>
-
-          <div id="login-error" class="alert alert-error hidden" role="alert" aria-live="polite"></div>
-
-          <form id="login-form" novalidate>
-            <div class="form-field">
-              <label for="email">Email <span class="required-mark">*</span></label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                placeholder="you@college.edu"
-                autocomplete="username"
-                aria-describedby="email-error"
-              />
-              <p id="email-error" class="field-error hidden" role="alert"></p>
-            </div>
-
-            <div class="form-field">
-              <label for="password">Password <span class="required-mark">*</span></label>
-              <div class="input-with-action">
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  required
-                  placeholder="Enter password"
-                  autocomplete="current-password"
-                  aria-describedby="password-error"
-                />
-                <button
-                  id="toggle-password-btn"
-                  class="btn btn-secondary btn-sm"
-                  type="button"
-                  aria-label="Show password"
-                  aria-pressed="false"
-                >
-                  Show
-                </button>
+          <div class="hero-intro-row">
+            <div>
+              <div class="kicker kicker-primary">
+                <span class="kicker-dot" aria-hidden="true"></span>
+                INTER-COLLEGE ARENA // 2027
               </div>
-              <p id="password-error" class="field-error hidden" role="alert"></p>
+              <h1 class="hero-title">
+                <span class="env-mask-line"><span>Envision</span></span>
+                <span class="env-mask-line"><span>2027</span></span>
+              </h1>
+              <p class="hero-tagline">College vs college. Every game counts.</p>
+
+              <div class="hero-actions">
+                <a href="#login-card" class="btn btn-primary btn-lg">Login</a>
+                <a href="/signup" class="btn btn-secondary btn-lg">Register</a>
+              </div>
             </div>
 
-            <div class="form-field">
-              <button
-                id="toggle-totp-btn"
-                class="btn btn-secondary btn-sm"
-                type="button"
-                aria-expanded="false"
-                aria-controls="totp-field-group"
-              >
-                Admin 2FA / TOTP Code
-              </button>
+            <div id="env-3d-stage" class="env-3d-stage is-auto" aria-label="Interactive 3D Envision cube">
+              <div id="env-3d-rig" class="env-3d-rig">
+                <div class="env-3d-frame env-3d-frame--outer" aria-hidden="true"></div>
+                <div class="env-3d-frame env-3d-frame--inner" aria-hidden="true"></div>
+                <div class="env-3d-core" aria-hidden="true"></div>
+                <div class="env-3d-cube" aria-hidden="true">
+                  <div class="env-3d-face env-3d-face--front">
+                    <svg class="env-3d-qr-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" shape-rendering="crispEdges">
+                      <rect x="2" y="2" width="7" height="7" />
+                      <rect x="4.5" y="4.5" width="2" height="2" fill="currentColor" />
+                      <rect x="15" y="2" width="7" height="7" />
+                      <rect x="17.5" y="4.5" width="2" height="2" fill="currentColor" />
+                      <rect x="2" y="15" width="7" height="7" />
+                      <rect x="4.5" y="17.5" width="2" height="2" fill="currentColor" />
+                      <rect x="13" y="13" width="3" height="3" fill="currentColor" />
+                      <rect x="19" y="13" width="3" height="3" fill="currentColor" />
+                      <rect x="13" y="19" width="3" height="3" fill="currentColor" />
+                      <rect x="17" y="17" width="5" height="5" />
+                    </svg>
+                    <span class="env-3d-face-sub">QR PASS</span>
+                  </div>
+                  <div class="env-3d-face env-3d-face--back">
+                    <span class="env-3d-face-big">2027</span>
+                    <span class="env-3d-face-sub">ENVISION</span>
+                  </div>
+                  <div class="env-3d-face env-3d-face--right">
+                    <span class="env-3d-face-big">+10</span>
+                    <span class="env-3d-face-sub">WINNER</span>
+                  </div>
+                  <div class="env-3d-face env-3d-face--left">
+                    <span class="env-3d-face-big">+5</span>
+                    <span class="env-3d-face-sub">PLAY</span>
+                  </div>
+                  <div class="env-3d-face env-3d-face--top">
+                    <span class="env-3d-face-big">ENV</span>
+                    <span class="env-3d-face-sub">ARENA</span>
+                  </div>
+                  <div class="env-3d-face env-3d-face--bottom">
+                    <span class="env-3d-face-big">QR</span>
+                    <span class="env-3d-face-sub">VERIFIED</span>
+                  </div>
+                </div>
+              </div>
+              <span id="env-3d-telemetry" class="env-3d-telemetry" aria-hidden="true">Drag to rotate</span>
             </div>
+          </div>
 
-            <div id="totp-field-group" class="form-field hidden">
-              <label for="totp-code">Authenticator 2FA Code (6 digits)</label>
-              <input
-                id="totp-code"
-                name="totp_code"
-                class="input-mono"
-                type="text"
-                inputmode="numeric"
-                maxlength="6"
-                placeholder="000000"
-                autocomplete="one-time-code"
-                aria-describedby="totp-hint totp-error"
-              />
-              <p id="totp-hint" class="field-hint">Required for accounts with two-factor authentication enabled.</p>
-              <p id="totp-error" class="field-error hidden" role="alert"></p>
+          <div class="vip-timeline" aria-label="How Envision works">
+            <div class="vip-step">
+              <span class="vip-step-dot" aria-hidden="true"></span>
+              <span class="vip-step-num">01</span>
+              <div class="vip-step-title">Register</div>
+              <p class="vip-step-desc">Claim your college QR pass.</p>
             </div>
-
-            <div id="turnstile-container" class="form-field landing-turnstile-slot hidden"></div>
-
-            <p id="pow-status" class="field-hint hidden" aria-live="polite"></p>
-
-            <button id="login-submit-btn" class="btn btn-primary btn-block" type="submit" data-magnetic data-cursor="LOGIN">Sign In</button>
-          </form>
-
-          <p class="auth-footer">
-            New student? <a href="/signup" class="auth-link" data-cursor="REGISTER">Create Student Account</a>
-          </p>
-          <p class="field-hint landing-auth-note">
-            Volunteer and administrator accounts are provisioned by event administrators.
-          </p>
-        </section>
-      </div>
-    </section>
-
-    <section class="marquee-shell landing-marquee" data-marquee aria-label="Envision 2026 platform highlights">
-      <div class="marquee-track">
-        <div class="marquee-group">
-          <span class="marquee-item">ENVISION 2026</span>
-          <span class="marquee-item marquee-item-stroke">//</span>
-          <span class="marquee-item marquee-item-stroke">COLLEGE VS COLLEGE</span>
-          <span class="marquee-item">//</span>
-          <span class="marquee-item">ROTATING HMAC-SHA256 QR</span>
-          <span class="marquee-item marquee-item-stroke">//</span>
-          <span class="marquee-item marquee-item-stroke">REAL-TIME TELEMETRY</span>
-          <span class="marquee-item">//</span>
-          <span class="marquee-item">ACID-FAST AUTH</span>
-          <span class="marquee-item marquee-item-stroke">//</span>
+            <div class="vip-step">
+              <span class="vip-step-dot" aria-hidden="true"></span>
+              <span class="vip-step-num">02</span>
+              <div class="vip-step-title">Get QR</div>
+              <p class="vip-step-desc">Carry your digital ticket.</p>
+            </div>
+            <div class="vip-step">
+              <span class="vip-step-dot" aria-hidden="true"></span>
+              <span class="vip-step-num">03</span>
+              <div class="vip-step-title">Play</div>
+              <p class="vip-step-desc">Booth staff scan once.</p>
+            </div>
+            <div class="vip-step">
+              <span class="vip-step-dot" aria-hidden="true"></span>
+              <span class="vip-step-num">04</span>
+              <div class="vip-step-title">Score</div>
+              <p class="vip-step-desc">Points hit your college.</p>
+            </div>
+          </div>
         </div>
-        <div class="marquee-group" aria-hidden="true">
-          <span class="marquee-item">ENVISION 2026</span>
-          <span class="marquee-item marquee-item-stroke">//</span>
-          <span class="marquee-item marquee-item-stroke">COLLEGE VS COLLEGE</span>
-          <span class="marquee-item">//</span>
-          <span class="marquee-item">ROTATING HMAC-SHA256 QR</span>
-          <span class="marquee-item marquee-item-stroke">//</span>
-          <span class="marquee-item marquee-item-stroke">REAL-TIME TELEMETRY</span>
-          <span class="marquee-item">//</span>
-          <span class="marquee-item">ACID-FAST AUTH</span>
-          <span class="marquee-item marquee-item-stroke">//</span>
+
+        <div class="vip-lanyard-wrap">
+          <div class="vip-strap" aria-hidden="true">
+            <span class="vip-strap-text">Envision Arena</span>
+          </div>
+          <div class="vip-clasp-ring" aria-hidden="true"></div>
+          <div class="vip-clasp-body" aria-hidden="true"></div>
+
+          <section id="login-card" class="card card-featured vip-pass">
+            <div class="vip-pass-foil" aria-hidden="true"></div>
+            <div class="vip-pass-slot" aria-hidden="true"></div>
+
+            <div class="vip-pass-main">
+              <div class="vip-barcode-rail" aria-hidden="true">
+                <div class="vip-barcode-bars"></div>
+                <span class="vip-barcode-serial">ENV-2027-PASS</span>
+              </div>
+
+              <div class="vip-pass-head">
+                <div class="vip-emblem" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                    <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" />
+                    <path d="M12 22V12M21 7l-9 5-9-5" />
+                  </svg>
+                </div>
+                <h2 class="vip-pass-title"><span>Envision</span><br />Pass</h2>
+              </div>
+
+              <div id="login-error" class="alert alert-error hidden" role="alert"></div>
+
+              <form id="login-form">
+                <label for="email">Email</label>
+                <input id="email" type="email" required placeholder="you@example.com" autocomplete="username" />
+
+                <label for="password">Password</label>
+                <div class="password-field">
+                  <input id="password" type="password" required placeholder="Enter password" autocomplete="current-password" />
+                  <button
+                    id="toggle-password"
+                    class="password-toggle"
+                    type="button"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                    aria-controls="password"
+                  >
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    <span>Show</span>
+                  </button>
+                </div>
+
+                <button class="btn btn-primary btn-block" type="submit">Login &rarr;</button>
+              </form>
+            </div>
+
+            <div class="vip-pass-stub">
+              <div class="vip-notch vip-notch--left" aria-hidden="true"></div>
+              <div class="vip-notch vip-notch--right" aria-hidden="true"></div>
+              <p class="auth-footer">
+                New student? <a href="/signup" class="auth-link">Create Student Account</a>
+              </p>
+              <div class="vip-demo-chips" role="group" aria-label="Quick fill demo accounts">
+                <button type="button" class="vip-demo-chip" data-demo-email="aarav@ait.edu" data-demo-pass="Envision@2026" title="Fill student demo login">Student</button>
+                <button type="button" class="vip-demo-chip" data-demo-email="volunteer1@envision.edu" data-demo-pass="Envision@2026" title="Fill volunteer demo login">Volunteer</button>
+                <button type="button" class="vip-demo-chip" data-demo-email="admin@envision.edu" data-demo-pass="Envision@2026" title="Fill admin demo login">Admin</button>
+              </div>
+              <div class="vip-demo-note">Tap role to fill demo &bull; pass <code>Envision@2026</code></div>
+            </div>
+          </section>
         </div>
       </div>
     </section>
 
-    <section class="landing-section" aria-labelledby="arena-stages-heading">
-      <div class="landing-section-head" data-scrub-clip>
-        <div>
-          <div class="kicker kicker-primary">
-            <span class="kicker-dot" aria-hidden="true"></span>
-            01–04 // ARENA PIPELINE
-          </div>
-          <h2 id="arena-stages-heading" class="landing-section-title" data-scroll-skew>Four Moves to the Trophy</h2>
+    <div class="env-marquee" aria-hidden="true">
+      <div class="env-marquee-track">
+        <div class="env-marquee-group">
+          <span class="env-marquee-item">Envision 2027 <span class="env-marquee-sep"></span></span>
+          <span class="env-marquee-item">College vs College <span class="env-marquee-sep"></span></span>
+          <span class="env-marquee-item">Winner +10 Points <span class="env-marquee-sep"></span></span>
+          <span class="env-marquee-item">Participant +5 Points <span class="env-marquee-sep"></span></span>
+          <span class="env-marquee-item">Instant QR Check-In <span class="env-marquee-sep"></span></span>
+          <span class="env-marquee-item">Server-Audited Standings <span class="env-marquee-sep"></span></span>
         </div>
-        <p class="landing-section-copy">
-          Designed for packed fest floors: zero paper slips, cryptographic pass integrity, and instant booth-to-leaderboard sync.
-        </p>
-      </div>
-
-      <div class="bento-grid" data-stagger-group>
-        <article class="bento-card bento-span-7 landing-bento-card is-lime" data-tilt data-reveal data-cursor="REGISTER">
-          <div>
-            <div class="landing-bento-top">
-              <span class="landing-stage-index">01 // REGISTER</span>
-              <span class="pill pill-winner">INSTANT MINT</span>
-            </div>
-            <h3 class="landing-bento-title">Claim College Pass</h3>
-            <p class="landing-bento-desc">
-              Sign up with your college and CC code to mint a rotating QR pass bound exclusively to your student identity and contingent.
-            </p>
-          </div>
-          <div class="landing-bento-terminal">
-            <span>IDENTITY // COLLEGE + CC CODE</span>
-            <strong>PASS READY</strong>
-          </div>
-        </article>
-
-        <article class="bento-card bento-span-5 landing-bento-card is-cyan" data-tilt data-reveal>
-          <div>
-            <div class="landing-bento-top">
-              <span class="landing-stage-index">02 // GET QR</span>
-              <span class="pill pill-neutral">30s TTL</span>
-            </div>
-            <h3 class="landing-bento-title">Carry Digital Ticket</h3>
-            <p class="landing-bento-desc">
-              Present your auto-refreshing HMAC QR pass at any active game desk. Screenshots expire before anyone can spoof them.
-            </p>
-          </div>
-          <div class="landing-bento-terminal">
-            <span>TOKEN // env2.&lt;uid&gt;.&lt;slot&gt;</span>
-            <strong class="is-cyan">HMAC-SHA256</strong>
-          </div>
-        </article>
-
-        <article class="bento-card bento-span-5 landing-bento-card is-violet" data-tilt data-reveal data-cursor="SCAN">
-          <div>
-            <div class="landing-bento-top">
-              <span class="landing-stage-index">03 // PLAY</span>
-              <span class="pill pill-neutral">ATOMIC LOCK</span>
-            </div>
-            <h3 class="landing-bento-title">Volunteer Verification</h3>
-            <p class="landing-bento-desc">
-              Booth staff scan once inside a high-contrast terminal and lock in Winner or Participant status with zero duplicate entries.
-            </p>
-          </div>
-          <div class="landing-bento-terminal">
-            <span>STATE // ROW-LOCKED TX</span>
-            <strong class="is-violet">VERIFIED ONCE</strong>
-          </div>
-        </article>
-
-        <article class="bento-card bento-span-7 landing-bento-card is-lime" data-tilt data-reveal data-cursor="EXPLORE">
-          <div>
-            <div class="landing-bento-top">
-              <span class="landing-stage-index">04 // SCORE</span>
-              <span class="pill pill-participated">LIVE SYNC</span>
-            </div>
-            <h3 class="landing-bento-title">College Earns Points</h3>
-            <p class="landing-bento-desc">
-              Every validated match updates live college standings in real time, fueling the velocity timeline and overall trophy race.
-            </p>
-          </div>
-          <div class="landing-score-chips" aria-label="Scoring values">
-            <span class="pill pill-winner tabular-nums">WINNER +10</span>
-            <span class="pill pill-participated tabular-nums">PARTICIPANT +5</span>
-            <span class="pill pill-neutral">REVERSAL AUDITED</span>
-          </div>
-        </article>
-
-        <article class="bento-card bento-span-12 landing-bento-card is-cyan" data-tilt data-reveal>
-          <div class="landing-bento-top">
-            <span class="landing-stage-index">ARCH // HARDENED ENGINE</span>
-            <span class="pill pill-neutral">EDGE READY</span>
-          </div>
-          <div>
-            <h3 class="landing-bento-title">Built Like Competition Infrastructure</h3>
-            <div class="landing-arch-grid">
-              <div class="landing-arch-pillar">
-                <span class="landing-arch-metric is-violet">AUTH // PEP1</span>
-                <h4 class="landing-arch-title">Sub-6ms Peppered Argon2id</h4>
-                <p class="landing-arch-desc">
-                  Memory-hard hashing paired with server-side secret peppering, proof-of-work fallback, and optional admin TOTP 2FA.
-                </p>
-              </div>
-              <div class="landing-arch-pillar">
-                <span class="landing-arch-metric is-cyan">CRYPTO // 30s</span>
-                <h4 class="landing-arch-title">Rotating 30s HMAC QR</h4>
-                <p class="landing-arch-desc">
-                  Short-lived time-windowed QR signatures eliminate pass sharing and replay attacks across high-volume arena desks.
-                </p>
-              </div>
-              <div class="landing-arch-pillar">
-                <span class="landing-arch-metric">EDGE // REDIS</span>
-                <h4 class="landing-arch-title">Upstash Redis Edge Telemetry</h4>
-                <p class="landing-arch-desc">
-                  Single-flight snapshots, weak ETag 304 revalidation, and SQL-pushed 5-minute velocity bucketing keep live graphs crisp.
-                </p>
-              </div>
-            </div>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <section class="landing-section" aria-label="Registration call to action">
-      <div class="landing-cta-strip" data-reveal>
-        <div>
-          <div class="kicker kicker-primary">
-            <span class="kicker-dot" aria-hidden="true"></span>
-            READY FOR KICKOFF // 2026
-          </div>
-          <h2 class="landing-cta-title">Step into the arena.</h2>
-          <p class="landing-section-copy">
-            Mint your student pass in under a minute or jump straight back to the portal above to sign in.
-          </p>
-        </div>
-        <div class="hero-actions">
-          <a href="/signup" class="btn btn-primary btn-lg" data-magnetic data-cursor="REGISTER">Claim Student Pass</a>
-          <a href="#login-card" class="btn btn-secondary btn-lg" data-magnetic data-cursor="LOGIN">Enter Portal</a>
+        <div class="env-marquee-group">
+          <span class="env-marquee-item">Envision 2027 <span class="env-marquee-sep"></span></span>
+          <span class="env-marquee-item">College vs College <span class="env-marquee-sep"></span></span>
+          <span class="env-marquee-item">Winner +10 Points <span class="env-marquee-sep"></span></span>
+          <span class="env-marquee-item">Participant +5 Points <span class="env-marquee-sep"></span></span>
+          <span class="env-marquee-item">Instant QR Check-In <span class="env-marquee-sep"></span></span>
+          <span class="env-marquee-item">Server-Audited Standings <span class="env-marquee-sep"></span></span>
         </div>
       </div>
-    </section>
+    </div>
   </main>
 
-  <footer class="landing-footer">
-    <span>ENVISION 2026 // INTER-COLLEGE COMPETITION PLATFORM</span>
-    <nav class="landing-footer-links" aria-label="Footer navigation">
-      <a href="#login-card" data-cursor="LOGIN">Portal Login</a>
-      <a href="/signup" data-cursor="REGISTER">Student Registration</a>
-      <a href="#main-content" data-cursor="VIEW">Back to Top</a>
-    </nav>
+  <footer class="env-footer env-reveal">
+    <div class="env-footer-inner">
+      <div class="env-footer-top">
+        <p class="env-footer-wordmark">ENVISION <span>2027</span></p>
+        <div class="env-footer-links">
+          <a href="#login-card" class="btn btn-primary btn-sm">Login</a>
+          <a href="/signup" class="btn btn-secondary btn-sm">Register</a>
+        </div>
+      </div>
+      <div class="env-footer-bottom">
+        <span>Inter-College Event Platform // QR Verified</span>
+        <span>Strictly College vs College Standings</span>
+      </div>
+    </div>
   </footer>
 
-  <script type="module" src="/static/js/login.js?v=bd52eebe85"></script>
-  <script defer src="/static/js/intro.js?v=8c9ed64b21"></script>
-  <script type="module" src="/static/js/fx/boot.js?v=89b5994df2"></script>
+  <script type="module" src="/static/js/login.js?v=53a36cd19e"></script>
+  <script type="module" src="/static/js/effects3d.js?v=435b09f670"></script>
+  <script src="/static/js/intro.js?v=5c3ed7ad84"></script>
 </body>
 </html>

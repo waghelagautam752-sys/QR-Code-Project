@@ -1,1 +1,373 @@
-#gz06-bg{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;user-select:none}.topbar{position:sticky;top:0;z-index:var(--z-topbar, 40)}main.container{position:relative;z-index:var(--z-content)}body:before{opacity:.22!important}.gz06-halftone{position:absolute;inset:0;background-image:radial-gradient(rgba(255,140,0,.28) 1.5px,transparent 1.6px);background-size:16px 16px;mask-image:radial-gradient(ellipse 95% 88% at 50% 45%,#000000f2 28%,#0006);-webkit-mask-image:radial-gradient(ellipse 95% 88% at 50% 45%,rgba(0,0,0,.95) 28%,rgba(0,0,0,.4) 100%);animation:gz06-halftone-breathe 6s ease-in-out infinite alternate}@keyframes gz06-halftone-breathe{0%{opacity:.55}to{opacity:.92}}.gz06-typo-wall{position:absolute;inset:-8% -12%;display:flex;flex-direction:column;justify-content:space-around;align-items:center;transform:rotate(-7deg) translate3d(var(--gz-px, 0px),var(--gz-py, 0px),0);transition:transform .26s cubic-bezier(.22,1,.36,1);will-change:transform}.gz06-typo-line{font-family:Space Grotesk,ui-sans-serif,sans-serif;font-weight:700;line-height:.92;white-space:nowrap;letter-spacing:.04em;text-transform:uppercase;will-change:transform}.gz06-typo-line--1{font-size:clamp(4.2rem,11.5vw,9.5rem);color:transparent;-webkit-text-stroke:2px rgba(255,61,0,.3);animation:gz06-drift-left 22s ease-in-out infinite alternate}.gz06-typo-line--2{font-size:clamp(4.8rem,13vw,11rem);color:#ffd60a12;-webkit-text-stroke:2px rgba(255,214,10,.32);animation:gz06-drift-right 26s ease-in-out infinite alternate}.gz06-typo-line--3{font-size:clamp(4.2rem,11.5vw,9.5rem);color:transparent;-webkit-text-stroke:2px rgba(255,23,68,.32);animation:gz06-drift-left 20s ease-in-out infinite alternate}@keyframes gz06-drift-left{0%{transform:translate3d(-3%,0,0)}to{transform:translate3d(3%,0,0)}}@keyframes gz06-drift-right{0%{transform:translate3d(3%,0,0)}to{transform:translate3d(-3%,0,0)}}.gz06-tape{position:absolute;width:560px;overflow:hidden;box-shadow:0 12px 30px -10px #000000e6}.gz06-tape-hazard{height:18px;width:calc(100% + 68px);margin-left:-34px;background:repeating-linear-gradient(-45deg,#ffd60a 0px 12px,#070404 12px 24px);will-change:transform;animation:gz06-stripe-march 1.8s linear infinite}.gz06-tape-hazard--red{height:17px;width:calc(100% + 68px);margin-left:-34px;background:repeating-linear-gradient(45deg,#ff1744 0px 12px,#070404 12px 24px);will-change:transform;animation:gz06-stripe-march-rev 1.8s linear infinite}@keyframes gz06-stripe-march{0%{transform:translateZ(0)}to{transform:translate3d(33.94px,0,0)}}@keyframes gz06-stripe-march-rev{0%{transform:translate3d(33.94px,0,0)}to{transform:translateZ(0)}}.gz06-tape-band{height:24px;display:flex;align-items:center;overflow:hidden;background:#070404;color:#ffd60a;font-family:JetBrains Mono,monospace;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}.gz06-tape-band--blaze{background:#ff3d00;color:#070404}.gz06-tape-track{display:inline-block;padding-right:1rem;will-change:transform;animation:gz06-marquee 16s linear infinite}.gz06-tape-track--rev{animation:gz06-marquee-rev 14s linear infinite}@keyframes gz06-marquee{0%{transform:translateZ(0)}to{transform:translate3d(-50%,0,0)}}@keyframes gz06-marquee-rev{0%{transform:translate3d(-50%,0,0)}to{transform:translateZ(0)}}.gz06-tape--tr{top:96px;right:-135px;transform:rotate(32deg)}.gz06-tape--bl{bottom:52px;left:-130px;transform:rotate(-30deg)}.gz06-tape--br{display:none}.gz06-tape--br-cross{bottom:54px;right:-130px;transform:rotate(-28deg)}.gz06-cross{position:absolute;width:24px;height:24px;opacity:.65;animation:gz06-cross-pulse 3.2s ease-in-out infinite}.gz06-cross:before,.gz06-cross:after{content:"";position:absolute;background:#ffd60a}.gz06-cross:before{left:0;right:0;top:11px;height:2px}.gz06-cross:after{top:0;bottom:0;left:11px;width:2px}.gz06-cross--a{top:28%;left:7%}.gz06-cross--b{top:52%;right:8%;animation-delay:1.5s}@keyframes gz06-cross-pulse{0%,to{transform:scale(.92) rotate(0);opacity:.4}50%{transform:scale(1.18) rotate(90deg);opacity:.85}}.page-header h1{text-shadow:none!important;background:linear-gradient(100deg,#fff,#ffd60a 38%,#ff8c00 72%,#ff3d00)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;filter:drop-shadow(0 4px 16px rgba(0,0,0,.92))}.page-header .kicker,.page-header .page-subtitle{text-shadow:0 2px 12px rgba(0,0,0,.95)}.pass-holo-card,.pass-identity-card,.pass-history-card,#section-scanner,#section-profile,#section-history{background:#0c0606e6;border-color:#ff8c0094;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}.pass-holo-card,#section-scanner{transform:none!important}.pass-holo-card:before,.pass-holo-card>.tilt-glare,#section-scanner:before,#section-scanner>.tilt-glare{display:none!important;opacity:0!important;z-index:0!important;pointer-events:none!important}.pass-holo-card>*,#section-scanner>*{position:relative;z-index:2}.pass-holo-card .qr-box,#section-scanner .qr-box,.qr-box{position:relative;z-index:4;background:#fff!important;color:#000!important;filter:none!important;transform:none!important;box-shadow:0 18px 44px -10px #ff3d0094!important}@media(max-width:640px){.gz06-tape{width:480px}.gz06-tape--tr{top:66px;right:-210px;transform:rotate(28deg)}.gz06-tape--tr .gz06-tape-hazard{height:14px}.gz06-tape--tr .gz06-tape-band{height:18px;font-size:9px}.gz06-tape--bl{bottom:28px;left:-60px;transform:rotate(-14deg)}.gz06-tape--br{display:none}.gz06-tape--br-cross{bottom:18px;right:-60px;transform:rotate(14deg)}.gz06-cross--a{top:32%;left:4%}.gz06-cross--b{display:none}.gz06-typo-line--1{font-size:4.5rem}.gz06-typo-line--2{font-size:5.4rem}.gz06-typo-line--3{font-size:4.9rem}}@media(forced-colors:active){.page-header h1{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:CanvasText!important;filter:none!important}}@media(prefers-reduced-motion:reduce){.gz06-halftone,.gz06-typo-line,.gz06-tape-hazard,.gz06-tape-hazard--red,.gz06-tape-track,.gz06-cross{animation:none!important}.gz06-typo-wall{--gz-px: 0px;--gz-py: 0px;transform:rotate(-7deg)!important;transition:none!important}}
+/* Envision 2026 — Student Portal GZ-06 // Hazard X-Tape & Typo Zine
+ * Scoped EXCLUSIVELY to frontend/student.html.
+ * Zero impact on QR code rendering (#000000 on #FFFFFF, zero filters, zero tilt).
+ */
+
+#gz06-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+main.container {
+  position: relative;
+  z-index: 2;
+}
+
+.side-drawer {
+  z-index: 60;
+}
+
+.drawer-backdrop {
+  z-index: 50;
+}
+
+/* Deep rich carbon black contrast on /student (no muddy wash) */
+body::before {
+  opacity: 0.22 !important;
+}
+
+body::after {
+  opacity: 0.16 !important;
+}
+
+/* Halftone dot matrix backdrop */
+.gz06-halftone {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 140, 0, 0.28) 1.5px, transparent 1.6px);
+  background-size: 16px 16px;
+  mask-image: radial-gradient(ellipse 95% 88% at 50% 45%, rgba(0, 0, 0, 0.95) 28%, rgba(0, 0, 0, 0.4) 100%);
+  -webkit-mask-image: radial-gradient(ellipse 95% 88% at 50% 45%, rgba(0, 0, 0, 0.95) 28%, rgba(0, 0, 0, 0.4) 100%);
+  animation: gz06-halftone-breathe 6s ease-in-out infinite alternate;
+}
+
+@keyframes gz06-halftone-breathe {
+  from { opacity: 0.55; }
+  to { opacity: 0.92; }
+}
+
+/* Oversized tilted outlined stencil typography wall */
+.gz06-typo-wall {
+  position: absolute;
+  inset: -8% -12%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  transform: rotate(-7deg) translate3d(var(--gz-px, 0px), var(--gz-py, 0px), 0);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.gz06-typo-line {
+  font-family: "Space Grotesk", ui-sans-serif, sans-serif;
+  font-weight: 700;
+  line-height: 0.92;
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  will-change: transform;
+}
+
+.gz06-typo-line--1 {
+  font-size: clamp(4.2rem, 11.5vw, 9.5rem);
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(255, 61, 0, 0.3);
+  animation: gz06-drift-left 22s ease-in-out infinite alternate;
+}
+
+.gz06-typo-line--2 {
+  font-size: clamp(4.8rem, 13vw, 11rem);
+  color: rgba(255, 214, 10, 0.07);
+  -webkit-text-stroke: 2px rgba(255, 214, 10, 0.32);
+  animation: gz06-drift-right 26s ease-in-out infinite alternate;
+}
+
+.gz06-typo-line--3 {
+  font-size: clamp(4.2rem, 11.5vw, 9.5rem);
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(255, 23, 68, 0.32);
+  animation: gz06-drift-left 20s ease-in-out infinite alternate;
+}
+
+@keyframes gz06-drift-left {
+  from { transform: translateX(-3%); }
+  to { transform: translateX(3%); }
+}
+
+@keyframes gz06-drift-right {
+  from { transform: translateX(3%); }
+  to { transform: translateX(-3%); }
+}
+
+/* Corner X-Tape Hazard Strips with live scrolling marquees */
+.gz06-tape {
+  position: absolute;
+  width: 560px;
+  overflow: hidden;
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.9);
+}
+
+.gz06-tape-hazard {
+  height: 18px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #FFD60A 0px,
+    #FFD60A 12px,
+    #070404 12px,
+    #070404 24px
+  );
+  animation: gz06-stripe-march 1.8s linear infinite;
+}
+
+.gz06-tape-hazard--red {
+  height: 17px;
+  background: repeating-linear-gradient(
+    45deg,
+    #FF1744 0px,
+    #FF1744 12px,
+    #070404 12px,
+    #070404 24px
+  );
+  animation: gz06-stripe-march-rev 1.8s linear infinite;
+}
+
+@keyframes gz06-stripe-march {
+  from { background-position: 0 0; }
+  to { background-position: 34px 0; }
+}
+
+@keyframes gz06-stripe-march-rev {
+  from { background-position: 34px 0; }
+  to { background-position: 0 0; }
+}
+
+.gz06-tape-band {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: #070404;
+  color: #FFD60A;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.gz06-tape-band--blaze {
+  background: #FF3D00;
+  color: #070404;
+}
+
+.gz06-tape-track {
+  display: inline-block;
+  padding-right: 1rem;
+  animation: gz06-marquee 16s linear infinite;
+}
+
+.gz06-tape-track--rev {
+  animation: gz06-marquee-rev 14s linear infinite;
+}
+
+@keyframes gz06-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes gz06-marquee-rev {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+
+/* Desktop tape placement — 3 crisp corners matching GZ-06 preview */
+.gz06-tape--tr {
+  top: 96px;
+  right: -135px;
+  transform: rotate(32deg);
+}
+
+.gz06-tape--bl {
+  bottom: 52px;
+  left: -130px;
+  transform: rotate(-30deg);
+}
+
+.gz06-tape--br {
+  display: none;
+}
+
+.gz06-tape--br-cross {
+  bottom: 54px;
+  right: -130px;
+  transform: rotate(-28deg);
+}
+
+/* Subtle pulsing crosshair + stamps */
+.gz06-cross {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  opacity: 0.65;
+  animation: gz06-cross-pulse 3.2s ease-in-out infinite;
+}
+
+.gz06-cross::before,
+.gz06-cross::after {
+  content: "";
+  position: absolute;
+  background: #FFD60A;
+}
+
+.gz06-cross::before {
+  left: 0;
+  right: 0;
+  top: 11px;
+  height: 2px;
+}
+
+.gz06-cross::after {
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 2px;
+}
+
+.gz06-cross--a {
+  top: 28%;
+  left: 7%;
+}
+
+.gz06-cross--b {
+  top: 52%;
+  right: 8%;
+  animation-delay: 1.5s;
+}
+
+@keyframes gz06-cross-pulse {
+  0%, 100% { transform: scale(0.92) rotate(0deg); opacity: 0.4; }
+  50% { transform: scale(1.18) rotate(90deg); opacity: 0.85; }
+}
+
+/* Crisp heading gradient (NEVER put text-shadow on background-clip: text!) */
+.page-header h1 {
+  text-shadow: none !important;
+  background: linear-gradient(100deg, #FFFFFF 0%, #FFD60A 38%, #FF8C00 72%, #FF3D00 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.92));
+}
+
+.page-header .kicker,
+.page-header .page-subtitle {
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+}
+
+#section-scanner,
+#section-profile,
+#section-history {
+  background: rgba(12, 6, 6, 0.9);
+  border-color: rgba(255, 140, 0, 0.58);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+/* Prevent card hover ::before spotlight from tinting the QR pass white box */
+#section-scanner::before {
+  z-index: 0 !important;
+  pointer-events: none !important;
+}
+
+#section-scanner > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Keep QR pass strictly pure #000000 on #FFFFFF with zero filters or tilt */
+#section-scanner .qr-box {
+  position: relative;
+  z-index: 3;
+  background: #FFFFFF !important;
+  color: #000000 !important;
+  filter: none !important;
+  transform: none !important;
+  box-shadow: 0 18px 44px -10px rgba(255, 61, 0, 0.58) !important;
+}
+
+/* Mobile Phone (<= 640px) — exact GZ-06 phone layout */
+@media (max-width: 640px) {
+  .gz06-tape {
+    width: 480px;
+  }
+
+  .gz06-tape--tr {
+    top: 66px;
+    right: -210px;
+    transform: rotate(28deg);
+  }
+
+  .gz06-tape--tr .gz06-tape-hazard {
+    height: 14px;
+  }
+
+  .gz06-tape--tr .gz06-tape-band {
+    height: 18px;
+    font-size: 9px;
+  }
+
+  .gz06-tape--bl {
+    bottom: 28px;
+    left: -60px;
+    transform: rotate(-14deg);
+  }
+
+  .gz06-tape--br {
+    display: none;
+  }
+
+  .gz06-tape--br-cross {
+    bottom: 18px;
+    right: -60px;
+    transform: rotate(14deg);
+  }
+
+  .gz06-cross--a {
+    top: 32%;
+    left: 4%;
+  }
+
+  .gz06-cross--b {
+    display: none;
+  }
+
+  .gz06-typo-line--1 { font-size: 4.5rem; }
+  .gz06-typo-line--2 { font-size: 5.4rem; }
+  .gz06-typo-line--3 { font-size: 4.9rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gz06-halftone,
+  .gz06-typo-line,
+  .gz06-tape-hazard,
+  .gz06-tape-hazard--red,
+  .gz06-tape-track,
+  .gz06-cross {
+    animation: none !important;
+  }
+  .gz06-typo-wall {
+    transform: rotate(-7deg) !important;
+  }
+}

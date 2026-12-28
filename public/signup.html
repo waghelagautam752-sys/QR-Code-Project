@@ -3,773 +3,81 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Register for Envision 2026 to mint your rotating HMAC-SHA256 student QR pass and contribute live points to your college." />
-  <title>Envision 2026 — Student Registration</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
+  <title>Envision 2027 — Student Registration</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preload" as="style" data-async-font href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;700&family=Syne:wght@700;800&display=swap" />
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;700&family=Syne:wght@700;800&display=swap" /></noscript>
-  <link rel="stylesheet" href="/static/css/app.min.css?v=971fa537c5" />
-  <link rel="modulepreload" href="/static/js/api.js?v=1d76621dab" />
-  <link rel="modulepreload" href="/static/js/challenge.js?v=365aaa2643" />
-  <link rel="modulepreload" href="/static/js/signup.js?v=36a82465d3" />
-  <link rel="modulepreload" href="/static/js/fx/boot.js?v=89b5994df2" />
-  <link rel="modulepreload" href="/static/js/fx/interactions.js?v=029ec73423" />
-  <style>
-    .signup-studio {
-      width: min(1260px, calc(100% - 2 * clamp(1rem, 3.5vw, 2.5rem)));
-      margin: 0 auto;
-      padding: clamp(1.5rem, 4vw, 3.75rem) 0 clamp(2.5rem, 5vw, 4.5rem);
-      display: grid;
-      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-      gap: clamp(1.75rem, 4vw, 4rem);
-      align-items: start;
-      overflow-x: clip;
-    }
-
-    .signup-showcase {
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: clamp(1.25rem, 2.5vw, 2rem);
-      padding-top: clamp(0.25rem, 2vw, 1.25rem);
-    }
-
-    .signup-display-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 0.9rem;
-    }
-
-    .signup-display-title {
-      margin: 0;
-      font-family: var(--font-display);
-      font-size: clamp(2.55rem, 5.6vw, 4.75rem);
-      font-weight: 800;
-      line-height: 0.93;
-      letter-spacing: -0.04em;
-      text-transform: uppercase;
-      color: var(--text-primary);
-    }
-
-    .signup-lead {
-      margin: 0;
-      max-width: 48ch;
-      font-family: var(--font-sans);
-      font-size: clamp(0.98rem, 1.2vw, 1.08rem);
-      line-height: 1.55;
-      color: var(--text-secondary);
-    }
-
-    /* Broken-grid interactive Holographic Sample QR Pass */
-    .holo-pass-wrap {
-      max-width: 460px;
-      width: 100%;
-      margin-left: clamp(0rem, 2.5vw, 2.25rem);
-    }
-
-    .holo-pass {
-      position: relative;
-      border-radius: 18px;
-      padding: clamp(1.1rem, 2.2vw, 1.5rem);
-      background:
-        radial-gradient(circle at 12% 8%, rgba(204, 255, 0, 0.14), transparent 44%),
-        radial-gradient(circle at 92% 90%, rgba(0, 240, 255, 0.16), transparent 48%),
-        linear-gradient(145deg, rgba(18, 18, 28, 0.86), rgba(11, 11, 16, 0.94));
-      border: var(--border-hard);
-      border-top: var(--border-lime);
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
-      box-shadow:
-        0 28px 70px rgba(0, 0, 0, 0.55),
-        0 0 0 1px rgba(255, 255, 255, 0.04) inset;
-      display: flex;
-      flex-direction: column;
-      gap: 1.15rem;
-      overflow: hidden;
-    }
-
-    .holo-pass::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(
-        118deg,
-        transparent 18%,
-        rgba(204, 255, 0, 0.07) 40%,
-        rgba(0, 240, 255, 0.09) 52%,
-        rgba(124, 58, 237, 0.08) 64%,
-        transparent 80%
-      );
-      pointer-events: none;
-    }
-
-    .holo-pass-top,
-    .holo-pass-body,
-    .holo-pass-footer {
-      position: relative;
-      z-index: 1;
-    }
-
-    .holo-pass-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      padding-bottom: 0.85rem;
-      border-bottom: 1px dashed rgba(255, 255, 255, 0.16);
-    }
-
-    .holo-pass-brand {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--text-primary);
-    }
-
-    .holo-pass-body {
-      display: grid;
-      grid-template-columns: 126px minmax(0, 1fr);
-      gap: 1.1rem;
-      align-items: center;
-    }
-
-    .holo-pass-qr-frame {
-      position: relative;
-      width: 126px;
-      height: 126px;
-      padding: 10px;
-      border-radius: 12px;
-      background: var(--text-primary);
-      border: var(--border-cyan);
-      box-shadow: 0 0 24px rgba(0, 240, 255, 0.18);
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-    }
-
-    .holo-pass-qr-svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    .holo-pass-scanline {
-      position: absolute;
-      left: 6px;
-      right: 6px;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--accent-cyan), var(--accent-lime), transparent);
-      box-shadow: 0 0 10px var(--accent-cyan);
-      animation: signup-pass-scan 3.4s var(--ease-expo) infinite;
-      pointer-events: none;
-    }
-
-    @keyframes signup-pass-scan {
-      0%, 100% { top: 10px; opacity: 0.35; }
-      50% { top: calc(100% - 12px); opacity: 0.95; }
-    }
-
-    .holo-pass-meta {
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
-    }
-
-    .holo-meta-item {
-      display: flex;
-      flex-direction: column;
-      gap: 0.12rem;
-    }
-
-    .holo-meta-label {
-      font-family: var(--font-mono);
-      font-size: 0.64rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-    }
-
-    .holo-meta-value {
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--text-primary);
-      overflow-wrap: anywhere;
-    }
-
-    .holo-meta-value.is-accent {
-      color: var(--accent-lime);
-    }
-
-    .holo-meta-value.is-cyan {
-      color: var(--accent-cyan);
-    }
-
-    .holo-pass-footer {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      padding-top: 0.85rem;
-      border-top: 1px dashed rgba(255, 255, 255, 0.14);
-    }
-
-    .holo-epoch-track {
-      height: 5px;
-      width: 100%;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      overflow: hidden;
-    }
-
-    .holo-epoch-fill {
-      height: 100%;
-      width: 72%;
-      border-radius: inherit;
-      background: linear-gradient(90deg, var(--accent-violet), var(--accent-cyan), var(--accent-lime));
-      transform-origin: left center;
-      animation: signup-epoch-pulse 30s linear infinite;
-    }
-
-    @keyframes signup-epoch-pulse {
-      0% { transform: scaleX(1); }
-      100% { transform: scaleX(0.08); }
-    }
-
-    .holo-pass-caption {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-    }
-
-    .signup-brief-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.85rem;
-      max-width: 540px;
-    }
-
-    .signup-brief-tile {
-      min-width: 0;
-      padding: 0.95rem 1rem;
-      border-radius: 14px;
-      background: rgba(18, 18, 28, 0.5);
-      border: var(--border-hard);
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-    }
-
-    .signup-brief-tile.is-wide {
-      grid-column: 1 / -1;
-      border-left: 2px solid var(--accent-violet);
-    }
-
-    .signup-brief-index {
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      color: var(--accent-cyan);
-      text-transform: uppercase;
-    }
-
-    .signup-brief-title {
-      margin: 0;
-      font-family: var(--font-display);
-      font-size: 0.96rem;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .signup-brief-copy {
-      margin: 0;
-      font-size: 0.84rem;
-      line-height: 1.45;
-      color: var(--text-secondary);
-    }
-
-    /* Refractive liquid-glass registration studio card */
-    .signup-form-shell {
-      min-width: 0;
-      position: relative;
-      background: var(--glass-bg, rgba(18, 18, 28, 0.58));
-      border: var(--border-hard);
-      border-top: 1px solid rgba(204, 255, 0, 0.45);
-      border-radius: 20px;
-      padding: clamp(1.35rem, 2.8vw, 2.15rem);
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
-      box-shadow:
-        0 30px 80px rgba(0, 0, 0, 0.52),
-        0 1px 0 rgba(255, 255, 255, 0.12) inset;
-      margin-top: clamp(0rem, 1.5vw, 0.5rem);
-    }
-
-    .signup-form-shell select,
-    .signup-form-shell input {
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-    }
-
-    .signup-row-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.85rem;
-    }
-
-    .signup-otp-toggle-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.65rem;
-    }
-
-    .signup-otp-panel {
-      background: rgba(11, 11, 16, 0.82);
-      border: var(--border-violet);
-      margin-bottom: 1rem;
-      padding: 1rem;
-    }
-
-    .signup-otp-last-field {
-      margin-bottom: 0;
-    }
-
-    .signup-challenge-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.5rem;
-      margin: 0.25rem 0 0.85rem;
-      min-height: 1.25rem;
-    }
-
-    .signup-pow-hint {
-      margin: 0;
-    }
-
-    .signup-topbar-link {
-      text-decoration: none;
-    }
-
-    .signup-brand-link {
-      text-decoration: none;
-      color: inherit;
-    }
-
-    @media (max-width: 1024px) {
-      .signup-studio {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 2rem;
-      }
-
-      .holo-pass-wrap {
-        margin-left: 0;
-        max-width: 520px;
-      }
-
-      .signup-brief-grid {
-        max-width: none;
-      }
-    }
-
-    @media (max-width: 640px) {
-      .signup-row-2,
-      .signup-brief-grid {
-        grid-template-columns: minmax(0, 1fr);
-      }
-
-      .signup-brief-tile.is-wide {
-        grid-column: auto;
-      }
-
-      .holo-pass-body {
-        grid-template-columns: 104px minmax(0, 1fr);
-        gap: 0.85rem;
-      }
-
-      .holo-pass-qr-frame {
-        width: 104px;
-        height: 104px;
-        padding: 8px;
-      }
-
-      .signup-display-title {
-        font-size: clamp(2.15rem, 11vw, 3.1rem);
-      }
-    }
-
-    @media (max-width: 480px) {
-      .holo-pass-top,
-      .holo-pass-caption {
-        flex-wrap: wrap;
-      }
-
-      .signup-studio {
-        padding-top: 1rem;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .holo-pass-scanline,
-      .holo-epoch-fill {
-        animation: none;
-      }
-
-      .holo-pass-scanline {
-        display: none;
-      }
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=0a4b9deeb2" />
+  <link rel="stylesheet" href="/static/css/theme-override.css?v=0664987529" />
 </head>
 <body>
-  <a href="#main-content" class="skip-link">Skip to main content</a>
-
-  <canvas id="hero-webgl-canvas" data-webgl-mode="ambient" aria-hidden="true"></canvas>
-  <div class="webgl-fallback-bg" aria-hidden="true"></div>
-  <div class="fx-noise-overlay" aria-hidden="true"></div>
-
   <header class="topbar">
-    <a href="/" class="brand signup-brand-link" data-cursor="LOGIN">
+    <div class="brand">
       <span class="brand-badge">ENVISION</span>
-      <span class="brand-subtitle">STUDENT ONBOARDING</span>
-    </a>
+      <span class="brand-subtitle">STUDENT REGISTRATION</span>
+    </div>
     <div class="topbar-actions">
-      <span id="audit-mode-badge" class="pill pill-warning hidden" hidden>AUDIT MODE</span>
-      <a href="/home" class="btn btn-secondary btn-sm signup-topbar-link" data-cursor="EXPLORE">Live Board</a>
-      <a href="/" class="btn btn-secondary btn-sm signup-topbar-link" data-magnetic data-cursor="LOGIN">Login</a>
+      <a href="/" class="btn btn-secondary btn-sm">Login</a>
     </div>
   </header>
-  <div id="audit-freeze-banner" class="audit-freeze-banner audit-banner hidden" role="status" aria-live="polite" hidden></div>
 
-  <main id="main-content" class="signup-studio" tabindex="-1">
-    <div class="signup-showcase">
-      <div class="signup-display-wrap">
-        <div class="kicker kicker-primary">
-          <span class="kicker-dot" aria-hidden="true"></span>
-          01 // STUDENT ONBOARDING STUDIO
-        </div>
-        <h1 class="signup-display-title" data-split-text>Mint Your Arena Pass</h1>
-        <p class="signup-lead">
-          Claim your cryptographic Envision 2026 identity. Every scan pairs your rotating
-          30-second HMAC-SHA256 QR pass directly with your college leaderboard score.
-        </p>
-      </div>
-
-      <div class="holo-pass-wrap">
-        <article class="holo-pass" data-tilt aria-label="Interactive sample holographic QR pass preview">
-          <div class="holo-pass-top">
-            <span class="holo-pass-brand">ENVISION 2026 // SAMPLE PASS</span>
-            <span class="pill pill-winner">30S ROTATION</span>
-          </div>
-
-          <div class="holo-pass-body">
-            <div class="holo-pass-qr-frame" aria-hidden="true">
-              <svg class="holo-pass-qr-svg" viewBox="0 0 21 21" shape-rendering="crispEdges" role="presentation">
-                <rect width="21" height="21" fill="#F4F4F8" />
-                <rect x="0" y="0" width="7" height="7" fill="#050507" />
-                <rect x="1" y="1" width="5" height="5" fill="#F4F4F8" />
-                <rect x="2" y="2" width="3" height="3" fill="#050507" />
-                <rect x="14" y="0" width="7" height="7" fill="#050507" />
-                <rect x="15" y="1" width="5" height="5" fill="#F4F4F8" />
-                <rect x="16" y="2" width="3" height="3" fill="#050507" />
-                <rect x="0" y="14" width="7" height="7" fill="#050507" />
-                <rect x="1" y="15" width="5" height="5" fill="#F4F4F8" />
-                <rect x="2" y="16" width="3" height="3" fill="#050507" />
-                <rect x="8" y="1" width="2" height="1" fill="#050507" />
-                <rect x="11" y="0" width="2" height="2" fill="#050507" />
-                <rect x="8" y="3" width="1" height="2" fill="#050507" />
-                <rect x="10" y="3" width="3" height="1" fill="#050507" />
-                <rect x="9" y="5" width="2" height="2" fill="#050507" />
-                <rect x="12" y="5" width="1" height="3" fill="#050507" />
-                <rect x="1" y="8" width="2" height="2" fill="#050507" />
-                <rect x="4" y="8" width="2" height="1" fill="#050507" />
-                <rect x="7" y="8" width="3" height="2" fill="#050507" />
-                <rect x="11" y="8" width="1" height="1" fill="#050507" />
-                <rect x="13" y="8" width="3" height="2" fill="#050507" />
-                <rect x="17" y="8" width="2" height="1" fill="#050507" />
-                <rect x="20" y="8" width="1" height="3" fill="#050507" />
-                <rect x="0" y="11" width="2" height="2" fill="#050507" />
-                <rect x="3" y="10" width="3" height="2" fill="#050507" />
-                <rect x="7" y="11" width="2" height="2" fill="#050507" />
-                <rect x="10" y="10" width="2" height="3" fill="#050507" />
-                <rect x="13" y="11" width="2" height="1" fill="#050507" />
-                <rect x="16" y="10" width="3" height="2" fill="#050507" />
-                <rect x="8" y="14" width="2" height="2" fill="#050507" />
-                <rect x="11" y="14" width="3" height="1" fill="#050507" />
-                <rect x="15" y="13" width="2" height="3" fill="#050507" />
-                <rect x="18" y="13" width="3" height="2" fill="#050507" />
-                <rect x="9" y="17" width="3" height="2" fill="#050507" />
-                <rect x="13" y="16" width="2" height="2" fill="#050507" />
-                <rect x="16" y="17" width="2" height="1" fill="#050507" />
-                <rect x="19" y="16" width="2" height="3" fill="#050507" />
-                <rect x="8" y="19" width="2" height="2" fill="#050507" />
-                <rect x="12" y="19" width="3" height="2" fill="#050507" />
-                <rect x="16" y="19" width="2" height="2" fill="#050507" />
-                <rect x="20" y="20" width="1" height="1" fill="#050507" />
-              </svg>
-              <span class="holo-pass-scanline"></span>
-            </div>
-
-            <div class="holo-pass-meta">
-              <div class="holo-meta-item">
-                <span class="holo-meta-label">Sample Holder</span>
-                <span class="holo-meta-value">PRIYA NAIR</span>
-              </div>
-              <div class="holo-meta-item">
-                <span class="holo-meta-label">Signature</span>
-                <span class="holo-meta-value is-accent">HMAC-SHA256 // ENV2</span>
-              </div>
-              <div class="holo-meta-item">
-                <span class="holo-meta-label">Active Token</span>
-                <span class="holo-meta-value is-cyan tabular-nums">env2.7f4a...9c2e</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="holo-pass-footer">
-            <div class="holo-epoch-track" aria-hidden="true">
-              <div class="holo-epoch-fill"></div>
-            </div>
-            <div class="holo-pass-caption">
-              <span>Preview only — live QR mints on signup</span>
-              <span class="tabular-nums">TTL 30S</span>
-            </div>
-          </div>
-        </article>
-      </div>
-
-      <div class="signup-brief-grid" aria-label="How Envision QR passes and scoring work">
-        <div class="signup-brief-tile">
-          <span class="signup-brief-index">01 // CRYPTO</span>
-          <h2 class="signup-brief-title">Rotating 30s QR</h2>
-          <p class="signup-brief-copy">
-            Fresh HMAC-SHA256 tokens invalidate screenshots so every arena check-in is genuinely yours.
-          </p>
-        </div>
-
-        <div class="signup-brief-tile">
-          <span class="signup-brief-index">02 // SCORING</span>
-          <h2 class="signup-brief-title">College vs College</h2>
-          <p class="signup-brief-copy">
-            Every verified volunteer scan pushes points straight onto your college and CC leaderboard rank.
-          </p>
-        </div>
-
-        <div class="signup-brief-tile is-wide">
-          <span class="signup-brief-index">03 // ZERO-FRICTION SHIELD</span>
-          <h2 class="signup-brief-title">Instant PoW or Optional OTP Verification</h2>
-          <p class="signup-brief-copy">
-            Create your account in seconds with automatic security verification, or verify via email / Telegram OTP right inside the registration panel.
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <section class="card card-featured signup-form-shell" aria-labelledby="signup-heading">
+  <main class="login-wrapper login-wrapper-wide">
+    <section class="card card-featured card--light">
       <div class="kicker kicker-primary">
         <span class="kicker-dot" aria-hidden="true"></span>
-        02 // ACCOUNT CREDENTIALS
+        01 // STUDENT ONBOARDING
       </div>
       <div class="card-header">
-        <h2 id="signup-heading">Create Student Account</h2>
+        <h2>Create Student Account</h2>
         <span class="pill pill-neutral">QR MINT</span>
       </div>
-      <p class="card-copy">Register with your college and CC name to receive your rotating Envision QR pass.</p>
+      <p class="card-copy">Register with your college to receive your unique Envision QR pass.</p>
 
-      <div id="signup-error" class="alert alert-error hidden" role="alert" aria-live="polite"></div>
-      <div id="signup-status" class="alert alert-success hidden" role="status" aria-live="polite"></div>
+      <div id="signup-error" class="alert alert-error hidden" role="alert"></div>
 
-      <form id="signup-form" novalidate>
-        <div class="signup-row-2">
-          <div class="form-field">
-            <label for="full-name">Full Name <span class="required-mark">*</span></label>
-            <input
-              id="full-name"
-              name="full_name"
-              type="text"
-              required
-              minlength="2"
-              placeholder="e.g. Priya Nair"
-              autocomplete="name"
-              aria-describedby="full-name-error"
-            />
-            <p id="full-name-error" class="field-error hidden" role="alert"></p>
+      <form id="signup-form">
+        <label for="full-name">Full Name</label>
+        <input id="full-name" type="text" required placeholder="e.g. Priya Nair" />
+
+        <label for="email">Email</label>
+        <input id="email" type="email" required placeholder="you@example.com" autocomplete="email" />
+
+        <div class="form-row-2">
+          <div>
+            <label for="phone">Phone No</label>
+            <input id="phone" type="tel" required placeholder="e.g. 9876543210" autocomplete="tel" />
           </div>
-
-          <div class="form-field">
-            <label for="email">Email <span class="required-mark">*</span></label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              required
-              placeholder="you@college.edu"
-              autocomplete="email"
-              aria-describedby="email-error"
-            />
-            <p id="email-error" class="field-error hidden" role="alert"></p>
+          <div>
+            <label for="cc-code">CC Code</label>
+            <input id="cc-code" type="text" required minlength="2" maxlength="64" placeholder="e.g. CC-101" class="input-mono" />
           </div>
         </div>
 
-        <div class="form-field">
-          <label for="college-select">College <span class="required-mark">*</span></label>
-          <select id="college-select" name="college_id" required aria-describedby="college-error">
-            <option value="">Loading colleges...</option>
-          </select>
-          <p id="college-error" class="field-error hidden" role="alert"></p>
-        </div>
+        <label for="college-select">College</label>
+        <select id="college-select" required>
+          <option value="">Loading colleges...</option>
+        </select>
 
-        <div id="custom-college-group" class="form-field hidden">
-          <label for="custom-college-name">Enter Your College Name <span class="required-mark">*</span></label>
-          <input
-            id="custom-college-name"
-            name="custom_college_name"
-            type="text"
-            placeholder="Enter Your College Name"
-            aria-describedby="custom-college-error"
-          />
-          <p id="custom-college-error" class="field-error hidden" role="alert"></p>
-        </div>
-
-        <div class="form-field">
-          <label for="cc-select">CC Name / CC Code</label>
-          <select id="cc-select" name="cc_code" aria-describedby="cc-hint cc-error">
-            <option value="">Loading CC codes...</option>
-          </select>
-          <p id="cc-hint" class="field-hint">Select your assigned CC code, or choose Other if unlisted.</p>
-          <p id="cc-error" class="field-error hidden" role="alert"></p>
-        </div>
-
-        <div id="custom-cc-group" class="form-field hidden">
-          <label for="custom-cc-name">Enter Your CC Name <span class="required-mark">*</span></label>
-          <input
-            id="custom-cc-name"
-            name="custom_cc_name"
-            type="text"
-            placeholder="Enter Your CC Name"
-            aria-describedby="custom-cc-error"
-          />
-          <p id="custom-cc-error" class="field-error hidden" role="alert"></p>
-        </div>
-
-        <div class="form-field">
-          <label for="password">Password (min 8 characters) <span class="required-mark">*</span></label>
-          <div class="input-with-action">
-            <input
-              id="password"
-              name="password"
-              type="password"
-              required
-              minlength="8"
-              placeholder="Create password (8+ chars)"
-              autocomplete="new-password"
-              aria-describedby="password-error"
-            />
-            <button
-              id="toggle-password-btn"
-              class="btn btn-secondary btn-sm"
-              type="button"
-              aria-label="Show password"
-              aria-pressed="false"
-            >
-              Show
-            </button>
+        <div class="form-row-2">
+          <div>
+            <label for="password">Password (min 6 chars)</label>
+            <input id="password" type="password" required minlength="6" placeholder="Create password" autocomplete="new-password" />
           </div>
-          <p id="password-error" class="field-error hidden" role="alert"></p>
-        </div>
-
-        <div class="form-field">
-          <div class="btn-row signup-otp-toggle-row">
-            <button
-              id="toggle-otp-btn"
-              class="btn btn-secondary btn-sm"
-              type="button"
-              aria-expanded="false"
-              aria-controls="otp-panel"
-            >
-              Verify OTP (Optional)
-            </button>
-            <span id="otp-verified-pill" class="pill pill-winner hidden">OTP VERIFIED</span>
+          <div>
+            <label for="confirm-password">Confirm Password</label>
+            <input id="confirm-password" type="password" required minlength="6" placeholder="Re-enter password" autocomplete="new-password" />
           </div>
         </div>
 
-        <div id="otp-panel" class="card signup-otp-panel hidden">
-          <div class="kicker">OPTIONAL // OTP VERIFICATION</div>
-          <div id="otp-status" class="alert hidden" role="status" aria-live="polite"></div>
-
-          <div class="form-field">
-            <label for="otp-channel">Delivery Channel</label>
-            <select id="otp-channel">
-              <option value="email">Email OTP</option>
-              <option value="telegram">Telegram Bot OTP</option>
-              <option value="dev">Dev / Console OTP</option>
-            </select>
-          </div>
-
-          <div class="form-field">
-            <label for="otp-target">OTP Target (Email or Telegram Chat ID)</label>
-            <div class="input-with-action">
-              <input id="otp-target" type="text" placeholder="you@college.edu" />
-              <button id="send-otp-btn" class="btn btn-secondary btn-sm" type="button">Send OTP</button>
-            </div>
-          </div>
-
-          <div class="form-field signup-otp-last-field">
-            <label for="otp-code">6-Digit OTP Code</label>
-            <div class="input-with-action">
-              <input
-                id="otp-code"
-                class="input-mono"
-                type="text"
-                inputmode="numeric"
-                maxlength="6"
-                placeholder="123456"
-                autocomplete="one-time-code"
-              />
-              <button id="verify-otp-btn" class="btn btn-primary btn-sm" type="button">Verify OTP</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="signup-challenge-row">
-          <p id="signup-pow-status" class="field-hint signup-pow-hint hidden" aria-live="polite"></p>
-        </div>
-
-        <div id="turnstile-container" class="form-field hidden"></div>
-
-        <button
-          id="signup-submit-btn"
-          class="btn btn-primary btn-lg btn-block"
-          type="submit"
-          data-magnetic
-          data-cursor="REGISTER"
-        >
-          Register &amp; Get QR Pass
-        </button>
+        <button class="btn btn-primary btn-block" type="submit">Register &amp; Get QR Pass</button>
       </form>
 
       <p class="auth-footer">
-        Already registered? <a href="/" class="auth-link" data-cursor="LOGIN">Sign In</a>
+        Already registered? <a href="/" class="auth-link">Sign In</a>
       </p>
     </section>
   </main>
 
-  <script type="module" src="/static/js/signup.js?v=36a82465d3"></script>
-  <script type="module" src="/static/js/fx/boot.js?v=89b5994df2"></script>
+  <script type="module" src="/static/js/signup.js?v=f786de2b3b"></script>
 </body>
 </html>
