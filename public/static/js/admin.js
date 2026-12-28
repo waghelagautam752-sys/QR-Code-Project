@@ -524,12 +524,13 @@ async function refreshAllData(showErrors = true) {
     cachedStudents = students;
     cachedVolunteers = volunteers;
 
-    renderHome(dashboard, recordsData);
-    renderCCCodes(ccCodes);
-    renderStudentsTables(students);
-    renderGamesTable(games);
-    renderVolunteersTables(volunteers, recordsData, auditLogs);
+    // Always update game dropdowns and games table first
     populateGameSelects(games);
+    renderGamesTable(games);
+    try { renderHome(dashboard, recordsData); } catch (e) { console.error("renderHome:", e); }
+    try { renderCCCodes(ccCodes); } catch (e) { console.error("renderCCCodes:", e); }
+    try { renderStudentsTables(students); } catch (e) { console.error("renderStudentsTables:", e); }
+    try { renderVolunteersTables(volunteers, recordsData, auditLogs); } catch (e) { console.error("renderVolunteersTables:", e); }
   } catch (err) {
     if (showErrors) {
       showError(err.message || "Failed to load admin data");
@@ -799,9 +800,14 @@ document.getElementById("create-game-form").addEventListener("submit", async (e)
       method: "POST",
       body: JSON.stringify(payload),
     });
+    if (!cachedGames.some((g) => g.game_id === created.game_id)) {
+      cachedGames = [...cachedGames, created].sort((a, b) => a.game_name.localeCompare(b.game_name));
+    }
+    populateGameSelects(cachedGames);
+    renderGamesTable(cachedGames);
     showGamesAlert(`Added game: ${created.game_name} (${created.category})`, "success");
     e.target.reset();
-    await refreshAllData(true);
+    await refreshAllData(false);
   } catch (err) {
     showGamesAlert(err.message || "Failed to create game", "error");
   }
