@@ -229,7 +229,7 @@ def _seed_root_admin(conn: DBConnection, cfg: Settings, user_cols: set[str]) -> 
         conn,
         user_cols,
         email="admin@envision.edu",
-        full_name="Dr. Maya Nair (Admin)",
+        full_name="Gautam",
         password_hash=hash_password(admin_pw),
         role="admin",
         college_id=None,
