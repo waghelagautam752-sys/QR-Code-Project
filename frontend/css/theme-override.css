@@ -1800,11 +1800,15 @@ a,
   }
 
   .env-fx-canvas,
-  #env-fx-canvas,
-  #env-intro-sparks,
-  .gz06-tape-track,
-  .env-marquee-track {
+  #env-fx-canvas {
     animation: none !important;
+  }
+
+  .env-marquee-track,
+  .gz06-tape-track {
+    will-change: transform;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
   }
 
   #env-fx-canvas {

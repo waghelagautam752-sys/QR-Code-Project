@@ -7,7 +7,7 @@
 
   const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const isMobile = window.innerWidth <= 768 || window.matchMedia("(pointer: coarse)").matches;
-  if (prefersReduced || isMobile) {
+  if (prefersReduced) {
     intro.classList.add("is-done");
     document.body.classList.remove("env-intro-active");
     return;
@@ -43,8 +43,9 @@
     const cx = w / 2;
     const cy = h / 2;
     const palette = ["#FFD60A", "#FF8C00", "#FF3D00", "#FF1744", "#FFFFFF", "#FDE68A"];
-    const shards = Array.from({ length: 90 }, (_, i) => {
-      const angle = (Math.PI * 2 * i) / 90 + (Math.random() - 0.5) * 0.35;
+    const shardCount = isMobile ? 28 : 90;
+    const shards = Array.from({ length: shardCount }, (_, i) => {
+      const angle = (Math.PI * 2 * i) / shardCount + (Math.random() - 0.5) * 0.35;
       const speed = 6 + Math.random() * 20;
       const isBlock = i % 5 === 0;
       return {
