@@ -35,7 +35,6 @@ document.getElementById("signup-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   errorBox.classList.add("hidden");
 
-  const ccCode = document.getElementById("cc-code").value.trim().toUpperCase();
   const password = document.getElementById("password").value;
   const confirmPassword = document.getElementById("confirm-password").value;
 
@@ -62,10 +61,6 @@ document.getElementById("signup-form").addEventListener("submit", async (e) => {
     payload.custom_college_name = customName || "Other";
   } else if (collegeSelect.value) {
     payload.college_id = Number(collegeSelect.value);
-  }
-
-  if (ccCode) {
-    payload.cc_code = ccCode;
   }
 
   try {

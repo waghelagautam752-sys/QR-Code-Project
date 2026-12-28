@@ -273,6 +273,7 @@ function renderHome(dashboard, recordsData) {
   }
 
   const recBody = document.getElementById("individual-records-tbody");
+  if (!recBody) return;
   if (!recordsData.records || recordsData.records.length === 0) {
     recBody.innerHTML = '<tr><td colspan="8" class="muted">No participation records yet.</td></tr>';
   } else {
@@ -327,19 +328,22 @@ function renderCCCodes(ccCodes) {
 }
 
 function renderStudentsTables(students) {
-  document.getElementById("students-count-pill").textContent = `${students.length} STUDENTS`;
-  document.getElementById("reset-students-count").textContent = `${students.length} STUDENTS`;
+  const countPill = document.getElementById("students-count-pill");
+  if (countPill) countPill.textContent = `${students.length} STUDENTS`;
+  const resetCountPill = document.getElementById("reset-students-count");
+  if (resetCountPill) resetCountPill.textContent = `${students.length} STUDENTS`;
 
   const adminBody = document.getElementById("admin-students-tbody");
   const resetBody = document.getElementById("reset-students-tbody");
 
   if (!students || students.length === 0) {
-    adminBody.innerHTML = '<tr><td colspan="10" class="muted">No students registered yet.</td></tr>';
-    resetBody.innerHTML = '<tr><td colspan="10" class="muted">No students registered yet.</td></tr>';
+    if (adminBody) adminBody.innerHTML = '<tr><td colspan="10" class="muted">No students registered yet.</td></tr>';
+    if (resetBody) resetBody.innerHTML = '<tr><td colspan="10" class="muted">No students registered yet.</td></tr>';
     return;
   }
 
-  adminBody.innerHTML = students
+  if (adminBody) {
+    adminBody.innerHTML = students
     .map((s, idx) => `
       <tr>
         <td class="mono">${idx + 1}</td>
@@ -356,7 +360,10 @@ function renderStudentsTables(students) {
     `)
     .join("");
 
-  resetBody.innerHTML = students
+  }
+
+  if (resetBody) {
+    resetBody.innerHTML = students
     .map((s, idx) => `
       <tr>
         <td class="mono">${idx + 1}</td>
@@ -372,6 +379,7 @@ function renderStudentsTables(students) {
       </tr>
     `)
     .join("");
+  }
 }
 
 function renderVolunteersTables(volunteers, recordsData, auditLogs) {
@@ -553,7 +561,8 @@ document.getElementById("refresh-btn").addEventListener("click", () => {
 });
 
 // --- Individual Participation Actions (Reverse / Switch Result) ---
-document.getElementById("individual-records-tbody").addEventListener("click", async (e) => {
+const indivRecordsTbody = document.getElementById("individual-records-tbody");
+if (indivRecordsTbody) indivRecordsTbody.addEventListener("click", async (e) => {
   const btn = e.target.closest("button[data-action]");
   if (!btn) return;
   const id = btn.getAttribute("data-id");
@@ -704,7 +713,8 @@ document.getElementById("edit-cc-form").addEventListener("submit", async (e) => 
 });
 
 // --- Edit Student Modal ---
-document.getElementById("admin-students-tbody").addEventListener("click", (e) => {
+const adminStudentsTbodyEl = document.getElementById("admin-students-tbody");
+if (adminStudentsTbodyEl) adminStudentsTbodyEl.addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-student-edit]");
   if (!btn) return;
   const id = Number(btn.getAttribute("data-student-edit"));
