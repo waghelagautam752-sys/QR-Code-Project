@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Envision 2026 — Student Pass &amp; Participation</title>
+  <title>Envision 2027 — Student Pass &amp; Participation</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -68,12 +68,8 @@
   <main class="container">
     <div class="page-header">
       <div>
-        <div class="kicker kicker-primary">
-          <span class="kicker-dot" aria-hidden="true"></span>
-          PERSONAL PASS // PRIVATE VIEW
-        </div>
-        <h1 id="student-page-title">Scanner</h1>
-        <p class="page-subtitle">Present your QR pass at any event desk. Every valid participation earns points for your college.</p>
+        <h1 id="student-page-title">Participant QR Code</h1>
+        <p class="page-subtitle">Show this QR code at any game desk to record your participation.</p>
       </div>
     </div>
 
@@ -113,7 +109,6 @@
         <div class="qr-stage">
           <div class="qr-box">
             <div id="qr-svg-container"></div>
-            <div id="qr-token-text" class="qr-token-text">—</div>
           </div>
           <p class="qr-caption">Show this code to the assigned game volunteer</p>
           <button id="download-qr-btn" class="btn btn-secondary btn-sm" type="button" disabled>
@@ -145,7 +140,7 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-  <script type="module" src="/static/js/student.js"></script>
+  <script type="module" src="/static/js/student.js?v=5"></script>
   <script defer src="/static/js/student-gz06.js?v=1"></script>
 </body>
 </html>

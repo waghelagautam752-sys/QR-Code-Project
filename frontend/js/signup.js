@@ -1,11 +1,12 @@
-import { apiFetch, saveSession } from "./api.js";
+import { apiFetch, saveSession, solvePowChallenge } from "./api.js";
 
 const collegeSelect = document.getElementById("college-select");
 const errorBox = document.getElementById("signup-error");
 
 async function loadColleges() {
   try {
-    const colleges = await apiFetch("/api/v1/auth/colleges");
+    const res = await apiFetch("/api/v1/auth/colleges");
+    const colleges = Array.isArray(res) ? res : (res.colleges || []);
     collegeSelect.innerHTML = colleges
       .map((c) => `<option value="${c.id}">${c.name} (${c.code})</option>`)
       .join("");
@@ -54,9 +55,15 @@ document.getElementById("signup-form").addEventListener("submit", async (e) => {
   };
 
   try {
+    const challenge = await apiFetch("/api/v1/auth/challenge");
+    const pow_nonce = await solvePowChallenge(challenge);
     const data = await apiFetch("/api/v1/auth/register", {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        ...payload,
+        challenge_token: challenge.challenge_token,
+        pow_nonce,
+      }),
     });
     saveSession(data.access_token, data.user);
     window.location.href = "/student";

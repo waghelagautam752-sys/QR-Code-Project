@@ -1,4 +1,4 @@
-import { apiFetch, getCurrentUserMeta, saveSession } from "./api.js";
+import { apiFetch, getCurrentUserMeta, saveSession, solvePowChallenge } from "./api.js";
 
 const ROLE_ROUTES = {
   student: "/student",
@@ -50,9 +50,16 @@ form.addEventListener("submit", async (e) => {
   const password = document.getElementById("password").value;
 
   try {
+    const challenge = await apiFetch("/api/v1/auth/challenge");
+    const pow_nonce = await solvePowChallenge(challenge);
     const data = await apiFetch("/api/v1/auth/login", {
       method: "POST",
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({
+        email,
+        password,
+        challenge_token: challenge.challenge_token,
+        pow_nonce,
+      }),
     });
     saveSession(data.access_token, data.user);
     window.location.href = ROLE_ROUTES[data.user.role] || "/";

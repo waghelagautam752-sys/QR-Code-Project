@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Envision 2026 — Volunteer Scoring Portal</title>
+  <title>Envision 2027 — Volunteer Scoring Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -109,8 +109,8 @@
 
         <div class="btn-row" style="margin-top: 1rem;">
           <button id="scan-toggle-btn" class="btn btn-primary btn-lg" type="button">Start Camera Scan</button>
-          <button id="scan-photo-btn" class="btn btn-secondary btn-lg" type="button">Scan Photo / Camera</button>
-          <input id="qr-file-input" type="file" accept="image/*" capture="environment" class="hidden" />
+          <label for="qr-file-input" id="scan-photo-btn" class="btn btn-secondary btn-lg" role="button" tabindex="0">Scan Photo / Camera</label>
+          <input id="qr-file-input" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;" />
         </div>
       </section>
 
@@ -217,7 +217,7 @@
     </section>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script type="module" src="/static/js/volunteer.js"></script>
+  <script src="/static/vendor/jsqr.min.js"></script>
+  <script type="module" src="/static/js/volunteer.js?v=5"></script>
 </body>
 </html>

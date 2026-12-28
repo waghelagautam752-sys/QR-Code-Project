@@ -348,9 +348,9 @@ function renderStudentsTables(students) {
         <td class="mono">${escapeHtml(s.phone || "—")}</td>
         <td>${escapeHtml(s.college_name || "—")}</td>
         <td class="mono">${escapeHtml(s.cc_code || "—")}</td>
-        <td class="mono">${escapeHtml(s.qr_token || "—")}</td>
-        <td class="mono">${s.total_participations}</td>
-        <td class="mono"><strong>${s.total_points}</strong></td>
+        <td class="mono">${escapeHtml(s.qr_token || s.static_qr_code || "—")}</td>
+        <td class="mono">${s.total_participations ?? 0}</td>
+        <td class="mono"><strong>${s.total_points ?? 0}</strong></td>
         <td><button class="btn btn-secondary btn-sm" type="button" data-student-edit="${s.id}">Edit</button></td>
       </tr>
     `)
@@ -365,9 +365,9 @@ function renderStudentsTables(students) {
         <td class="mono">${escapeHtml(s.phone || "—")}</td>
         <td>${escapeHtml(s.college_name || "—")}</td>
         <td class="mono">${escapeHtml(s.cc_code || "—")}</td>
-        <td class="mono">${escapeHtml(s.qr_token || "—")}</td>
-        <td class="mono">${s.total_participations}</td>
-        <td class="mono"><strong>${s.total_points}</strong></td>
+        <td class="mono">${escapeHtml(s.qr_token || s.static_qr_code || "—")}</td>
+        <td class="mono">${s.total_participations ?? 0}</td>
+        <td class="mono"><strong>${s.total_points ?? 0}</strong></td>
         <td>${s.is_active ? '<span class="pill pill-winner">Active</span>' : '<span class="pill pill-invalid">Disabled</span>'}</td>
       </tr>
     `)
@@ -392,9 +392,9 @@ function renderVolunteersTables(volunteers, recordsData, auditLogs) {
           <td><strong>${escapeHtml(v.full_name)}</strong></td>
           <td class="mono">${escapeHtml(v.email)}</td>
           <td>${v.assigned_game_names.length ? escapeHtml(v.assigned_game_names.join(", ")) : '<span class="muted">None</span>'}</td>
-          <td class="mono"><strong>${v.total_scans}</strong></td>
-          <td class="mono">${v.valid_scans}</td>
-          <td class="mono">${v.reversed_scans}</td>
+          <td class="mono"><strong>${v.total_scans ?? 0}</strong></td>
+          <td class="mono">${v.valid_scans ?? 0}</td>
+          <td class="mono">${v.reversed_scans ?? 0}</td>
           <td>${v.is_active ? '<span class="pill pill-winner">Active</span>' : '<span class="pill pill-invalid">Disabled</span>'}</td>
           <td><button class="btn btn-secondary btn-sm" type="button" data-vol-edit="${v.id}">Edit</button></td>
         </tr>
@@ -408,9 +408,9 @@ function renderVolunteersTables(volunteers, recordsData, auditLogs) {
           <td><strong>${escapeHtml(v.full_name)}</strong></td>
           <td class="mono">${escapeHtml(v.email)}</td>
           <td>${v.assigned_game_names.length ? escapeHtml(v.assigned_game_names.join(", ")) : '<span class="muted">None</span>'}</td>
-          <td class="mono"><strong>${v.total_scans}</strong></td>
-          <td class="mono">${v.valid_scans}</td>
-          <td class="mono">${v.reversed_scans}</td>
+          <td class="mono"><strong>${v.total_scans ?? 0}</strong></td>
+          <td class="mono">${v.valid_scans ?? 0}</td>
+          <td class="mono">${v.reversed_scans ?? 0}</td>
           <td>${v.is_active ? '<span class="pill pill-winner">Active</span>' : '<span class="pill pill-invalid">Disabled</span>'}</td>
           <td class="mono">${escapeHtml(formatTime(v.created_at))}</td>
         </tr>
@@ -502,16 +502,21 @@ async function refreshAllData(showErrors = true) {
   if (refreshInFlight) return;
   refreshInFlight = true;
   try {
-    const [dashboard, recordsData, auditLogs, colleges, ccCodes, games, students, volunteers] = await Promise.all([
+    const [dashboard, recordsData, auditLogsData, collegesData, ccCodes, games, studentsData, volunteersData] = await Promise.all([
       apiFetch("/api/v1/admin/dashboard"),
-      apiFetch("/api/v1/admin/leaderboard/students"),
+      apiFetch("/api/v1/admin/participations"),
       apiFetch("/api/v1/admin/audit-logs"),
       apiFetch("/api/v1/auth/colleges"),
       apiFetch("/api/v1/admin/cc-codes"),
       apiFetch("/api/v1/admin/games"),
-      apiFetch("/api/v1/admin/students"),
-      apiFetch("/api/v1/admin/volunteers"),
+      apiFetch("/api/v1/admin/users?role=student"),
+      apiFetch("/api/v1/admin/users?role=volunteer"),
     ]);
+
+    const colleges = Array.isArray(collegesData) ? collegesData : (collegesData.colleges || []);
+    const auditLogs = Array.isArray(auditLogsData) ? auditLogsData : (auditLogsData.items || []);
+    const students = Array.isArray(studentsData) ? studentsData : (studentsData.users || []);
+    const volunteers = Array.isArray(volunteersData) ? volunteersData : (volunteersData.users || []);
 
     cachedColleges = colleges;
     cachedCCCodes = ccCodes;
@@ -552,7 +557,7 @@ document.getElementById("individual-records-tbody").addEventListener("click", as
     payload.result = btn.getAttribute("data-result");
   }
   try {
-    await apiFetch(`/api/v1/admin/participation/${id}`, {
+    await apiFetch(`/api/v1/admin/participations/${id}`, {
       method: "PATCH",
       body: JSON.stringify(payload),
     });
@@ -665,7 +670,7 @@ document.getElementById("edit-student-form").addEventListener("submit", async (e
   e.preventDefault();
   const id = document.getElementById("edit-student-id").value;
   try {
-    await apiFetch(`/api/v1/admin/students/${id}`, {
+    await apiFetch(`/api/v1/admin/users/${id}`, {
       method: "PATCH",
       body: JSON.stringify({
         college_id: Number(document.getElementById("edit-student-college").value),
@@ -761,7 +766,7 @@ document.getElementById("edit-volunteer-form").addEventListener("submit", async 
     payload.password = newPassword;
   }
   try {
-    await apiFetch(`/api/v1/admin/volunteers/${id}`, {
+    await apiFetch(`/api/v1/admin/users/${id}`, {
       method: "PATCH",
       body: JSON.stringify(payload),
     });

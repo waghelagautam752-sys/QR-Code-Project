@@ -1,1 +1,18 @@
-(()=>{const f="c61c480e50c9",i=`envision-fast-${f}`,j="envision-fast-",u=new Set(["/","/home","/signup","/student","/volunteer","/admin","/reset"]),d=new Set(["/api/auth/colleges","/api/v1/auth/colleges"]),p=["/","/home","/signup","/student","/volunteer","/admin","/reset","/favicon.ico","/static/css/app.min.css","/static/css/intro.css","/static/css/student-gz06.css","/static/js/api.js","/static/js/nav.js","/static/js/challenge.js","/static/js/login.js","/static/js/signup.js","/static/js/home.js","/static/js/student.js","/static/js/student-gz06.js","/static/js/volunteer.js","/static/js/admin.js","/static/js/reset.js","/static/js/qr.js","/static/js/intro.js","/static/js/fx/boot.js","/static/js/fx/interactions.js","/static/js/fx/loader.js","/static/vendor/jsqr.min.js"];function w(a,e){if(a.method!=="GET"||e.origin!==self.location.origin||(a.headers.get("accept")||"").toLowerCase().includes("text/event-stream"))return!1;const s=e.pathname;return s==="/sw.js"?!1:s.startsWith("/api/")?d.has(s):s.startsWith("/static/")||s==="/favicon.ico"||u.has(s)}self.addEventListener("install",a=>{a.waitUntil((async()=>{const e=await caches.open(i);await Promise.allSettled(p.map(async t=>{try{const s=await fetch(t,{cache:"no-cache"});s&&s.ok&&await e.put(t,s)}catch{}})),await self.skipWaiting()})())});self.addEventListener("activate",a=>{a.waitUntil((async()=>{const e=await caches.keys();await Promise.all(e.filter(t=>t.startsWith(j)&&t!==i).map(t=>caches.delete(t))),await self.clients.claim()})())});self.addEventListener("fetch",a=>{const{request:e}=a;let t;try{t=new URL(e.url)}catch{return}if(!w(e,t))return;const s=t.pathname+(t.pathname.startsWith("/static/")?t.search:"");a.respondWith((async()=>{const n=await caches.open(i),o=await n.match(s),r=fetch(e).then(c=>{if(c&&c.ok&&c.status===200){const h=c.clone();a.waitUntil(n.put(s,h).catch(()=>{}))}return c}).catch(()=>null);if(o)return a.waitUntil(r),o;const l=await r;return l||new Response("Offline",{status:503,statusText:"Service Unavailable"})})())});})();
+// Kill-switch service worker: clears stale caches from the previous frontend and unregisters itself.
+self.addEventListener("install", () => {
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+      await self.registration.unregister();
+      const clients = await self.clients.matchAll({ type: "window" });
+      for (const client of clients) {
+        client.navigate(client.url).catch(() => {});
+      }
+    })()
+  );
+});

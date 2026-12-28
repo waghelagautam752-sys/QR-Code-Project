@@ -162,9 +162,7 @@ if (stage && rig && !prefersReducedMotion) {
   let momentumId = null;
 
   const updateTelemetry = () => {
-    if (!telemetryEl) return;
-    const normY = (((Math.round(rotY) % 360) + 360) % 360).toString().padStart(3, "0");
-    telemetryEl.innerHTML = `AZ <strong>${normY}&deg;</strong> &bull; EL <strong>${Math.round(rotX)}&deg;</strong>`;
+    // AZ/EL telemetry readout removed
   };
 
   const applyRotation = () => {

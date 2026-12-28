@@ -116,12 +116,13 @@ window.addEventListener("hashchange", () => {
 
 async function loadVolunteerHistory() {
   try {
-    const data = await apiFetch("/api/v1/volunteers/me/history");
-    if (!data.records || data.records.length === 0) {
+    const data = await apiFetch("/api/v1/volunteer/history");
+    const rows = data.items || data.records || [];
+    if (rows.length === 0) {
       historyTbody.innerHTML = '<tr><td colspan="3" class="muted">No scans recorded yet.</td></tr>';
       return;
     }
-    historyTbody.innerHTML = data.records
+    historyTbody.innerHTML = rows
       .map((r, idx) => `
           <tr>
             <td class="mono">${idx + 1}</td>
@@ -610,9 +611,15 @@ async function decodeImageFile(file) {
   }
 }
 
+scanPhotoBtn.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    qrFileInput.value = "";
+    qrFileInput.click();
+  }
+});
 scanPhotoBtn.addEventListener("click", () => {
   qrFileInput.value = "";
-  qrFileInput.click();
 });
 
 qrFileInput.addEventListener("change", async () => {

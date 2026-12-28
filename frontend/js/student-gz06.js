@@ -1,4 +1,4 @@
-// Envision 2026 — Student Portal GZ-06 // Hazard X-Tape & Typo Zine Background
+// Envision 2027 — Student Portal GZ-06 // Hazard X-Tape & Typo Zine Background
 // Scoped strictly to frontend/student.html. Never touches QR code rendering or API logic.
 
 (() => {
@@ -11,14 +11,14 @@
   const yellowText =
     "▲ CAUTION // LIVE ZONE &nbsp; ▲ VIP ACCESS // SCAN ONLY &nbsp; ▲ CAUTION // LIVE ZONE &nbsp; ▲ VIP ACCESS // SCAN ONLY &nbsp;";
   const redText =
-    "★ ENVISION 2026 &nbsp; ★ +10 WINNER &nbsp; ★ CSI × TSDC &nbsp; ★ ENVISION 2026 &nbsp; ★ +10 WINNER &nbsp; ★ CSI × TSDC &nbsp;";
+    "★ ENVISION 2027 &nbsp; ★ +10 WINNER &nbsp; ★ ENVISION ARENA &nbsp; ★ ENVISION 2027 &nbsp; ★ +10 WINNER &nbsp; ★ ENVISION ARENA &nbsp;";
 
   layer.innerHTML = `
     <div class="gz06-halftone"></div>
     <div class="gz06-typo-wall" id="gz06-typo-wall">
-      <div class="gz06-typo-line gz06-typo-line--1">CSI × TSDC &nbsp; // &nbsp; CSI × TSDC &nbsp; // &nbsp; CSI × TSDC</div>
-      <div class="gz06-typo-line gz06-typo-line--2">ENVISION &nbsp; 2026 &nbsp; ENVISION &nbsp; 2026</div>
-      <div class="gz06-typo-line gz06-typo-line--3">2026 ARENA &nbsp; ★ &nbsp; SCAN PASS &nbsp; ★ &nbsp; 2026 ARENA</div>
+      <div class="gz06-typo-line gz06-typo-line--1">ENVISION ARENA &nbsp; // &nbsp; ENVISION ARENA &nbsp; // &nbsp; ENVISION ARENA</div>
+      <div class="gz06-typo-line gz06-typo-line--2">ENVISION &nbsp; 2027 &nbsp; ENVISION &nbsp; 2027</div>
+      <div class="gz06-typo-line gz06-typo-line--3">2027 ARENA &nbsp; ★ &nbsp; SCAN PASS &nbsp; ★ &nbsp; 2027 ARENA</div>
     </div>
 
     <div class="gz06-cross gz06-cross--a"></div>

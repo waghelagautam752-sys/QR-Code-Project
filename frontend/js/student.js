@@ -19,7 +19,7 @@ const sectionPanels = Array.from(document.querySelectorAll("[data-section-panel]
 
 const SECTION_TITLES = {
   profile: "Profile",
-  scanner: "Scanner",
+  scanner: "Participant QR Code",
   history: "History",
 };
 
@@ -108,18 +108,14 @@ function downloadQRPassAsPNG() {
 
     ctx.drawImage(img, 50, 72, 500, 500);
 
-    ctx.fillStyle = "#0f172a";
-    ctx.font = "700 26px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillText(currentQrPass.qr_token, width / 2, 616);
-
     ctx.fillStyle = "#475569";
     ctx.font = "500 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(`${currentQrPass.student_name} — ${currentQrPass.college_name}`, width / 2, 652);
+    ctx.fillText(`${currentQrPass.student_name} — ${currentQrPass.college_name}`, width / 2, 620);
 
     URL.revokeObjectURL(url);
 
     const link = document.createElement("a");
-    link.download = `envision-qr-${currentQrPass.qr_token}.png`;
+    link.download = "envision-qr-pass.png";
     link.href = canvas.toDataURL("image/png");
     document.body.appendChild(link);
     link.click();
@@ -144,7 +140,6 @@ async function loadStudentDashboard() {
     document.getElementById("student-phone").textContent = profileData.phone || "—";
     document.getElementById("student-cc-code").textContent = profileData.cc_code || "—";
     document.getElementById("qr-svg-container").innerHTML = renderQRPassSVG(qrData.qr_token);
-    document.getElementById("qr-token-text").textContent = qrData.qr_token;
     currentQrPass = qrData;
     downloadQrBtn.disabled = false;
 
