@@ -20,22 +20,27 @@ const SECTION_META = {
   home: {
     kicker: "01 // HOME & LIVE GRAPH",
     title: "College Competition Dashboard",
-    subtitle: "Live college graph, rankings, participation records, and winner tracking.",
+    subtitle: "Live college rankings, valid participations, and winner tracking.",
   },
   students: {
-    kicker: "02 // STUDENT & CC CODE MANAGEMENT",
-    title: "Student Navigation",
-    subtitle: "Admin-exclusive CC Code controls and complete registered student directory.",
+    kicker: "02 // COLLEGE MANAGEMENT",
+    title: "Add College",
+    subtitle: "Add colleges available during student registration.",
   },
   volunteers: {
-    kicker: "03 // VOLUNTEER & LIVE AUDIT LOG",
-    title: "Volunteer Navigation",
-    subtitle: "Provision accounts, edit volunteer details, and monitor live QR scan activity.",
+    kicker: "03 // VOLUNTEER MANAGEMENT",
+    title: "Add Volunteer",
+    subtitle: "Create volunteer accounts, assign games, and view admin activity.",
+  },
+  games: {
+    kicker: "04 // GAMES MANAGEMENT",
+    title: "Add Games",
+    subtitle: "Create, edit, or delete games available for volunteers.",
   },
   reset: {
-    kicker: "04 // RESET CONTROL",
+    kicker: "05 // RESET CONTROL",
     title: "Reset Navigation",
-    subtitle: "Inspect full student and volunteer details before resetting competition data.",
+    subtitle: "Reset competition scores and participation records.",
   },
 };
 
@@ -308,6 +313,7 @@ function renderHome(dashboard, recordsData) {
 
 function renderCCCodes(ccCodes) {
   const tbody = document.getElementById("cc-codes-tbody");
+  if (!tbody) return;
   if (!ccCodes || ccCodes.length === 0) {
     tbody.innerHTML = '<tr><td colspan="4" class="muted">No CC codes configured.</td></tr>';
     return;
@@ -427,31 +433,37 @@ function renderVolunteersTables(volunteers, recordsData, auditLogs) {
   }
 
   const scanBody = document.getElementById("volunteer-audit-scans-tbody");
-  if (!recordsData.records || recordsData.records.length === 0) {
-    scanBody.innerHTML = '<tr><td colspan="9" class="muted">No student QR scans recorded yet.</td></tr>';
-  } else {
-    scanBody.innerHTML = recordsData.records
-      .map((r) => `
-        <tr>
-          <td class="mono">${escapeHtml(formatTime(r.created_at))}</td>
-          <td><strong>${escapeHtml(r.volunteer_name)}</strong></td>
-          <td>${escapeHtml(r.student_name)}</td>
-          <td class="mono">${escapeHtml(r.student_email)}</td>
-          <td>${escapeHtml(r.college_name)}</td>
-          <td>${escapeHtml(r.game_name)}</td>
-          <td>${r.result === "winner" ? "Winner" : "Participant"}</td>
-          <td class="mono"><strong>${r.is_valid ? r.points : 0}</strong></td>
-          <td>${r.is_valid ? '<span class="pill pill-winner">Valid</span>' : '<span class="pill pill-invalid">Reversed</span>'}</td>
-        </tr>
-      `)
-      .join("");
+  if (scanBody) {
+    if (!recordsData.records || recordsData.records.length === 0) {
+      scanBody.innerHTML = '<tr><td colspan="9" class="muted">No student QR scans recorded yet.</td></tr>';
+    } else {
+      scanBody.innerHTML = recordsData.records
+        .map((r) => `
+          <tr>
+            <td class="mono">${escapeHtml(formatTime(r.created_at))}</td>
+            <td><strong>${escapeHtml(r.volunteer_name)}</strong></td>
+            <td>${escapeHtml(r.student_name)}</td>
+            <td class="mono">${escapeHtml(r.student_email)}</td>
+            <td>${escapeHtml(r.college_name)}</td>
+            <td>${escapeHtml(r.game_name)}</td>
+            <td>${r.result === "winner" ? "Winner" : "Participant"}</td>
+            <td class="mono"><strong>${r.is_valid ? r.points : 0}</strong></td>
+            <td>${r.is_valid ? '<span class="pill pill-winner">Valid</span>' : '<span class="pill pill-invalid">Reversed</span>'}</td>
+          </tr>
+        `)
+        .join("");
+    }
   }
 
   const auditBody = document.getElementById("audit-logs-tbody");
-  if (!auditLogs || auditLogs.length === 0) {
-    auditBody.innerHTML = '<tr><td colspan="5" class="muted">No audit logs yet.</td></tr>';
+  if (!auditBody) return;
+  const realAdminLogs = (auditLogs || []).filter(
+    (a) => a.actor_role === "admin" && !["LOGIN_SUCCESS", "LOGOUT"].includes(a.action)
+  );
+  if (realAdminLogs.length === 0) {
+    auditBody.innerHTML = '<tr><td colspan="5" class="muted">No admin activity recorded yet.</td></tr>';
   } else {
-    auditBody.innerHTML = auditLogs
+    auditBody.innerHTML = realAdminLogs
       .slice(0, 50)
       .map((a) => `
         <tr>
@@ -647,7 +659,8 @@ function showCcAlert(msg, type = "success") {
   ccAlert.classList.remove("hidden");
 }
 
-document.getElementById("create-cc-form").addEventListener("submit", async (e) => {
+const createCcFormEl = document.getElementById("create-cc-form");
+if (createCcFormEl) createCcFormEl.addEventListener("submit", async (e) => {
   e.preventDefault();
   ccAlert.classList.add("hidden");
   const payload = {
@@ -667,7 +680,8 @@ document.getElementById("create-cc-form").addEventListener("submit", async (e) =
   }
 });
 
-document.getElementById("cc-codes-tbody").addEventListener("click", async (e) => {
+const ccCodesTbodyEl = document.getElementById("cc-codes-tbody");
+if (ccCodesTbodyEl) ccCodesTbodyEl.addEventListener("click", async (e) => {
   const btn = e.target.closest("button[data-cc-action]");
   if (!btn) return;
   const id = Number(btn.getAttribute("data-id"));
