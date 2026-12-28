@@ -533,6 +533,7 @@ async function refreshAllData(showErrors = true) {
     // Always update game dropdowns and games table first
     populateGameSelects(games);
     renderGamesTable(games);
+    try { renderCollegesTable(colleges); } catch (e) { console.error("renderCollegesTable:", e); }
     try { renderHome(dashboard, recordsData); } catch (e) { console.error("renderHome:", e); }
     try { renderCCCodes(ccCodes); } catch (e) { console.error("renderCCCodes:", e); }
     try { renderStudentsTables(students); } catch (e) { console.error("renderStudentsTables:", e); }
@@ -574,6 +575,60 @@ document.getElementById("individual-records-tbody").addEventListener("click", as
     showError(err.message || "Failed to update record");
   }
 });
+
+function renderCollegesTable(colleges) {
+  const tbody = document.getElementById("admin-colleges-tbody");
+  if (!tbody) return;
+  if (!colleges || colleges.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="3" class="muted">No colleges added yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = colleges
+    .map((c) => `
+      <tr>
+        <td><strong>${escapeHtml(c.name)}</strong></td>
+        <td class="mono">${escapeHtml(c.code)}</td>
+        <td>${c.approved === false ? '<span class="pill pill-warning">Pending</span>' : '<span class="pill pill-winner">Active</span>'}</td>
+      </tr>
+    `)
+    .join("");
+}
+
+// --- Add College CRUD ---
+const collegeAlert = document.getElementById("college-alert");
+function showCollegeAlert(msg, type = "success") {
+  if (!collegeAlert) return;
+  collegeAlert.className = `alert alert-${type}`;
+  collegeAlert.textContent = msg;
+  collegeAlert.classList.remove("hidden");
+}
+
+const createCollegeForm = document.getElementById("create-college-form");
+if (createCollegeForm) {
+  createCollegeForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    collegeAlert.classList.add("hidden");
+    const name = document.getElementById("college-name-input").value.trim();
+    const code = document.getElementById("college-code-input").value.trim().toUpperCase();
+    try {
+      const created = await apiFetch("/api/v1/admin/colleges", {
+        method: "POST",
+        body: JSON.stringify({ name, code, approved: true }),
+      });
+      if (!cachedColleges.some((c) => c.id === created.id)) {
+        cachedColleges = [...cachedColleges, created].sort((a, b) =>
+          String(a.name || "").localeCompare(String(b.name || ""), undefined, { sensitivity: "base" })
+        );
+      }
+      renderCollegesTable(cachedColleges);
+      showCollegeAlert(`Added college: ${created.name} (${created.code})`, "success");
+      e.target.reset();
+      await refreshAllData(false);
+    } catch (err) {
+      showCollegeAlert(err.message || "Failed to add college", "error");
+    }
+  });
+}
 
 // --- CC Code CRUD ---
 const ccAlert = document.getElementById("cc-alert");

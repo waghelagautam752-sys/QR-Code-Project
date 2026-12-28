@@ -1,16 +1,31 @@
 import { apiFetch, saveSession, solvePowChallenge } from "./api.js";
 
 const collegeSelect = document.getElementById("college-select");
+const customCollegeWrap = document.getElementById("custom-college-wrap");
+const customCollegeInput = document.getElementById("custom-college-name");
 const errorBox = document.getElementById("signup-error");
+
+function toggleCustomCollege() {
+  const isOther = collegeSelect.value === "__other__";
+  if (customCollegeWrap) {
+    customCollegeWrap.classList.toggle("hidden", !isOther);
+  }
+}
+
+collegeSelect.addEventListener("change", toggleCustomCollege);
 
 async function loadColleges() {
   try {
     const res = await apiFetch("/api/v1/auth/colleges");
     const colleges = Array.isArray(res) ? res : (res.colleges || []);
-    collegeSelect.innerHTML = colleges
+    const options = colleges
       .map((c) => `<option value="${c.id}">${c.name} (${c.code})</option>`)
       .join("");
+    collegeSelect.innerHTML = `${options}<option value="__other__">Other (Volunteer / Guest)</option>`;
+    toggleCustomCollege();
   } catch (err) {
+    collegeSelect.innerHTML = `<option value="__other__">Other (Volunteer / Guest)</option>`;
+    toggleCustomCollege();
     errorBox.textContent = err.message || "Unable to load colleges";
     errorBox.classList.remove("hidden");
   }
@@ -20,20 +35,12 @@ document.getElementById("signup-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   errorBox.classList.add("hidden");
 
-  const phone = document.getElementById("phone").value.trim();
   const ccCode = document.getElementById("cc-code").value.trim().toUpperCase();
   const password = document.getElementById("password").value;
   const confirmPassword = document.getElementById("confirm-password").value;
 
-  const normalizedPhone = phone.replace(/[\s\-().]/g, "");
-  if (!/^\+?\d{10,15}$/.test(normalizedPhone)) {
-    errorBox.textContent = "Please enter a valid phone number (10-15 digits)";
-    errorBox.classList.remove("hidden");
-    return;
-  }
-
-  if (!/^[A-Z0-9][A-Z0-9_\-/]{1,63}$/.test(ccCode)) {
-    errorBox.textContent = "CC code must be 2-64 characters using letters, numbers, '-', '_', or '/'";
+  if (password.length < 8) {
+    errorBox.textContent = "Password must be at least 8 characters";
     errorBox.classList.remove("hidden");
     return;
   }
@@ -47,12 +54,19 @@ document.getElementById("signup-form").addEventListener("submit", async (e) => {
   const payload = {
     full_name: document.getElementById("full-name").value.trim(),
     email: document.getElementById("email").value.trim(),
-    phone: normalizedPhone,
-    cc_code: ccCode,
-    college_id: Number(collegeSelect.value),
     password,
-    confirm_password: confirmPassword,
   };
+
+  if (collegeSelect.value === "__other__") {
+    const customName = customCollegeInput ? customCollegeInput.value.trim() : "";
+    payload.custom_college_name = customName || "Other";
+  } else if (collegeSelect.value) {
+    payload.college_id = Number(collegeSelect.value);
+  }
+
+  if (ccCode) {
+    payload.cc_code = ccCode;
+  }
 
   try {
     const challenge = await apiFetch("/api/v1/auth/challenge");

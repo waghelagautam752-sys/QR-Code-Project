@@ -44,12 +44,12 @@
 
         <div class="form-row-2">
           <div>
-            <label for="phone">Phone No</label>
-            <input id="phone" type="tel" required placeholder="e.g. 9876543210" autocomplete="tel" />
+            <label for="phone">Phone No (optional)</label>
+            <input id="phone" type="tel" placeholder="e.g. 9876543210" autocomplete="tel" />
           </div>
           <div>
-            <label for="cc-code">CC Code</label>
-            <input id="cc-code" type="text" required minlength="2" maxlength="64" placeholder="e.g. CC-101" class="input-mono" />
+            <label for="cc-code">CC Code (optional)</label>
+            <input id="cc-code" type="text" maxlength="64" placeholder="e.g. CC-101" class="input-mono" />
           </div>
         </div>
 
@@ -58,14 +58,19 @@
           <option value="">Loading colleges...</option>
         </select>
 
+        <div id="custom-college-wrap" class="hidden">
+          <label for="custom-college-name">Other College / Role (optional)</label>
+          <input id="custom-college-name" type="text" maxlength="255" placeholder="e.g. Other / Volunteer / Guest" />
+        </div>
+
         <div class="form-row-2">
           <div>
-            <label for="password">Password (min 6 chars)</label>
-            <input id="password" type="password" required minlength="6" placeholder="Create password" autocomplete="new-password" />
+            <label for="password">Password (min 8 chars)</label>
+            <input id="password" type="password" required minlength="8" placeholder="Create password" autocomplete="new-password" />
           </div>
           <div>
             <label for="confirm-password">Confirm Password</label>
-            <input id="confirm-password" type="password" required minlength="6" placeholder="Re-enter password" autocomplete="new-password" />
+            <input id="confirm-password" type="password" required minlength="8" placeholder="Re-enter password" autocomplete="new-password" />
           </div>
         </div>
 
