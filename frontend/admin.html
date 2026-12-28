@@ -1,1311 +1,673 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Envision 2026 — Admin Control Plane</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
+  <title>Envision 2026 — Admin Competition Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preload" as="style" data-async-font href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;700&family=Syne:wght@700;800&display=swap" />
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;700&family=Syne:wght@700;800&display=swap" /></noscript>
-  <link rel="stylesheet" href="/static/css/app.min.css" />
-  <link rel="modulepreload" href="/static/js/api.js" />
-  <link rel="modulepreload" href="/static/js/nav.js" />
-  <link rel="modulepreload" href="/static/js/admin.js" />
-  <link rel="modulepreload" href="/static/js/fx/boot.js" />
-  <link rel="modulepreload" href="/static/js/fx/interactions.js" />
-  <style>
-    /* Harmonized liquid-glass admin layout rules (tokens: #050507 / #CCFF00 / #7C3AED / #00F0FF) */
-    .btn,
-    .btn-sm,
-    .tab-btn,
-    .page-btn,
-    .modal-close,
-    .btn-xs-touch {
-      min-height: 44px;
-    }
-
-    .admin-hero-title {
-      font-family: var(--font-display, "Syne", "Space Grotesk", sans-serif);
-      font-size: clamp(2rem, 4.4vw, 3.4rem);
-      line-height: 0.98;
-      letter-spacing: -0.03em;
-      text-transform: uppercase;
-      margin: 0.25rem 0 0.5rem;
-    }
-
-    .live-meta-row {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      flex-wrap: wrap;
-    }
-
-    .admin-section-nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 1.25rem;
-    }
-
-    .admin-jump-link {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      padding: 0.45rem 0.9rem;
-      background: var(--glass-bg, rgba(18, 18, 28, 0.58));
-      backdrop-filter: blur(var(--glass-blur, 20px));
-      -webkit-backdrop-filter: blur(var(--glass-blur, 20px));
-      border: var(--border-hard, 1px solid rgba(255, 255, 255, 0.16));
-      border-radius: 6px;
-      color: var(--text-secondary, #9CA3AF);
-      font-family: var(--font-mono, "JetBrains Mono", monospace);
-      font-size: 0.74rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      text-decoration: none;
-      transition: border-color 220ms var(--ease-expo, cubic-bezier(0.22, 1, 0.36, 1)),
-                  color 220ms var(--ease-expo, cubic-bezier(0.22, 1, 0.36, 1)),
-                  box-shadow 220ms var(--ease-expo, cubic-bezier(0.22, 1, 0.36, 1));
-    }
-
-    .admin-jump-link:hover {
-      border-color: var(--accent-cyan, #00F0FF);
-      color: var(--accent-lime, #CCFF00);
-      box-shadow: 0 0 18px rgba(0, 240, 255, 0.18);
-    }
-
-    .admin-kpi-grid {
-      gap: 0.85rem;
-      margin-bottom: 1.35rem;
-    }
-
-    .admin-kpi-tile {
-      position: relative;
-      background: var(--glass-bg, rgba(18, 18, 28, 0.58));
-      backdrop-filter: blur(var(--glass-blur, 20px));
-      -webkit-backdrop-filter: blur(var(--glass-blur, 20px));
-      border: var(--border-hard, 1px solid rgba(255, 255, 255, 0.16));
-      border-top: 2px solid var(--tile-accent, var(--accent-lime, #CCFF00));
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 36px rgba(5, 5, 7, 0.45);
-    }
-
-    .admin-kpi-tile--lime { --tile-accent: var(--accent-lime, #CCFF00); }
-    .admin-kpi-tile--cyan { --tile-accent: var(--accent-cyan, #00F0FF); }
-    .admin-kpi-tile--violet { --tile-accent: var(--accent-violet, #7C3AED); }
-
-    /* Live Graph Bento Panels */
-    .graph-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-      gap: 1.1rem;
-      margin-bottom: 1rem;
-    }
-
-    .graph-panel {
-      background: rgba(11, 11, 16, 0.68);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: var(--border-hard, 1px solid rgba(255, 255, 255, 0.16));
-      border-radius: 10px;
-      padding: 1rem;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-
-    .graph-panel-accent-cyan {
-      border-color: var(--border-cyan, rgba(0, 240, 255, 0.42));
-      box-shadow: inset 0 1px 0 rgba(0, 240, 255, 0.18), 0 0 28px rgba(0, 240, 255, 0.07);
-    }
-
-    .graph-panel-accent-violet {
-      border-color: var(--border-violet, rgba(124, 58, 237, 0.46));
-      box-shadow: inset 0 1px 0 rgba(124, 58, 237, 0.2), 0 0 28px rgba(124, 58, 237, 0.08);
-    }
-
-    .graph-panel-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.5rem;
-      margin-bottom: 0.75rem;
-      flex-wrap: wrap;
-    }
-
-    .graph-panel-title {
-      font-family: var(--font-mono, "JetBrains Mono", monospace);
-      font-size: 0.76rem;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-primary, #F4F4F8);
-      margin: 0;
-    }
-
-    .svg-chart-wrap {
-      width: 100%;
-      overflow-x: auto;
-      background: rgba(5, 5, 7, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 6px;
-      padding: 0.35rem;
-    }
-
-    .svg-chart {
-      display: block;
-      width: 100%;
-      height: auto;
-      font-family: var(--font-mono, "JetBrains Mono", monospace);
-    }
-
-    .status-breakdown-strip {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-      gap: 0.75rem;
-      margin-bottom: 1.05rem;
-    }
-
-    .mini-metric {
-      position: relative;
-      background: var(--glass-bg, rgba(18, 18, 28, 0.58));
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: var(--border-hard, 1px solid rgba(255, 255, 255, 0.16));
-      border-top: 2px solid var(--tile-accent, var(--accent-cyan, #00F0FF));
-      border-radius: 8px;
-      padding: 0.75rem 0.9rem;
-    }
-
-    .mini-metric-label {
-      font-family: var(--font-mono, "JetBrains Mono", monospace);
-      font-size: 0.68rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-secondary, #9CA3AF);
-    }
-
-    .mini-metric-val {
-      font-family: var(--font-mono, "JetBrains Mono", monospace);
-      font-size: 1.35rem;
-      font-weight: 800;
-      color: var(--text-primary, #F4F4F8);
-      font-variant-numeric: tabular-nums;
-      margin-top: 0.25rem;
-    }
-
-    /* Filter Bar & Pagination */
-    .filter-bar {
-      display: grid;
-      grid-template-columns: minmax(200px, 1.6fr) repeat(3, minmax(135px, 1fr)) auto;
-      gap: 0.7rem;
-      align-items: end;
-      margin-bottom: 1rem;
-      padding: 0.9rem;
-      background: rgba(11, 11, 16, 0.68);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: var(--border-hard, 1px solid rgba(255, 255, 255, 0.16));
-      border-radius: 10px;
-    }
-
-    .filter-field label {
-      margin-bottom: 0.3rem;
-    }
-
-    .filter-field input,
-    .filter-field select {
-      margin-bottom: 0;
-    }
-
-    .pagination-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-      margin-top: 0.9rem;
-      padding-top: 0.85rem;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-      font-family: var(--font-mono, "JetBrains Mono", monospace);
-      font-size: 0.78rem;
-    }
-
-    .pagination-actions {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-    }
-
-    .action-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.35rem;
-    }
-
-    .btn-xs-touch {
-      min-height: 44px;
-      padding: 0.42rem 0.65rem;
-      font-size: 0.72rem;
-    }
-
-    /* Provisioning Tabs & Subpanels */
-    .tabs-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 1.1rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-      padding-bottom: 0.75rem;
-    }
-
-    .tab-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      padding: 0.55rem 0.95rem;
-      background: rgba(18, 18, 28, 0.62);
-      border: var(--border-hard, 1px solid rgba(255, 255, 255, 0.16));
-      border-radius: 6px;
-      color: var(--text-secondary, #9CA3AF);
-      font-family: var(--font-mono, "JetBrains Mono", monospace);
-      font-size: 0.76rem;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: border-color 220ms var(--ease-expo, cubic-bezier(0.22, 1, 0.36, 1)),
-                  color 220ms var(--ease-expo, cubic-bezier(0.22, 1, 0.36, 1)),
-                  background 220ms var(--ease-expo, cubic-bezier(0.22, 1, 0.36, 1));
-    }
-
-    .tab-btn:hover {
-      border-color: var(--accent-cyan, #00F0FF);
-      color: var(--text-primary, #F4F4F8);
-    }
-
-    .tab-btn[aria-selected="true"] {
-      background: var(--accent-lime, #CCFF00);
-      color: var(--bg-obsidian, #050507);
-      border-color: var(--accent-lime, #CCFF00);
-      box-shadow: 0 0 22px rgba(204, 255, 0, 0.25);
-    }
-
-    .checkbox-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-      max-height: 220px;
-      overflow-y: auto;
-      padding: 0.55rem;
-      background: rgba(11, 11, 16, 0.72);
-      border: var(--border-hard, 1px solid rgba(255, 255, 255, 0.16));
-      border-radius: 8px;
-    }
-
-    .checkbox-card {
-      display: flex;
-      align-items: center;
-      gap: 0.55rem;
-      min-height: 44px;
-      padding: 0.45rem 0.65rem;
-      background: rgba(18, 18, 28, 0.68);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 6px;
-      cursor: pointer;
-      font-family: var(--font-sans, "Space Grotesk", system-ui, sans-serif);
-      font-size: 0.85rem;
-      font-weight: 600;
-      text-transform: none;
-      letter-spacing: normal;
-      color: var(--text-primary, #F4F4F8);
-      margin-bottom: 0;
-    }
-
-    .checkbox-card input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      accent-color: var(--accent-lime, #CCFF00);
-      flex-shrink: 0;
-      margin: 0;
-    }
-
-    /* Volunteer Scan Summary Grid */
-    .scan-summary-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-      gap: 0.75rem;
-      margin-bottom: 1rem;
-    }
-
-    .scan-summary-card {
-      background: rgba(11, 11, 16, 0.72);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: var(--border-hard, 1px solid rgba(255, 255, 255, 0.16));
-      border-left: 2px solid var(--accent-violet, #7C3AED);
-      border-radius: 8px;
-      padding: 0.85rem 0.95rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-
-    .scan-summary-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    .scan-summary-stats {
-      display: flex;
-      gap: 0.85rem;
-      font-family: var(--font-mono, "JetBrains Mono", monospace);
-      font-size: 0.75rem;
-      color: var(--text-secondary, #9CA3AF);
-    }
-
-    .scan-summary-stats strong {
-      color: var(--accent-lime, #CCFF00);
-      font-size: 0.92rem;
-    }
-
-    .detail-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.32rem;
-    }
-
-    .detail-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.25rem;
-      padding: 0.16rem 0.45rem;
-      background: rgba(18, 18, 28, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 4px;
-      font-family: var(--font-mono, "JetBrains Mono", monospace);
-      font-size: 0.72rem;
-      color: var(--text-primary, #F4F4F8);
-      max-width: 280px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .detail-chip-key {
-      color: var(--accent-cyan, #00F0FF);
-    }
-
-    /* Admin Liquid-Glass Modals */
-    .admin-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: var(--z-modal, 100);
-      background: rgba(5, 5, 7, 0.78);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
-    }
-
-    .modal-panel {
-      width: min(560px, 100%);
-      max-height: 90vh;
-      overflow-y: auto;
-      background: rgba(11, 11, 16, 0.9);
-      backdrop-filter: blur(var(--glass-blur, 20px));
-      -webkit-backdrop-filter: blur(var(--glass-blur, 20px));
-      border: var(--border-lime, 1px solid rgba(204, 255, 0, 0.55));
-      border-radius: 12px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14),
-                  0 24px 64px rgba(5, 5, 7, 0.75),
-                  0 0 36px rgba(124, 58, 237, 0.18);
-      padding: 1.35rem;
-    }
-
-    .modal-panel-wide {
-      width: min(680px, 100%);
-    }
-
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.75rem;
-      padding-bottom: 0.75rem;
-      margin-bottom: 1rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .modal-header h3 {
-      margin: 0;
-      font-family: var(--font-mono, "JetBrains Mono", monospace);
-      font-size: 0.92rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-primary, #F4F4F8);
-    }
-
-    .modal-close {
-      min-width: 44px;
-      min-height: 44px;
-      padding: 0.4rem 0.65rem;
-      background: rgba(18, 18, 28, 0.75);
-      border: var(--border-hard, 1px solid rgba(255, 255, 255, 0.16));
-      border-radius: 6px;
-      color: var(--text-primary, #F4F4F8);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .modal-close:hover {
-      border-color: var(--accent-lime, #CCFF00);
-      color: var(--accent-lime, #CCFF00);
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.65rem;
-      flex-wrap: wrap;
-      margin-top: 1rem;
-      padding-top: 0.85rem;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-
-    .subtext {
-      display: block;
-      font-size: 0.76rem;
-      color: var(--text-secondary, #9CA3AF);
-      font-family: var(--font-mono, "JetBrains Mono", monospace);
-    }
-
-    @media (max-width: 960px) {
-      .graph-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .filter-bar {
-        grid-template-columns: 1fr 1fr;
-      }
-    }
-
-    @media (max-width: 639px) {
-      .filter-bar {
-        grid-template-columns: 1fr;
-      }
-    }
-  </style>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=4" />
+  <link rel="stylesheet" href="/static/css/theme-override.css?v=4" />
 </head>
+
 <body>
-  <a href="#main-content" class="skip-link">Skip to main content</a>
-  <canvas id="hero-webgl-canvas" data-webgl-mode="ambient" aria-hidden="true"></canvas>
-  <div class="webgl-fallback-bg" aria-hidden="true"></div>
-  <div class="fx-noise-overlay" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="admin-menu-btn" class="menu-toggle-btn" type="button" aria-label="Open admin menu"
+        aria-expanded="false" aria-controls="admin-nav-drawer">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="square" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+        <span>Menu</span>
+      </button>
+      <div class="brand">
+        <span class="brand-badge">ENVISION</span>
+        <span class="brand-subtitle">ADMIN CONTROL</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="admin-live-status" class="status-telemetry"><span class="kicker-dot" aria-hidden="true"></span>LIVE //
+        5S</span>
+      <button id="refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+      <button id="logout-btn" class="btn btn-secondary btn-sm" type="button">Sign Out</button>
+    </div>
+  </header>
 
-  <header id="app-topbar" class="topbar"></header>
+  <div id="admin-nav-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <nav id="admin-nav-drawer" class="side-drawer" aria-label="Admin menu" aria-hidden="true">
+    <div class="side-drawer-header">
+      <span class="kicker kicker-primary" style="margin-bottom: 0;">
+        <span class="kicker-dot" aria-hidden="true"></span>
+        ADMIN MENU
+      </span>
+      <button id="admin-menu-close" class="drawer-close-btn" type="button" aria-label="Close menu">&times;</button>
+    </div>
+    <div class="side-drawer-links">
+      <button class="drawer-nav-item is-active" type="button" data-section="home" aria-current="page">
+        <span class="drawer-nav-num">01</span>
+        <span>Home</span>
+      </button>
+      <button class="drawer-nav-item" type="button" data-section="students">
+        <span class="drawer-nav-num">02</span>
+        <span>Student</span>
+      </button>
+      <button class="drawer-nav-item" type="button" data-section="volunteers">
+        <span class="drawer-nav-num">03</span>
+        <span>Volunteer</span>
+      </button>
+      <button class="drawer-nav-item drawer-nav-danger" type="button" data-section="reset">
+        <span class="drawer-nav-num">04</span>
+        <span>Reset</span>
+      </button>
+    </div>
+  </nav>
 
-  <main id="main-content" class="container" tabindex="-1">
-    <div class="page-header" id="sec-overview">
+  <main class="container">
+    <div class="page-header">
       <div>
         <div class="kicker kicker-primary">
           <span class="kicker-dot" aria-hidden="true"></span>
-          00 // TELEMETRY OVERVIEW
+          <span id="admin-page-kicker">01 // HOME &amp; LIVE GRAPH</span>
         </div>
-        <h1 class="admin-hero-title" data-split-text>Admin Competition Control</h1>
-        <p class="page-subtitle">Real-time college graph, immutable participation audit, user provisioning, and system telemetry.</p>
-      </div>
-      <div class="live-meta-row">
-        <span id="live-stream-pill" class="pill pill-neutral" role="status" aria-live="polite">STREAM: CONNECTING</span>
-        <span class="subtext" id="last-synced-label">Last synced: --</span>
-        <button id="open-totp-modal-btn" class="btn btn-secondary btn-sm" type="button" data-magnetic data-cursor="2FA">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          <span>Admin 2FA</span>
-        </button>
+        <h1 id="admin-page-title">College Competition Dashboard</h1>
+        <p id="admin-page-subtitle" class="page-subtitle">Live college graph, rankings, participation records, and
+          winner tracking.</p>
       </div>
     </div>
 
-    <nav class="admin-section-nav" aria-label="Admin section shortcuts">
-      <a class="admin-jump-link" href="#sec-live-graph" data-cursor="JUMP">01 // Live Graph</a>
-      <a class="admin-jump-link" href="#sec-participations" data-cursor="JUMP">02 // All The Details</a>
-      <a class="admin-jump-link" href="#sec-provisioning" data-cursor="JUMP">03 // User Provisioning</a>
-      <a class="admin-jump-link" href="#sec-audit-log" data-cursor="JUMP">04 // System Audit Log</a>
-    </nav>
+    <div id="admin-error" class="alert alert-error hidden" role="alert"></div>
+    <div id="admin-status" class="alert alert-success hidden" role="status"></div>
 
-    <div id="admin-error" class="alert alert-error hidden" role="alert" aria-live="assertive"></div>
-    <div id="winner-banner" class="alert alert-success hidden" role="status" aria-live="polite"></div>
+    <!-- ===================== SECTION 1: HOME (LIVE COLLEGE GRAPH) ===================== -->
+    <div id="section-home" class="admin-section-stack" data-section-panel="home">
+      <div id="winner-banner" class="alert alert-success hidden" role="status"></div>
 
-    <section class="stats-grid admin-kpi-grid" aria-label="Competition totals" data-stagger-group>
-      <div class="stat-card bento-card admin-kpi-tile admin-kpi-tile--lime" data-tilt data-cursor="METRIC">
-        <div class="stat-label">Participating Colleges</div>
-        <div class="stat-value tabular-nums" id="stat-colleges">0</div>
-      </div>
-      <div class="stat-card bento-card admin-kpi-tile admin-kpi-tile--cyan" data-tilt data-cursor="METRIC">
-        <div class="stat-label">Registered Students</div>
-        <div class="stat-value tabular-nums" id="stat-students">0</div>
-      </div>
-      <div class="stat-card bento-card admin-kpi-tile admin-kpi-tile--violet" data-tilt data-cursor="METRIC">
-        <div class="stat-label">Total Games</div>
-        <div class="stat-value tabular-nums" id="stat-games">0</div>
-      </div>
-      <div class="stat-card bento-card admin-kpi-tile admin-kpi-tile--lime" data-tilt data-cursor="METRIC">
-        <div class="stat-label">Valid Participations</div>
-        <div class="stat-value tabular-nums" id="stat-participations">0</div>
-      </div>
-      <div class="stat-card bento-card admin-kpi-tile admin-kpi-tile--cyan" data-tilt data-cursor="METRIC">
-        <div class="stat-label">Points Distributed</div>
-        <div class="stat-value tabular-nums" id="stat-points">0</div>
-      </div>
-    </section>
+      <section class="stats-grid" aria-label="Competition totals">
+        <div class="stat-card">
+          <div class="stat-label">Participating Colleges</div>
+          <div class="stat-value" id="stat-colleges">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Registered Students</div>
+          <div class="stat-value" id="stat-students">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Games</div>
+          <div class="stat-value" id="stat-games">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Valid Participations</div>
+          <div class="stat-value" id="stat-participations">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Points Distributed</div>
+          <div class="stat-value" id="stat-points">0</div>
+        </div>
+      </section>
 
-    <!-- 01 // LIVE GRAPH -->
-    <section class="card card-featured bento-card" id="sec-live-graph" aria-labelledby="live-graph-heading" data-reveal>
-      <div class="kicker kicker-primary">
-        <span class="kicker-dot" aria-hidden="true"></span>
-        01 // LIVE GRAPH &amp; STANDINGS
-      </div>
-      <div class="card-header">
-        <h2 id="live-graph-heading">Live College Graph</h2>
-        <div class="live-meta-row">
-          <span class="pill pill-winner" id="leader-highlight-pill">NO SCORES YET</span>
-          <span class="subtext" id="graph-updated-at">Updated: --</span>
-        </div>
-      </div>
-
-      <div class="status-breakdown-strip" aria-label="Live participation breakdown" data-stagger-group>
-        <div class="mini-metric admin-kpi-tile--lime" data-tilt data-cursor="VALID">
-          <div class="mini-metric-label">Valid Records</div>
-          <div class="mini-metric-val" id="sb-valid">0</div>
-        </div>
-        <div class="mini-metric admin-kpi-tile--cyan" data-tilt data-cursor="WINS">
-          <div class="mini-metric-label">Winner Awards</div>
-          <div class="mini-metric-val" id="sb-winners">0</div>
-        </div>
-        <div class="mini-metric admin-kpi-tile--violet" data-tilt data-cursor="PLAY">
-          <div class="mini-metric-label">Participant Awards</div>
-          <div class="mini-metric-val" id="sb-participants">0</div>
-        </div>
-        <div class="mini-metric" style="--tile-accent: var(--danger, #FF3366);" data-tilt data-cursor="AUDIT">
-          <div class="mini-metric-label">Reversed</div>
-          <div class="mini-metric-val" id="sb-reversed">0</div>
-        </div>
-      </div>
-
-      <div class="graph-grid">
-        <div class="graph-panel graph-panel-accent-cyan">
-          <div class="graph-panel-head">
-            <h3 class="graph-panel-title">College Leaderboard Bars</h3>
-            <span class="subtext">Winning college highlighted</span>
-          </div>
-          <div id="college-bar-chart" class="svg-chart-wrap" aria-live="polite" data-lenis-prevent>
-            <p class="muted">Loading college leaderboard graph...</p>
+      <section class="card card-featured card--navy">
+        <div class="kicker kicker-primary">01 // LIVE PERFORMANCE GRAPH</div>
+        <div class="card-header">
+          <h2>Live College Graph</h2>
+          <div class="inline-actions">
+            <span id="live-graph-updated" class="muted mono" style="font-size: 11px;">Waiting for data...</span>
+            <span class="pill pill-winner">AUTO-LIVE 5S</span>
           </div>
         </div>
-
-        <div class="graph-panel graph-panel-accent-violet">
-          <div class="graph-panel-head">
-            <h3 class="graph-panel-title">Participation Velocity (5m Buckets)</h3>
-            <span class="subtext" id="velocity-total-label">0 events</span>
-          </div>
-          <div id="velocity-bar-chart" class="svg-chart-wrap" data-lenis-prevent>
-            <p class="muted">Loading velocity data...</p>
-          </div>
+        <p class="card-copy">Shows real-time total points and participation count for every college. Leading college is
+          highlighted in gold.</p>
+        <div id="live-college-graph" class="live-graph-wrap">
+          <p class="muted">Loading live college graph...</p>
         </div>
-      </div>
+      </section>
 
-      <div class="graph-panel" style="margin-bottom: 1rem;">
-        <div class="graph-panel-head">
-          <h3 class="graph-panel-title">Game Turnout Breakdown</h3>
-          <span class="subtext">Winner vs Participant awards per game</span>
+      <section class="card card-featured card--light">
+        <div class="kicker kicker-primary">02 // STANDINGS</div>
+        <div class="card-header">
+          <h2>College Leaderboard</h2>
+          <span class="pill pill-winner">#1 HIGHLIGHTED</span>
         </div>
-        <div id="game-turnout-chart" class="svg-chart-wrap" data-lenis-prevent>
-          <p class="muted">Loading game turnout...</p>
-        </div>
-      </div>
-
-      <div class="table-wrap" aria-label="Accessible college leaderboard fallback table" data-lenis-prevent>
-        <table>
-          <thead>
-            <tr>
-              <th>Rank</th>
-              <th>College Name</th>
-              <th>Total Points</th>
-              <th>Participating Students</th>
-              <th>Game Participations</th>
-            </tr>
-          </thead>
-          <tbody id="college-leaderboard-tbody">
-            <tr><td colspan="5" class="muted">Loading college leaderboard...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 02 // PARTICIPATION AUDIT (ALL THE DETAILS) -->
-    <section class="card bento-card" id="sec-participations" aria-labelledby="all-details-heading" data-reveal>
-      <div class="kicker">02 // PARTICIPATION AUDIT</div>
-      <div class="card-header">
-        <h2 id="all-details-heading">All The Details — Individual Participation Records</h2>
-        <span class="subtext" id="participations-count-badge">0 records</span>
-      </div>
-      <p class="card-copy">
-        Immutable score adjustment ledger. Every VERIFY, CORRECT_SCORE, REVERSE, or RESTORE action requires an audited reason.
-      </p>
-
-      <form id="participations-filter-form" class="filter-bar" aria-label="Filter participation records">
-        <div class="filter-field">
-          <label for="filter-search">Search</label>
-          <input id="filter-search" type="search" placeholder="Student, email, college, game, volunteer..." />
-        </div>
-        <div class="filter-field">
-          <label for="filter-college">College</label>
-          <select id="filter-college">
-            <option value="">All Colleges</option>
-          </select>
-        </div>
-        <div class="filter-field">
-          <label for="filter-game">Game</label>
-          <select id="filter-game">
-            <option value="">All Games</option>
-          </select>
-        </div>
-        <div class="filter-field">
-          <label for="filter-status">Status</label>
-          <select id="filter-status">
-            <option value="">All Statuses</option>
-            <option value="valid">Valid</option>
-            <option value="reversed">Reversed</option>
-          </select>
-        </div>
-        <div class="btn-row">
-          <button class="btn btn-primary btn-sm" type="submit" data-magnetic data-cursor="APPLY">Apply</button>
-          <button id="filter-reset-btn" class="btn btn-secondary btn-sm" type="button" data-cursor="CLEAR">Clear</button>
-        </div>
-      </form>
-
-      <div class="table-wrap" data-lenis-prevent>
-        <table>
-          <thead>
-            <tr>
-              <th>Student</th>
-              <th>College</th>
-              <th>Game</th>
-              <th>Result</th>
-              <th>Points</th>
-              <th>Status</th>
-              <th>Volunteer</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="individual-records-tbody">
-            <tr><td colspan="8" class="muted">Loading participation records...</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="pagination-bar" aria-label="Participation pagination">
-        <span id="participations-page-info">Page 1 of 1 (0 total)</span>
-        <div class="pagination-actions">
-          <label for="participations-page-size" class="sr-only">Rows per page</label>
-          <select id="participations-page-size" style="width: auto; margin-bottom: 0;">
-            <option value="25">25 / page</option>
-            <option value="50" selected>50 / page</option>
-            <option value="100">100 / page</option>
-          </select>
-          <button id="participations-prev-btn" class="btn btn-secondary btn-sm page-btn" type="button" disabled>Previous</button>
-          <button id="participations-next-btn" class="btn btn-secondary btn-sm page-btn" type="button" disabled>Next</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- 03 // USER PROVISIONING -->
-    <section class="card bento-card" id="sec-provisioning" aria-labelledby="provisioning-heading" data-reveal>
-      <div class="kicker">03 // USER PROVISIONING</div>
-      <div class="card-header">
-        <h2 id="provisioning-heading">Accounts, Volunteers, Games, CC Codes &amp; Bulk CSV</h2>
-      </div>
-
-      <div class="tabs-bar" role="tablist" aria-label="Provisioning sections">
-        <button id="tab-btn-create" class="tab-btn" type="button" role="tab" aria-selected="true" aria-controls="panel-create" data-tab="create" data-cursor="TAB">Create Account</button>
-        <button id="tab-btn-volunteers" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-volunteers" data-tab="volunteers" data-cursor="TAB">Manage Accounts</button>
-        <button id="tab-btn-games" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-games" data-tab="games" data-cursor="TAB">Games</button>
-        <button id="tab-btn-cc" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-cc" data-tab="cc" data-cursor="TAB">CC Codes &amp; Colleges</button>
-        <button id="tab-btn-csv" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-csv" data-tab="csv" data-cursor="TAB">Bulk CSV Import</button>
-      </div>
-
-      <!-- Tab 1: Create Account -->
-      <div id="panel-create" role="tabpanel" aria-labelledby="tab-btn-create">
-        <div id="create-user-alert" class="alert hidden" role="status" aria-live="polite"></div>
-        <form id="create-user-form" class="grid-2">
-          <div>
-            <label for="new-role">Role</label>
-            <select id="new-role" required>
-              <option value="student">Student</option>
-              <option value="volunteer">Volunteer</option>
-            </select>
-
-            <label for="new-name">Full Name</label>
-            <input id="new-name" type="text" required minlength="2" placeholder="Full name" />
-
-            <label for="new-email">Email</label>
-            <input id="new-email" type="email" required placeholder="user@example.com" />
-
-            <label for="new-password">Password (min 8 chars)</label>
-            <input id="new-password" type="password" required minlength="8" placeholder="Minimum 8 characters" />
-          </div>
-
-          <div>
-            <div id="new-college-wrap">
-              <label for="new-college">College</label>
-              <select id="new-college"></select>
-
-              <div id="new-custom-college-wrap" class="hidden">
-                <label for="new-custom-college">Enter College Name</label>
-                <input id="new-custom-college" type="text" placeholder="Enter custom college name" />
-              </div>
-
-              <label for="new-cc-code">CC Code (Optional)</label>
-              <select id="new-cc-code">
-                <option value="">None / Default College CC</option>
-              </select>
-            </div>
-
-            <div id="new-games-wrap" class="hidden">
-              <label id="new-games-label">Assign Games (Volunteer)</label>
-              <div id="new-games-list" class="checkbox-grid" role="group" aria-labelledby="new-games-label" data-lenis-prevent></div>
-            </div>
-
-            <button id="create-user-submit" class="btn btn-primary" type="submit" data-magnetic data-cursor="CREATE">Create Account</button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Tab 2: Manage / Edit Volunteer & Student Accounts -->
-      <div id="panel-volunteers" class="hidden" role="tabpanel" aria-labelledby="tab-btn-volunteers">
-        <div class="filter-bar" style="grid-template-columns: minmax(200px, 1.5fr) minmax(150px, 1fr) auto;">
-          <div class="filter-field">
-            <label for="users-search">Search Directory</label>
-            <input id="users-search" type="search" placeholder="Search by name or email..." />
-          </div>
-          <div class="filter-field">
-            <label for="users-role-filter">Role Filter</label>
-            <select id="users-role-filter">
-              <option value="volunteer" selected>Volunteers</option>
-              <option value="student">Students</option>
-              <option value="">All Roles</option>
-            </select>
-          </div>
-          <button id="users-refresh-btn" class="btn btn-secondary btn-sm" type="button" data-magnetic data-cursor="FILTER">Filter</button>
-        </div>
-
-        <div class="table-wrap" data-lenis-prevent>
+        <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>College / Assigned Games</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th>Rank</th>
+                <th>College Name</th>
+                <th>Total Points</th>
+                <th>Participating Students</th>
+                <th>Game Participations</th>
               </tr>
             </thead>
-            <tbody id="users-directory-tbody">
-              <tr><td colspan="6" class="muted">Loading user directory...</td></tr>
+            <tbody id="college-leaderboard-tbody">
+              <tr>
+                <td colspan="5" class="muted">Loading college leaderboard...</td>
+              </tr>
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
-      <!-- Tab 3: Games CRUD Manager -->
-      <div id="panel-games" class="hidden" role="tabpanel" aria-labelledby="tab-btn-games">
-        <div id="games-alert" class="alert hidden" role="status" aria-live="polite"></div>
-        <form id="game-create-form" class="grid-2" style="margin-bottom: 1.25rem;">
+      <section class="card card--cobalt">
+        <div class="kicker">03 // PARTICIPATION AUDIT</div>
+        <div class="card-header">
+          <h2>Individual Participation Records (Audit &amp; Verification)</h2>
+        </div>
+        <p class="card-copy">Restricted to administrators for verification, score corrections, and reversals.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>College</th>
+                <th>Game</th>
+                <th>Result</th>
+                <th>Points</th>
+                <th>Status</th>
+                <th>Volunteer</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="individual-records-tbody">
+              <tr>
+                <td colspan="8" class="muted">Loading records...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================== SECTION 2: STUDENT & CC CODE MANAGEMENT ===================== -->
+    <div id="section-students" class="admin-section-stack hidden" data-section-panel="students">
+      <section class="card card-featured card--navy">
+        <div class="kicker kicker-primary">01 // ADMIN EXCLUSIVE</div>
+        <div class="card-header">
+          <h2>CC Code Management</h2>
+          <span class="pill pill-winner">ADMIN ONLY</span>
+        </div>
+        <p class="card-copy">Create, update, or delete Contingent / College (CC) codes shown in the Student registration
+          dropdown.</p>
+        <div id="cc-alert" class="alert hidden" role="status"></div>
+        <form id="create-cc-form" class="form-row-inline">
+          <div>
+            <label for="cc-name-input">CC Name</label>
+            <input id="cc-name-input" type="text" required minlength="2" maxlength="255"
+              placeholder="e.g. TSDC Contingent" />
+          </div>
+          <div>
+            <label for="cc-code-input">CC Code (optional)</label>
+            <input id="cc-code-input" type="text" maxlength="64" placeholder="Auto-generated if blank (e.g. CC-TSDC)"
+              class="input-mono" />
+          </div>
+          <div class="form-inline-btn-wrap">
+            <button class="btn btn-primary" type="submit">Add CC Code</button>
+          </div>
+        </form>
+        <div class="table-wrap" style="margin-top: 1.25rem;">
+          <table>
+            <thead>
+              <tr>
+                <th>CC Name</th>
+                <th>CC Code</th>
+                <th>Students</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="cc-codes-tbody">
+              <tr>
+                <td colspan="4" class="muted">Loading CC codes...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card card--light">
+        <div class="kicker kicker-primary">02 // STUDENT DIRECTORY</div>
+        <div class="card-header">
+          <h2>Registered Students</h2>
+          <span id="students-count-pill" class="pill pill-neutral">0 STUDENTS</span>
+        </div>
+        <p class="card-copy">Complete student details with admin controls to reassign College or CC Code.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sr No</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Phone No</th>
+                <th>College</th>
+                <th>CC Code</th>
+                <th>QR Token</th>
+                <th>Games</th>
+                <th>Points</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="admin-students-tbody">
+              <tr>
+                <td colspan="10" class="muted">Loading students...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================== SECTION 3: VOLUNTEER & LIVE AUDIT LOG ===================== -->
+    <div id="section-volunteers" class="admin-section-stack hidden" data-section-panel="volunteers">
+      <section class="card card-featured card--navy">
+        <div class="kicker kicker-primary">01 // CREATE VOLUNTEER ACCOUNT</div>
+        <div class="card-header">
+          <h2>Create Volunteer</h2>
+          <span class="pill pill-winner">ADMIN ONLY</span>
+        </div>
+        <p class="card-copy">Enter Full Name, Email, and Password to provision a volunteer account. A confirmation
+          pop-up will display the created account details.</p>
+        <div id="create-volunteer-alert" class="alert hidden" role="status"></div>
+        <form id="create-volunteer-form" class="grid-2">
+          <div>
+            <label for="vol-name">Full Name</label>
+            <input id="vol-name" type="text" required minlength="2" maxlength="255" placeholder="e.g. Rohan Verma" />
+
+            <label for="vol-email">Email</label>
+            <input id="vol-email" type="email" required placeholder="volunteer@envision.edu" />
+          </div>
+          <div>
+            <label for="vol-password">Password (min 6 chars)</label>
+            <input id="vol-password" type="password" required minlength="6" placeholder="Create password" />
+
+            <label for="vol-games">Assign Games (optional — hold Ctrl/Cmd for multiple)</label>
+            <select id="vol-games" multiple class="select-multi"></select>
+          </div>
+          <div class="grid-span-full">
+            <button id="create-volunteer-btn" class="btn btn-primary" type="submit">Create Volunteer Account</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card card--navy">
+        <div class="kicker kicker-primary">01B // ASSIGNABLE GAMES (CRUD)</div>
+        <div class="card-header">
+          <h2>Manage Games</h2>
+          <div class="inline-actions">
+            <span id="games-count-pill" class="pill pill-neutral">0 GAMES</span>
+            <span class="pill pill-winner">ADMIN ONLY</span>
+          </div>
+        </div>
+        <p class="card-copy">Create, read, edit, update, or delete games available in the Assign Games lists.</p>
+        <div id="games-alert" class="alert hidden" role="status"></div>
+        <form id="create-game-form" class="grid-2">
           <div>
             <label for="game-name-input">Game Name</label>
-            <input id="game-name-input" type="text" required minlength="2" maxlength="120" placeholder="e.g. Cyber Capture The Flag" />
-
-            <label for="game-category-input">Category</label>
-            <input id="game-category-input" type="text" required maxlength="60" value="General" placeholder="e.g. Technical, Esports, Debate" />
-
-            <label for="game-description-input">Description (Optional)</label>
-            <input id="game-description-input" type="text" maxlength="500" placeholder="Short rules or scoring description" />
+            <input id="game-name-input" type="text" required minlength="2" maxlength="255"
+              placeholder="e.g. Chess Championship" />
           </div>
           <div>
-            <label for="game-winner-points-input">Winner Points</label>
-            <input id="game-winner-points-input" type="number" min="0" max="1000" value="10" required />
-
-            <label for="game-participant-points-input">Participant Points</label>
-            <input id="game-participant-points-input" type="number" min="0" max="1000" value="5" required />
-
-            <label for="game-active-input">Initial Status</label>
-            <select id="game-active-input">
-              <option value="true" selected>Active</option>
-              <option value="false">Inactive</option>
-            </select>
-
-            <button id="game-create-submit" class="btn btn-primary btn-sm" type="submit" data-magnetic data-cursor="ADD">Add Game</button>
+            <label for="game-category-input">Category</label>
+            <input id="game-category-input" type="text" required maxlength="100"
+              placeholder="e.g. Sports, Tech, Academics" />
+          </div>
+          <div class="grid-span-full">
+            <label for="game-desc-input">Description (optional)</label>
+            <input id="game-desc-input" type="text" maxlength="500"
+              placeholder="Short description of the game or event rules" />
+          </div>
+          <div class="grid-span-full">
+            <button id="create-game-btn" class="btn btn-primary" type="submit">Add Game</button>
           </div>
         </form>
-
-        <div class="table-wrap" data-lenis-prevent>
+        <div class="table-wrap" style="margin-top: 1.25rem;">
           <table>
             <thead>
               <tr>
-                <th>Game</th>
+                <th>Sr No</th>
+                <th>Game Name</th>
                 <th>Category</th>
-                <th>Points (W / P)</th>
-                <th>Usage</th>
-                <th>Status</th>
+                <th>Description</th>
+                <th>Volunteers</th>
+                <th>Scans</th>
                 <th>Actions</th>
               </tr>
             </thead>
-            <tbody id="games-tbody">
-              <tr><td colspan="6" class="muted">Loading games...</td></tr>
+            <tbody id="admin-games-tbody">
+              <tr>
+                <td colspan="7" class="muted">Loading games...</td>
+              </tr>
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
-      <!-- Tab 4: CC Code Manager & College Registry -->
-      <div id="panel-cc" class="hidden" role="tabpanel" aria-labelledby="tab-btn-cc">
-        <div class="grid-2">
-          <div>
-            <h3 class="graph-panel-title" style="margin-bottom: 0.75rem;">CC Code Manager</h3>
-            <div id="cc-alert" class="alert hidden" role="status"></div>
-            <form id="cc-create-form" style="margin-bottom: 1rem;">
-              <label for="cc-code-input">New CC Code</label>
-              <input id="cc-code-input" class="input-mono" type="text" required minlength="2" maxlength="64" placeholder="e.g. CC-AIT-01" />
-
-              <label for="cc-college-input">College Label (Optional)</label>
-              <input id="cc-college-input" type="text" maxlength="255" placeholder="Associated college name" />
-
-              <button class="btn btn-primary btn-sm" type="submit" data-magnetic data-cursor="ADD">Add CC Code</button>
-            </form>
-
-            <div class="table-wrap" data-lenis-prevent>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Code</th>
-                    <th>College Label</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody id="cc-codes-tbody">
-                  <tr><td colspan="4" class="muted">Loading CC codes...</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div>
-            <h3 class="graph-panel-title" style="margin-bottom: 0.75rem;">College Registry &amp; Custom Approvals</h3>
-            <div id="college-alert" class="alert hidden" role="status"></div>
-            <form id="college-create-form" style="margin-bottom: 1rem;">
-              <label for="college-name-input">College Name</label>
-              <input id="college-name-input" type="text" required minlength="2" placeholder="Canonical college name" />
-
-              <label for="college-code-input">College Code</label>
-              <input id="college-code-input" class="input-mono" type="text" required minlength="2" maxlength="64" placeholder="e.g. AIT" />
-
-              <label for="college-cc-input">Default CC Code (Optional)</label>
-              <input id="college-cc-input" class="input-mono" type="text" maxlength="64" placeholder="e.g. CC-AIT" />
-
-              <button class="btn btn-primary btn-sm" type="submit" data-magnetic data-cursor="ADD">Add College</button>
-            </form>
-
-            <div class="table-wrap" data-lenis-prevent>
-              <table>
-                <thead>
-                  <tr>
-                    <th>College</th>
-                    <th>Code / CC</th>
-                    <th>Type</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody id="colleges-tbody">
-                  <tr><td colspan="4" class="muted">Loading colleges...</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
+      <section class="card card--light">
+        <div class="kicker kicker-primary">02 // VOLUNTEER ACCOUNT MANAGEMENT &amp; SCAN TOTALS</div>
+        <div class="card-header">
+          <h2>Volunteer Accounts &amp; Scan Summary</h2>
+          <span id="volunteers-count-pill" class="pill pill-neutral">0 VOLUNTEERS</span>
         </div>
-      </div>
+        <p class="card-copy">Only Administrators can edit volunteer details, reset passwords, change status, or reassign
+          games.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sr No</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Assigned Games</th>
+                <th>Total Scans</th>
+                <th>Valid</th>
+                <th>Reversed</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="admin-volunteers-tbody">
+              <tr>
+                <td colspan="9" class="muted">Loading volunteers...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-      <!-- Tab 4: Bulk CSV Import -->
-      <div id="panel-csv" class="hidden" role="tabpanel" aria-labelledby="tab-btn-csv">
-        <div id="csv-import-alert" class="alert hidden" role="status" aria-live="polite"></div>
+      <section class="card card--cobalt">
+        <div class="kicker">03 // LIVE AUDIT LOG — QR SCAN RECORDS</div>
+        <div class="card-header">
+          <h2>Complete Student QR Scan Records</h2>
+          <span class="pill pill-winner">LIVE 5S</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Volunteer</th>
+                <th>Student</th>
+                <th>Email</th>
+                <th>College</th>
+                <th>Game</th>
+                <th>Result</th>
+                <th>Marks</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="volunteer-audit-scans-tbody">
+              <tr>
+                <td colspan="9" class="muted">Loading scan records...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card card--light">
+        <div class="kicker">04 // SYSTEM AUDIT TRAIL</div>
+        <div class="card-header">
+          <h2>Admin &amp; Activity Audit Logs</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Entity</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="audit-logs-tbody">
+              <tr>
+                <td colspan="5" class="muted">Loading audit logs...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================== SECTION 4: RESET NAVIGATION ===================== -->
+    <div id="section-reset" class="admin-section-stack hidden" data-section-panel="reset">
+      <section class="card card-featured card--danger-panel">
+        <div class="kicker kicker-primary">01 // EVENT RESET CONTROL</div>
+        <div class="card-header">
+          <h2>Reset Competition Data</h2>
+          <span class="pill pill-invalid">HIGH IMPACT</span>
+        </div>
         <p class="card-copy">
-          Import up to 2,000 students or volunteers in a single atomic batch. Required columns:
-          <code>full_name,email,password</code> and <code>college_code</code> (or <code>college_id</code> / <code>college_name</code>) for students; optional <code>role</code>, <code>cc_code</code>, <code>game_ids</code>.
+          Review the complete Student and Volunteer details below before resetting. Resetting clears all recorded
+          participations, marks, and prior audit logs while keeping accounts, colleges, CC codes, and games intact.
         </p>
-        <form id="csv-import-form">
-          <div class="grid-2">
-            <div>
-              <label for="csv-file-input">Upload CSV File</label>
-              <input id="csv-file-input" type="file" accept=".csv,text/csv" />
-              <div class="btn-row" style="margin-bottom: 1rem;">
-                <button id="csv-sample-btn" class="btn btn-secondary btn-sm" type="button" data-magnetic data-cursor="CSV">Download Sample CSV</button>
-              </div>
-            </div>
-            <div>
-              <label for="csv-text-input">Or Paste CSV Rows (Max 2,000 rows)</label>
-              <textarea id="csv-text-input" class="input-mono" rows="6" placeholder="full_name,email,password,role,college_code,cc_code&#10;Riya Patel,riya@ait.edu,Student@2026,student,AIT,CC-AIT"></textarea>
-            </div>
-          </div>
-          <button id="csv-import-submit" class="btn btn-primary" type="submit" data-magnetic data-cursor="IMPORT">Import CSV Batch</button>
-        </form>
-
-        <div id="csv-report-box" class="hidden" style="margin-top: 1rem;">
-          <div class="status-breakdown-strip">
-            <div class="mini-metric admin-kpi-tile--cyan">
-              <div class="mini-metric-label">Total Rows</div>
-              <div class="mini-metric-val" id="csv-stat-total">0</div>
-            </div>
-            <div class="mini-metric admin-kpi-tile--lime">
-              <div class="mini-metric-label">Created</div>
-              <div class="mini-metric-val" id="csv-stat-created">0</div>
-            </div>
-            <div class="mini-metric admin-kpi-tile--violet">
-              <div class="mini-metric-label">Skipped (Duplicate)</div>
-              <div class="mini-metric-val" id="csv-stat-skipped">0</div>
-            </div>
-            <div class="mini-metric" style="--tile-accent: var(--danger, #FF3366);">
-              <div class="mini-metric-label">Errors</div>
-              <div class="mini-metric-val" id="csv-stat-errors">0</div>
-            </div>
-          </div>
-          <div id="csv-errors-wrap" class="table-wrap hidden" data-lenis-prevent>
-            <table>
-              <thead>
-                <tr>
-                  <th>Row #</th>
-                  <th>Email</th>
-                  <th>Validation Error</th>
-                </tr>
-              </thead>
-              <tbody id="csv-errors-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 04 // SYSTEM AUDIT LOG -->
-    <section class="card bento-card" id="sec-audit-log" aria-labelledby="audit-log-heading" data-reveal>
-      <div class="kicker">04 // SYSTEM AUDIT LOG</div>
-      <div class="card-header">
-        <h2 id="audit-log-heading">Volunteer Scan Summary &amp; Immutable Audit Log</h2>
-      </div>
-
-      <h3 class="graph-panel-title" style="margin-bottom: 0.65rem;">Volunteer Scan Activity Totals</h3>
-      <div id="volunteer-scan-summary-grid" class="scan-summary-grid" aria-live="polite">
-        <p class="muted">Loading volunteer scan summary...</p>
-      </div>
-
-      <form id="audit-filter-form" class="filter-bar" style="grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) minmax(120px, 0.7fr) auto;">
-        <div class="filter-field">
-          <label for="audit-action-filter">Action Filter</label>
-          <select id="audit-action-filter">
-            <option value="">All Actions</option>
-            <option value="QR_VERIFIED">QR_VERIFIED</option>
-            <option value="QR_REJECTED">QR_REJECTED</option>
-            <option value="PARTICIPATION_RECORDED">PARTICIPATION_RECORDED</option>
-            <option value="PARTICIPATION_REJECTED">PARTICIPATION_REJECTED</option>
-            <option value="PARTICIPATION_VERIFY">PARTICIPATION_VERIFY</option>
-            <option value="PARTICIPATION_CORRECT_SCORE">PARTICIPATION_CORRECT_SCORE</option>
-            <option value="PARTICIPATION_REVERSE">PARTICIPATION_REVERSE</option>
-            <option value="PARTICIPATION_RESTORE">PARTICIPATION_RESTORE</option>
-            <option value="USER_PROVISIONED">USER_PROVISIONED</option>
-            <option value="USER_UPDATED">USER_UPDATED</option>
-            <option value="USERS_BULK_IMPORTED">USERS_BULK_IMPORTED</option>
-            <option value="CC_CODE_CREATED">CC_CODE_CREATED</option>
-            <option value="CC_CODE_UPDATED">CC_CODE_UPDATED</option>
-            <option value="COLLEGE_CREATED">COLLEGE_CREATED</option>
-            <option value="COLLEGE_UPDATED">COLLEGE_UPDATED</option>
-            <option value="COLLEGE_MERGED">COLLEGE_MERGED</option>
-            <option value="AUDIT_MODE_TOGGLED">AUDIT_MODE_TOGGLED</option>
-            <option value="LOGIN_SUCCESS">LOGIN_SUCCESS</option>
-            <option value="SIGN_OUT">SIGN_OUT</option>
-            <option value="SYSTEM_RESET">SYSTEM_RESET</option>
-          </select>
-        </div>
-        <div class="filter-field">
-          <label for="audit-actor-filter">Volunteer / Actor</label>
-          <select id="audit-actor-filter">
-            <option value="">All Actors</option>
-          </select>
-        </div>
-        <div class="filter-field">
-          <label for="audit-limit-select">Page Size</label>
-          <select id="audit-limit-select">
-            <option value="25">25 rows</option>
-            <option value="50" selected>50 rows</option>
-            <option value="100">100 rows</option>
-          </select>
-        </div>
         <div class="btn-row">
-          <button class="btn btn-primary btn-sm" type="submit" data-magnetic data-cursor="FILTER">Filter</button>
-          <button id="audit-filter-clear-btn" class="btn btn-secondary btn-sm" type="button" data-cursor="RESET">Reset</button>
+          <button id="open-reset-modal-btn" class="btn btn-danger btn-lg" type="button">Reset Event Data</button>
         </div>
-      </form>
+      </section>
 
-      <div class="table-wrap" data-lenis-prevent>
-        <table>
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>Actor</th>
-              <th>Action</th>
-              <th>Entity</th>
-              <th>Details</th>
-            </tr>
-          </thead>
-          <tbody id="audit-logs-tbody">
-            <tr><td colspan="5" class="muted">Loading audit logs...</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="pagination-bar" aria-label="Audit log cursor pagination">
-        <span id="audit-page-info">Latest records</span>
-        <div class="pagination-actions">
-          <button id="audit-prev-btn" class="btn btn-secondary btn-sm page-btn" type="button" disabled>Newer</button>
-          <button id="audit-next-btn" class="btn btn-secondary btn-sm page-btn" type="button" disabled>Older</button>
+      <section class="card card--light">
+        <div class="kicker">02 // COMPLETE STUDENT DETAILS</div>
+        <div class="card-header">
+          <h2>All Registered Students</h2>
+          <span id="reset-students-count" class="pill pill-neutral">0 STUDENTS</span>
         </div>
-      </div>
-    </section>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sr No</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Phone No</th>
+                <th>College</th>
+                <th>CC Code</th>
+                <th>QR Token</th>
+                <th>Games</th>
+                <th>Points</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="reset-students-tbody">
+              <tr>
+                <td colspan="10" class="muted">Loading student details...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card card--cobalt">
+        <div class="kicker">03 // COMPLETE VOLUNTEER DETAILS</div>
+        <div class="card-header">
+          <h2>All Registered Volunteers</h2>
+          <span id="reset-volunteers-count" class="pill pill-neutral">0 VOLUNTEERS</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sr No</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Assigned Games</th>
+                <th>Total Scans</th>
+                <th>Valid</th>
+                <th>Reversed</th>
+                <th>Status</th>
+                <th>Created At</th>
+              </tr>
+            </thead>
+            <tbody id="reset-volunteers-tbody">
+              <tr>
+                <td colspan="9" class="muted">Loading volunteer details...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   </main>
 
-  <!-- Modal 1: Participation Adjustment Reason Modal -->
-  <div id="adjust-modal" class="admin-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="adjust-modal-title">
-    <div class="modal-panel" data-lenis-prevent>
-      <div class="modal-header">
-        <h3 id="adjust-modal-title">Adjust Participation Record</h3>
-        <button class="modal-close" type="button" data-close-modal="adjust-modal" data-cursor="CLOSE" aria-label="Close modal">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
+  <!-- ===================== MODALS ===================== -->
+  <!-- Volunteer Creation Confirmation Pop-up -->
+  <div id="modal-volunteer-created" class="env-modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="modal-vol-created-title">
+    <div class="env-modal">
+      <div class="kicker kicker-primary">ACCOUNT PROVISIONED</div>
+      <h2 id="modal-vol-created-title">Volunteer Account Created Successfully</h2>
+      <p class="card-copy">Share these credentials securely with the volunteer. The password is only shown once right
+        here.</p>
+      <div class="detail-list">
+        <span class="detail-label">Full Name</span>
+        <span class="detail-value" id="created-vol-name">—</span>
+
+        <span class="detail-label">Email</span>
+        <span class="detail-value mono" id="created-vol-email">—</span>
+
+        <span class="detail-label">Password</span>
+        <span class="detail-value mono" id="created-vol-password">—</span>
+
+        <span class="detail-label">Role</span>
+        <span class="detail-value">Volunteer</span>
+
+        <span class="detail-label">Assigned Games</span>
+        <span class="detail-value" id="created-vol-games">—</span>
       </div>
-      <div id="adjust-modal-error" class="alert alert-error hidden" role="alert"></div>
-      <div id="adjust-record-summary" class="detail-list"></div>
-      <form id="adjust-modal-form">
-        <input id="adjust-participation-id" type="hidden" />
-        <label for="adjust-action-select">Adjustment Action</label>
-        <select id="adjust-action-select" required>
-          <option value="VERIFY">VERIFY (Audit Confirmation)</option>
-          <option value="CORRECT_SCORE">CORRECT_SCORE (Change Winner / Participant)</option>
-          <option value="REVERSE">REVERSE (Invalidate Record)</option>
-          <option value="RESTORE">RESTORE (Re-activate Record)</option>
+      <div class="env-modal-actions env-modal-actions-end">
+        <button id="close-vol-created-btn" class="btn btn-primary" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit CC Code Modal -->
+  <div id="modal-edit-cc" class="env-modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="modal-edit-cc-title">
+    <div class="env-modal">
+      <div class="kicker kicker-primary">ADMIN EXCLUSIVE</div>
+      <h2 id="modal-edit-cc-title">Edit CC Code</h2>
+      <form id="edit-cc-form">
+        <input id="edit-cc-id" type="hidden" />
+        <label for="edit-cc-name">CC Name</label>
+        <input id="edit-cc-name" type="text" required minlength="2" maxlength="255" />
+
+        <label for="edit-cc-code">CC Code</label>
+        <input id="edit-cc-code" type="text" required minlength="2" maxlength="64" class="input-mono" />
+
+        <div class="env-modal-actions">
+          <button class="btn btn-primary" type="submit">Save Changes</button>
+          <button id="cancel-edit-cc-btn" class="btn btn-secondary" type="button">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Student Modal -->
+  <div id="modal-edit-student" class="env-modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="modal-edit-student-title">
+    <div class="env-modal">
+      <div class="kicker kicker-primary">ADMIN EXCLUSIVE</div>
+      <h2 id="modal-edit-student-title">Edit Student Assignment</h2>
+      <p id="edit-student-meta" class="card-copy"></p>
+      <form id="edit-student-form">
+        <input id="edit-student-id" type="hidden" />
+        <label for="edit-student-college">College</label>
+        <select id="edit-student-college" required></select>
+
+        <label for="edit-student-cc">CC Code</label>
+        <select id="edit-student-cc"></select>
+
+        <div class="env-modal-actions">
+          <button class="btn btn-primary" type="submit">Save Changes</button>
+          <button id="cancel-edit-student-btn" class="btn btn-secondary" type="button">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Volunteer Modal -->
+  <div id="modal-edit-volunteer" class="env-modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="modal-edit-vol-title">
+    <div class="env-modal">
+      <div class="kicker kicker-primary">ADMIN EXCLUSIVE</div>
+      <h2 id="modal-edit-vol-title">Edit Volunteer Account</h2>
+      <form id="edit-volunteer-form">
+        <input id="edit-vol-id" type="hidden" />
+        <label for="edit-vol-name">Full Name</label>
+        <input id="edit-vol-name" type="text" required minlength="2" maxlength="255" />
+
+        <label for="edit-vol-email">Email</label>
+        <input id="edit-vol-email" type="email" required />
+
+        <label for="edit-vol-password">New Password (leave blank to keep current)</label>
+        <input id="edit-vol-password" type="password" minlength="6" placeholder="Optional new password" />
+
+        <label for="edit-vol-active">Account Status</label>
+        <select id="edit-vol-active">
+          <option value="true">Active</option>
+          <option value="false">Disabled</option>
         </select>
 
-        <div id="adjust-result-wrap" class="hidden">
-          <label for="adjust-result-select">Result</label>
-          <select id="adjust-result-select">
-            <option value="winner">Winner (10 pts)</option>
-            <option value="participant">Participant (5 pts)</option>
-          </select>
-        </div>
+        <label for="edit-vol-games">Assigned Games (hold Ctrl/Cmd for multiple)</label>
+        <select id="edit-vol-games" multiple class="select-multi"></select>
 
-        <label for="adjust-reason-input">Audited Reason (minimum 3 characters)</label>
-        <textarea id="adjust-reason-input" rows="3" required minlength="3" maxlength="500" placeholder="Enter verification note or reason for score correction/reversal..."></textarea>
-
-        <div class="modal-actions">
-          <button class="btn btn-secondary" type="button" data-close-modal="adjust-modal">Cancel</button>
-          <button id="adjust-submit-btn" class="btn btn-primary" type="submit" data-magnetic data-cursor="COMMIT">Commit Adjustment</button>
+        <div class="env-modal-actions">
+          <button class="btn btn-primary" type="submit">Save Changes</button>
+          <button id="cancel-edit-vol-btn" class="btn btn-secondary" type="button">Cancel</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal 2: Created Account Confirmation Pop-up -->
-  <div id="user-created-modal" class="admin-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="user-created-title">
-    <div class="modal-panel" data-lenis-prevent>
-      <div class="modal-header">
-        <h3 id="user-created-title">Account Provisioned Successfully</h3>
-        <button class="modal-close" type="button" data-close-modal="user-created-modal" data-cursor="CLOSE" aria-label="Close modal">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-      <div class="alert alert-success" role="status">
-        Account created and recorded in the immutable audit log.
-      </div>
-      <div id="user-created-details" class="detail-list"></div>
-      <div class="modal-actions">
-        <button id="copy-created-details-btn" class="btn btn-secondary" type="button" data-cursor="COPY">Copy Details</button>
-        <button class="btn btn-primary" type="button" data-close-modal="user-created-modal" data-magnetic data-cursor="DONE">Done</button>
-      </div>
-    </div>
-  </div>
+  <!-- Edit Game Modal -->
+  <div id="modal-edit-game" class="env-modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="modal-edit-game-title">
+    <div class="env-modal">
+      <div class="kicker kicker-primary">ADMIN EXCLUSIVE</div>
+      <h2 id="modal-edit-game-title">Edit / Update Game</h2>
+      <form id="edit-game-form">
+        <input id="edit-game-id" type="hidden" />
+        <label for="edit-game-name">Game Name</label>
+        <input id="edit-game-name" type="text" required minlength="2" maxlength="255" />
 
-  <!-- Modal 3: Edit Volunteer / User Account -->
-  <div id="edit-user-modal" class="admin-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-user-title">
-    <div class="modal-panel modal-panel-wide" data-lenis-prevent>
-      <div class="modal-header">
-        <h3 id="edit-user-title">Edit Account Details</h3>
-        <button class="modal-close" type="button" data-close-modal="edit-user-modal" data-cursor="CLOSE" aria-label="Close modal">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-      <div id="edit-user-error" class="alert alert-error hidden" role="alert"></div>
-      <form id="edit-user-form">
-        <input id="edit-user-id" type="hidden" />
-        <input id="edit-user-role" type="hidden" />
-        <div class="grid-2">
-          <div>
-            <label for="edit-user-name">Full Name</label>
-            <input id="edit-user-name" type="text" required minlength="2" />
+        <label for="edit-game-category">Category</label>
+        <input id="edit-game-category" type="text" required maxlength="100" />
 
-            <label for="edit-user-email">Email</label>
-            <input id="edit-user-email" type="email" required />
-          </div>
-          <div>
-            <label for="edit-user-password">Reset Password (leave blank to keep)</label>
-            <input id="edit-user-password" type="password" minlength="8" placeholder="Optional new password (min 8 chars)" />
+        <label for="edit-game-desc">Description (optional)</label>
+        <input id="edit-game-desc" type="text" maxlength="500" />
 
-            <label for="edit-user-active">Account Status</label>
-            <select id="edit-user-active">
-              <option value="true">Active</option>
-              <option value="false">Suspended (Revokes Sessions)</option>
-            </select>
-          </div>
-        </div>
-
-        <div id="edit-user-college-wrap" class="hidden">
-          <label for="edit-user-college">College</label>
-          <select id="edit-user-college"></select>
-        </div>
-
-        <div id="edit-user-games-wrap" class="hidden">
-          <label id="edit-user-games-label">Assigned Games</label>
-          <div id="edit-user-games-list" class="checkbox-grid" role="group" aria-labelledby="edit-user-games-label" data-lenis-prevent></div>
-        </div>
-
-        <div class="modal-actions">
-          <button class="btn btn-secondary" type="button" data-close-modal="edit-user-modal">Cancel</button>
-          <button id="edit-user-submit-btn" class="btn btn-primary" type="submit" data-magnetic data-cursor="SAVE">Save Changes</button>
+        <div class="env-modal-actions">
+          <button class="btn btn-primary" type="submit">Save Changes</button>
+          <button id="cancel-edit-game-btn" class="btn btn-secondary" type="button">Cancel</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal 4: Merge Custom College -->
-  <div id="merge-college-modal" class="admin-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="merge-college-title">
-    <div class="modal-panel" data-lenis-prevent>
-      <div class="modal-header">
-        <h3 id="merge-college-title">Merge Custom College</h3>
-        <button class="modal-close" type="button" data-close-modal="merge-college-modal" data-cursor="CLOSE" aria-label="Close modal">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
+  <!-- Reset Confirmation Modal: CONFIRM on LEFT, DENY on RIGHT -->
+  <div id="modal-reset-confirm" class="env-modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="modal-reset-title">
+    <div class="env-modal env-modal-danger">
+      <div class="kicker kicker-primary">RESET CONFIRMATION</div>
+      <h2 id="modal-reset-title">Are You Sure You Want to Reset?</h2>
+      <p class="card-copy">
+        This action will permanently clear all participation records, college scores, and prior audit logs.
+        Student and volunteer accounts, colleges, CC codes, and games will remain intact.
+      </p>
+      <div class="env-modal-actions modal-actions-confirm">
+        <button id="reset-confirm-btn" class="btn btn-danger btn-lg" type="button">CONFIRM</button>
+        <button id="reset-deny-btn" class="btn btn-secondary btn-lg" type="button">DENY</button>
       </div>
-      <div id="merge-college-error" class="alert alert-error hidden" role="alert"></div>
-      <p class="card-copy" id="merge-college-copy"></p>
-      <form id="merge-college-form">
-        <input id="merge-source-id" type="hidden" />
-        <label for="merge-target-select">Target Canonical College</label>
-        <select id="merge-target-select" required></select>
-        <div class="modal-actions">
-          <button class="btn btn-secondary" type="button" data-close-modal="merge-college-modal">Cancel</button>
-          <button class="btn btn-primary" type="submit" data-magnetic data-cursor="MERGE">Merge Students</button>
-        </div>
-      </form>
     </div>
   </div>
 
-  <!-- Modal 5: Admin TOTP 2FA Setup -->
-  <div id="totp-modal" class="admin-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="totp-modal-title">
-    <div class="modal-panel" data-lenis-prevent>
-      <div class="modal-header">
-        <h3 id="totp-modal-title">Admin 2FA (RFC 6238 TOTP)</h3>
-        <button class="modal-close" type="button" data-close-modal="totp-modal" data-cursor="CLOSE" aria-label="Close modal">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-      <div id="totp-alert" class="alert hidden" role="status"></div>
-      <p class="card-copy">Enroll an authenticator app (TOTP) required for high-safety Reset operations.</p>
-      <div id="totp-secret-box" class="detail-list hidden"></div>
-      <div class="btn-row" style="margin-bottom: 1rem;">
-        <button id="totp-generate-btn" class="btn btn-secondary" type="button" data-magnetic data-cursor="GEN">Generate TOTP Secret</button>
-      </div>
-      <form id="totp-confirm-form">
-        <label for="totp-code-input">6-Digit Authenticator Code</label>
-        <input id="totp-code-input" class="input-mono" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="123456" required />
-        <div class="modal-actions">
-          <button class="btn btn-secondary" type="button" data-close-modal="totp-modal">Close</button>
-          <button class="btn btn-primary" type="submit" data-magnetic data-cursor="VERIFY">Verify &amp; Enable 2FA</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal 6: Delete Game Confirmation -->
-  <div id="delete-game-modal" class="admin-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-game-title">
-    <div class="modal-panel" data-lenis-prevent>
-      <div class="modal-header">
-        <h3 id="delete-game-title">Confirm Game Deletion</h3>
-        <button class="modal-close" type="button" data-close-modal="delete-game-modal" data-cursor="CLOSE" aria-label="Close modal">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-      <div id="delete-game-error" class="alert alert-error hidden" role="alert"></div>
-      <p class="card-copy" id="delete-game-copy">Are you sure you want to delete this game?</p>
-      <div id="delete-game-summary" class="detail-list"></div>
-      <form id="delete-game-form">
-        <input id="delete-game-id" type="hidden" />
-        <div class="modal-actions">
-          <button class="btn btn-secondary" type="button" data-close-modal="delete-game-modal">Cancel</button>
-          <button id="delete-game-confirm-btn" class="btn btn-danger" type="submit" data-magnetic data-cursor="DELETE">Delete Game</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <script type="module" src="/static/js/admin.js"></script>
-  <script type="module" src="/static/js/fx/boot.js"></script>
+  <script type="module" src="/static/js/admin.js?v=4"></script>
 </body>
+
 </html>

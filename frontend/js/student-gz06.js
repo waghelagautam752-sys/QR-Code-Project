@@ -53,47 +53,16 @@
     </div>
   `;
 
-  const fallbackBg = document.querySelector(".webgl-fallback-bg");
-  if (fallbackBg && fallbackBg.parentNode) {
-    fallbackBg.insertAdjacentElement("afterend", layer);
-  } else {
-    document.body.prepend(layer);
-  }
+  document.body.prepend(layer);
 
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduced) return;
 
   const wall = document.getElementById("gz06-typo-wall");
-  if (!wall) return;
-
-  let rafId = 0;
-  let lastX = window.innerWidth * 0.5;
-  let lastY = window.innerHeight * 0.5;
-
-  const updateParallax = () => {
-    rafId = 0;
-    const px = ((lastX / window.innerWidth) - 0.5) * -18;
-    const py = ((lastY / window.innerHeight) - 0.5) * -14;
+  window.addEventListener("pointermove", (e) => {
+    const px = ((e.clientX / window.innerWidth) - 0.5) * -18;
+    const py = ((e.clientY / window.innerHeight) - 0.5) * -14;
     wall.style.setProperty("--gz-px", `${px.toFixed(1)}px`);
     wall.style.setProperty("--gz-py", `${py.toFixed(1)}px`);
-  };
-
-  const onPointerMove = (e) => {
-    lastX = e.clientX;
-    lastY = e.clientY;
-    if (rafId === 0) {
-      rafId = window.requestAnimationFrame(updateParallax);
-    }
-  };
-
-  const cleanup = () => {
-    if (rafId !== 0) {
-      window.cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
-    window.removeEventListener("pointermove", onPointerMove);
-  };
-
-  window.addEventListener("pointermove", onPointerMove, { passive: true });
-  window.addEventListener("pagehide", cleanup, { once: true });
+  }, { passive: true });
 })();

@@ -1,0 +1,681 @@
+/* Concept 1A — Holographic VIP Event Pass Login
+ * Suspended lanyard badge with metallic clip, vertical barcode rail,
+ * iridescent foil sheen, perforated tear-off stub, and 4-step timeline.
+ * Responsive down to 360px phone screens.
+ */
+
+/* Hero Grid Proportion — Roomy Left Poster + Tailored Badge Column */
+.hero-shell {
+  padding-top: 2rem;
+  padding-bottom: 3.5rem;
+}
+
+.hero-shell .hero-grid {
+  grid-template-columns: minmax(0, 1.25fr) minmax(300px, 376px);
+  gap: 2.25rem;
+  align-items: center;
+}
+
+/* Sleek Concept 1 Horizontal 4-Step Timeline */
+.vip-timeline {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  padding-top: 1.5rem;
+  position: relative;
+}
+
+.vip-timeline::before {
+  content: "";
+  position: absolute;
+  top: 1.85rem;
+  left: 8px;
+  right: 12%;
+  height: 1.5px;
+  background: linear-gradient(90deg, #FFD60A 0%, #FF8C00 45%, #FF3D00 78%, rgba(255, 61, 0, 0.2) 100%);
+  pointer-events: none;
+}
+
+.vip-step {
+  position: relative;
+  padding-top: 1.25rem;
+}
+
+.vip-step-dot {
+  position: absolute;
+  top: 0.14rem;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #FFD60A;
+  border: 2px solid #070404;
+  box-shadow: 0 0 12px rgba(255, 214, 10, 0.85);
+}
+
+.vip-step:nth-child(2) .vip-step-dot { background: #FF8C00; box-shadow: 0 0 12px rgba(255, 140, 0, 0.85); }
+.vip-step:nth-child(3) .vip-step-dot { background: #FF3D00; box-shadow: 0 0 12px rgba(255, 61, 0, 0.85); }
+.vip-step:nth-child(4) .vip-step-dot { background: #FF1744; box-shadow: 0 0 12px rgba(255, 23, 68, 0.85); }
+
+.vip-step-num {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #FFD60A;
+  display: block;
+}
+
+.vip-step-title {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #FFFFFF;
+  text-transform: uppercase;
+  margin: 0.15rem 0 0.2rem;
+}
+
+.vip-step-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #C2A89C;
+}
+
+/* Suspended Lanyard Assembly */
+.vip-lanyard-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 376px;
+  margin: 0 auto;
+  transform-origin: top center;
+  animation: vip-pendulum 6.5s ease-in-out infinite;
+}
+
+.vip-lanyard-wrap:hover,
+.vip-lanyard-wrap:focus-within {
+  animation-play-state: paused;
+}
+
+@keyframes vip-pendulum {
+  0%, 100% { transform: rotate(-0.95deg); }
+  50% { transform: rotate(0.95deg); }
+}
+
+/* Woven Lanyard Strap */
+.vip-strap {
+  position: relative;
+  width: 44px;
+  height: 58px;
+  margin-top: -28px;
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 140, 0, 0.09) 0px,
+      rgba(255, 140, 0, 0.09) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    linear-gradient(90deg, #0d0c0c 0%, #242120 42%, #191616 62%, #0a0909 100%);
+  border-left: 1px solid rgba(255, 140, 0, 0.35);
+  border-right: 1px solid rgba(255, 140, 0, 0.35);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 6px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
+  z-index: 2;
+}
+
+.vip-strap-text {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba(255, 214, 10, 0.7);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Metallic Ring & Lobster Clasp */
+.vip-clasp-ring {
+  width: 24px;
+  height: 20px;
+  margin-top: -4px;
+  border: 3px solid #A8A29E;
+  border-bottom-color: #57534E;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  z-index: 3;
+}
+
+.vip-clasp-body {
+  width: 48px;
+  height: 15px;
+  margin-top: -5px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #E7E5E4 0%, #78716C 52%, #292524 100%);
+  border: 1px solid #1C1917;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.85);
+  z-index: 4;
+}
+
+/* Holographic VIP Event Pass Badge Body (replaces normal card box) */
+#login-card.vip-pass {
+  position: relative;
+  width: 100%;
+  margin: -5px 0 0;
+  padding: 0;
+  border-radius: 18px;
+  border: 1.5px solid rgba(255, 196, 61, 0.6);
+  background: linear-gradient(162deg, rgba(28, 16, 13, 0.94) 0%, rgba(12, 7, 7, 0.96) 56%, rgba(20, 10, 9, 0.96) 100%);
+  box-shadow:
+    0 30px 70px -18px rgba(0, 0, 0, 0.92),
+    0 0 46px -14px rgba(255, 61, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  overflow: visible;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+  z-index: 2;
+}
+
+/* Suppress earlier card::before/after bar so the foil sheen stays crisp */
+#login-card.vip-pass::before,
+#login-card.vip-pass::after {
+  content: none;
+  display: none;
+}
+
+/* Cursor-tracking holographic rainbow foil overlay */
+.vip-pass-foil {
+  position: absolute;
+  inset: 0;
+  border-radius: 17px;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      320px circle at var(--hx, 78%) var(--hy, 18%),
+      rgba(255, 214, 10, 0.2) 0%,
+      rgba(255, 61, 0, 0.1) 28%,
+      rgba(56, 189, 248, 0.12) 48%,
+      rgba(236, 72, 153, 0.1) 66%,
+      transparent 82%
+    ),
+    linear-gradient(
+      128deg,
+      rgba(255, 255, 255, 0) 20%,
+      rgba(255, 214, 10, 0.06) 38%,
+      rgba(56, 189, 248, 0.08) 46%,
+      rgba(236, 72, 153, 0.07) 54%,
+      rgba(255, 255, 255, 0) 70%
+    );
+  z-index: 1;
+}
+
+.vip-pass-slot {
+  width: 58px;
+  height: 10px;
+  margin: 14px auto 0;
+  border-radius: 999px;
+  background: #050303;
+  border: 1.5px solid rgba(255, 196, 61, 0.45);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9);
+  position: relative;
+  z-index: 2;
+}
+
+.vip-pass-main {
+  position: relative;
+  z-index: 2;
+  padding: 1.1rem 3.1rem 1.25rem 1.4rem;
+}
+
+/* Right-Edge Vertical Barcode Serial Rail */
+.vip-barcode-rail {
+  position: absolute;
+  top: 1.05rem;
+  right: 0.72rem;
+  bottom: 1.15rem;
+  width: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  pointer-events: none;
+}
+
+.vip-barcode-bars {
+  width: 14px;
+  flex: 1;
+  min-height: 70px;
+  border-radius: 1px;
+  opacity: 0.85;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.78) 0px,
+    rgba(255, 255, 255, 0.78) 2px,
+    transparent 2px,
+    transparent 4px,
+    rgba(255, 214, 10, 0.75) 4px,
+    rgba(255, 214, 10, 0.75) 5.5px,
+    transparent 5.5px,
+    transparent 8px,
+    rgba(255, 255, 255, 0.75) 8px,
+    rgba(255, 255, 255, 0.75) 11px,
+    transparent 11px,
+    transparent 13px
+  );
+}
+
+.vip-barcode-serial {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba(255, 214, 10, 0.82);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+
+/* Badge Access Tag & Brand Lockup */
+.vip-pass-tag-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.vip-pass-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 4px;
+  background: rgba(255, 214, 10, 0.12);
+  border: 1px solid rgba(255, 214, 10, 0.45);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #FFD60A;
+  text-transform: uppercase;
+}
+
+.vip-pass-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.05rem;
+}
+
+.vip-emblem {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: linear-gradient(135deg, rgba(255, 61, 0, 0.3), rgba(255, 214, 10, 0.15));
+  border: 1.5px solid rgba(255, 214, 10, 0.65);
+  color: #FFD60A;
+  box-shadow: 0 0 18px -4px rgba(255, 61, 0, 0.7);
+}
+
+.vip-pass-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+}
+
+.vip-pass-title span {
+  background: linear-gradient(95deg, #FFD60A 0%, #FF8C00 55%, #FF3D00 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+#login-card.vip-pass label {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.35rem;
+}
+
+#login-card.vip-pass input:not([type="checkbox"]):not([type="radio"]) {
+  margin-bottom: 0.85rem;
+  background: rgba(6, 3, 3, 0.82);
+  border: 1.5px solid rgba(255, 140, 0, 0.38);
+  border-radius: 8px;
+}
+
+#login-card.vip-pass .password-field {
+  margin-bottom: 1rem;
+}
+
+#login-card.vip-pass .password-field input:not([type="checkbox"]):not([type="radio"]) {
+  margin-bottom: 0;
+  padding-right: 5rem;
+}
+
+#login-card.vip-pass .btn-primary {
+  border-radius: 8px;
+  min-height: 46px;
+  font-size: 13.5px;
+  letter-spacing: 0.08em;
+}
+
+/* Perforated Tear-Off Stub with Semicircular Punched Notches */
+.vip-pass-stub {
+  position: relative;
+  z-index: 2;
+  border-top: 1.5px dashed rgba(255, 196, 61, 0.5);
+  border-radius: 0 0 17px 17px;
+  background: rgba(8, 4, 4, 0.94);
+  padding: 1rem 1.4rem 1.1rem;
+  text-align: center;
+}
+
+.vip-notch {
+  position: absolute;
+  top: -12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #070404;
+  border: 1.5px solid rgba(255, 196, 61, 0.55);
+  z-index: 3;
+}
+
+.vip-notch--left {
+  left: -13px;
+  clip-path: inset(0 0 0 46%);
+}
+
+.vip-notch--right {
+  right: -13px;
+  clip-path: inset(0 46% 0 0);
+}
+
+.vip-pass-stub .auth-footer {
+  margin: 0 0 0.7rem;
+  font-size: 12.5px;
+}
+
+.vip-demo-chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-bottom: 0.45rem;
+}
+
+.vip-demo-chip {
+  padding: 0.34rem 0.25rem;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 140, 0, 0.35);
+  color: #FFE0B2;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 160ms ease;
+}
+
+.vip-demo-chip:hover {
+  background: rgba(255, 61, 0, 0.28);
+  border-color: #FFD60A;
+  color: #FFFFFF;
+}
+
+.vip-demo-note {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: #9F8578;
+}
+
+.vip-demo-note code {
+  font-size: 9.5px;
+  padding: 0.08rem 0.32rem;
+}
+
+/* Responsive Breakpoints (390px Phone & Tablet) */
+@media (max-width: 960px) {
+  .hero-shell .hero-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.25rem;
+  }
+
+  /* Reorder mobile stack cleanly: Hero -> VIP Pass Login -> 4-Step Timeline */
+  .hero-shell .hero-grid > div:first-child {
+    display: contents;
+  }
+
+  .hero-intro-row {
+    order: 1;
+  }
+
+  .vip-lanyard-wrap {
+    order: 2;
+    max-width: 390px;
+    animation: none;
+  }
+
+  .vip-timeline {
+    order: 3;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+    margin-top: 0.25rem;
+    padding-top: 0.25rem;
+  }
+
+  .vip-timeline::before {
+    display: none;
+  }
+
+  .vip-step {
+    padding: 0.75rem 0.75rem 0.75rem 1.45rem;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 140, 0, 0.28);
+    background: rgba(18, 10, 9, 0.7);
+  }
+
+  .vip-step-dot {
+    top: 0.9rem;
+    left: 0.62rem;
+    width: 7px;
+    height: 7px;
+  }
+
+  .vip-strap {
+    height: 26px;
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  /* Single-row crisp mobile topbar — no wrapping or stacking */
+  .topbar {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding: 0.6rem 0.75rem;
+  }
+
+  .brand {
+    gap: 0.45rem;
+    flex-shrink: 0;
+  }
+
+  .brand-badge {
+    font-size: 0.74rem;
+    padding: 0.28rem 0.55rem;
+    letter-spacing: 0.08em;
+  }
+
+  .brand-subtitle {
+    display: none;
+  }
+
+  .topbar-actions {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    flex-shrink: 0;
+  }
+
+  .status-telemetry {
+    font-size: 9px;
+    padding: 0.24rem 0.48rem;
+    gap: 0.3rem;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .status-telemetry .kicker-dot {
+    width: 6px;
+    height: 6px;
+  }
+
+  .topbar .btn-sm {
+    min-height: 30px;
+    padding: 0.28rem 0.58rem;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .hero-shell {
+    padding: 0.9rem 0 2rem;
+  }
+
+  .hero-meta-strip {
+    display: none;
+  }
+
+  /* Compact Hero + Mini 3D Cube cleanly aligned on 1 row */
+  .hero-intro-row {
+    grid-template-columns: minmax(0, 1fr) 104px;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0;
+  }
+
+  .hero-intro-row .kicker {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    margin-bottom: 0.3rem;
+  }
+
+  .hero-title {
+    font-size: clamp(2.15rem, 10.5vw, 2.7rem);
+    margin-bottom: 0.3rem;
+  }
+
+  .hero-tagline {
+    font-size: 12.5px;
+    line-height: 1.35;
+    margin-bottom: 0;
+  }
+
+  /* VIP Pass login sits right below on mobile, so hide redundant hero CTA row */
+  .hero-intro-row .hero-actions {
+    display: none;
+  }
+
+  .env-3d-stage {
+    width: 190px;
+    height: 190px;
+    padding-bottom: 0;
+    margin: -46px -44px -46px -44px;
+    justify-self: center;
+    transform: scale(0.5);
+    transform-origin: center center;
+  }
+
+  .env-3d-telemetry {
+    display: none;
+  }
+
+  /* Clean mobile lanyard tab with finished top edge so it never looks clipped */
+  .vip-strap {
+    width: 56px;
+    height: 22px;
+    padding-bottom: 4px;
+    border-top: 1px solid rgba(255, 140, 0, 0.45);
+    border-radius: 4px 4px 0 0;
+  }
+
+  .vip-strap-text {
+    font-size: 6px;
+    letter-spacing: 0.06em;
+  }
+
+  .vip-clasp-ring {
+    width: 20px;
+    height: 16px;
+    border-width: 2.5px;
+  }
+
+  .vip-clasp-body {
+    width: 40px;
+    height: 12px;
+  }
+
+  .vip-pass-slot {
+    margin-top: 10px;
+    width: 48px;
+    height: 8px;
+  }
+
+  .vip-pass-main {
+    padding: 0.85rem 2.9rem 1.05rem 1rem;
+  }
+
+  .vip-pass-tag-row {
+    margin-bottom: 0.55rem;
+  }
+
+  .vip-pass-head {
+    margin-bottom: 0.75rem;
+  }
+
+  .vip-pass-title {
+    font-size: 1.3rem;
+  }
+
+  .vip-pass-stub {
+    padding: 0.8rem 1rem 0.9rem;
+  }
+
+  .vip-step-title {
+    font-size: 0.88rem;
+  }
+
+  .vip-step-desc {
+    font-size: 11px;
+  }
+
+  #env-fx-canvas {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vip-lanyard-wrap {
+    animation: none !important;
+  }
+}

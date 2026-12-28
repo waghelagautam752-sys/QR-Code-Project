@@ -4,525 +4,148 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Envision 2026 — Student Pass &amp; Participation</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preload" as="style" data-async-font href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;700&family=Syne:wght@700;800&display=swap" />
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;700&family=Syne:wght@700;800&display=swap" /></noscript>
-  <link rel="stylesheet" href="/static/css/app.min.css" />
-  <link rel="stylesheet" href="/static/css/student-gz06.css" />
-  <link rel="modulepreload" href="/static/js/api.js" />
-  <link rel="modulepreload" href="/static/js/nav.js" />
-  <link rel="modulepreload" href="/static/js/qr.js" />
-  <link rel="modulepreload" href="/static/js/student.js" />
-  <link rel="modulepreload" href="/static/js/fx/boot.js" />
-  <link rel="modulepreload" href="/static/js/fx/interactions.js" />
-  <style>
-    .pass-header {
-      padding-top: 0.75rem;
-      padding-bottom: 1.5rem;
-      margin-bottom: 1.5rem;
-    }
-
-    .pass-title {
-      font-family: var(--font-display);
-      font-size: clamp(2.15rem, 5.4vw, 4rem);
-      font-weight: 800;
-      line-height: 0.96;
-      letter-spacing: -0.03em;
-      text-transform: uppercase;
-      margin: 0 0 0.65rem;
-    }
-
-    .pass-kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 1rem;
-      margin-bottom: 1.5rem;
-    }
-
-    .pass-kpi-card {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 0.5rem;
-      min-height: 118px;
-      padding: 1.1rem 1.2rem;
-      background: var(--glass-bg);
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
-      border: var(--border-hard);
-    }
-
-    .pass-kpi-card--lime {
-      border-top: 2px solid var(--accent-lime);
-    }
-
-    .pass-kpi-card--cyan {
-      border-top: 2px solid var(--accent-cyan);
-    }
-
-    .pass-kpi-card--violet {
-      border-top: 2px solid var(--accent-violet);
-    }
-
-    .pass-kpi-meta {
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-    }
-
-    .pass-kpi-code {
-      font-size: clamp(1.08rem, 1.9vw, 1.45rem);
-      word-break: break-word;
-      overflow-wrap: anywhere;
-    }
-
-    .pass-bento-stage {
-      align-items: stretch;
-      margin-bottom: 1.5rem;
-    }
-
-    .pass-holo-card {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 1.15rem;
-      margin-bottom: 0;
-      padding: 1.5rem;
-      background: var(--glass-bg);
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
-      border: var(--border-lime);
-      box-shadow: 0 0 0 1px var(--glass-border) inset;
-    }
-
-    .pass-serial-strip {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-      padding: 0.5rem 0.75rem;
-      background: var(--surface-1);
-      border: var(--border-hard);
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-      margin-bottom: 1rem;
-    }
-
-    .pass-serial-tag {
-      color: var(--accent-cyan);
-    }
-
-    .pass-qr-cradle {
-      position: relative;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      width: 100%;
-      padding: 1.35rem 1rem;
-      background: var(--surface-1);
-      border: var(--border-violet);
-    }
-
-    .pass-qr-cradle::before,
-    .pass-qr-cradle::after {
-      content: "";
-      position: absolute;
-      width: 18px;
-      height: 18px;
-      pointer-events: none;
-    }
-
-    .pass-qr-cradle::before {
-      top: 10px;
-      left: 10px;
-      border-top: 2px solid var(--accent-lime);
-      border-left: 2px solid var(--accent-lime);
-    }
-
-    .pass-qr-cradle::after {
-      right: 10px;
-      bottom: 10px;
-      border-right: 2px solid var(--accent-cyan);
-      border-bottom: 2px solid var(--accent-cyan);
-    }
-
-    .pass-qr-cradle .qr-token-text {
-      word-break: break-all;
-      font-size: 0.76rem;
-      line-height: 1.45;
-      text-align: center;
-      max-width: 100%;
-    }
-
-    .pass-perforation {
-      position: relative;
-      height: 1px;
-      margin: 0.25rem 0;
-      border-top: 1px dashed var(--glass-border);
-    }
-
-    .pass-perforation::before,
-    .pass-perforation::after {
-      content: "";
-      position: absolute;
-      top: -9px;
-      width: 16px;
-      height: 16px;
-      border-radius: 999px;
-      background: var(--bg-obsidian);
-      border: var(--border-hard);
-    }
-
-    .pass-perforation::before {
-      left: calc(-1.5rem - 8px);
-    }
-
-    .pass-perforation::after {
-      right: calc(-1.5rem - 8px);
-    }
-
-    .pass-actions {
-      width: 100%;
-      justify-content: center;
-    }
-
-    .pass-identity-card {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 1.1rem;
-      margin-bottom: 0;
-      padding: 1.5rem;
-      background: var(--glass-bg);
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
-      border: var(--border-hard);
-      border-top: 2px solid var(--accent-violet);
-    }
-
-    .pass-identity-details {
-      background: var(--surface-1);
-      border: var(--border-hard);
-      margin-bottom: 0;
-    }
-
-    .pass-scoring-strip {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.75rem;
-    }
-
-    .pass-score-chip {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      padding: 0.85rem 0.9rem;
-      background: var(--surface-2);
-      border: var(--border-hard);
-    }
-
-    .pass-score-chip--win {
-      border-left: 2px solid var(--accent-lime);
-    }
-
-    .pass-score-chip--play {
-      border-left: 2px solid var(--accent-cyan);
-    }
-
-    .pass-score-pts {
-      font-family: var(--font-display);
-      font-size: 1.25rem;
-      font-weight: 800;
-      color: var(--text-primary);
-      letter-spacing: -0.02em;
-    }
-
-    .pass-score-label {
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-    }
-
-    .pass-auth-note {
-      margin: 0;
-      padding: 0.85rem 0.95rem;
-      background: var(--surface-1);
-      border: var(--border-cyan);
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      line-height: 1.55;
-      color: var(--text-secondary);
-    }
-
-    .pass-ticker {
-      margin-bottom: 1.5rem;
-      border-top: var(--border-hard);
-      border-bottom: var(--border-hard);
-      background: var(--surface-1);
-    }
-
-    .pass-history-card {
-      margin-bottom: 0;
-      padding: 1.5rem;
-      background: var(--glass-bg);
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
-      border: var(--border-hard);
-    }
-
-    .pass-history-card .table-wrap {
-      background: var(--surface-1);
-      border: var(--border-hard);
-    }
-
-    @media (max-width: 1024px) {
-      .pass-kpi-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 480px) {
-      .pass-holo-card,
-      .pass-identity-card,
-      .pass-history-card {
-        padding: 1.1rem;
-      }
-
-      .pass-perforation::before {
-        left: calc(-1.1rem - 8px);
-      }
-
-      .pass-perforation::after {
-        right: calc(-1.1rem - 8px);
-      }
-
-      .pass-scoring-strip {
-        grid-template-columns: 1fr;
-      }
-
-      .pass-actions {
-        flex-direction: column;
-      }
-
-      .pass-actions .btn {
-        width: 100%;
-      }
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  <link rel="stylesheet" href="/static/css/theme-override.css" />
+  <link rel="stylesheet" href="/static/css/student-gz06.css?v=2" />
 </head>
 <body>
-  <canvas id="hero-webgl-canvas" data-webgl-mode="ambient" aria-hidden="true"></canvas>
-  <div class="webgl-fallback-bg" aria-hidden="true"></div>
-  <div class="fx-noise-overlay" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button
+        id="student-menu-btn"
+        class="menu-toggle-btn"
+        type="button"
+        aria-label="Open main menu"
+        aria-expanded="false"
+        aria-controls="student-nav-drawer"
+      >
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+        <span>Menu</span>
+      </button>
+      <div class="brand">
+        <span class="brand-badge">ENVISION</span>
+        <span class="brand-subtitle">STUDENT PORTAL</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="status-telemetry"><span class="kicker-dot" aria-hidden="true"></span>PASS ACTIVE</span>
+      <button id="logout-btn" class="btn btn-secondary btn-sm" type="button">Sign Out</button>
+    </div>
+  </header>
 
-  <a href="#main-content" class="skip-link">Skip to main content</a>
-  <header id="app-topbar" class="topbar"></header>
+  <div id="student-nav-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <nav id="student-nav-drawer" class="side-drawer" aria-label="Student menu" aria-hidden="true">
+    <div class="side-drawer-header">
+      <span class="kicker kicker-primary" style="margin-bottom: 0;">
+        <span class="kicker-dot" aria-hidden="true"></span>
+        MAIN MENU
+      </span>
+      <button id="student-menu-close" class="drawer-close-btn" type="button" aria-label="Close menu">&times;</button>
+    </div>
+    <div class="side-drawer-links">
+      <button class="drawer-nav-item" type="button" data-section="profile">
+        <span class="drawer-nav-num">01</span>
+        <span>Profile</span>
+      </button>
+      <button class="drawer-nav-item is-active" type="button" data-section="scanner" aria-current="page">
+        <span class="drawer-nav-num">02</span>
+        <span>Scanner</span>
+      </button>
+      <button class="drawer-nav-item" type="button" data-section="history">
+        <span class="drawer-nav-num">03</span>
+        <span>History</span>
+      </button>
+    </div>
+  </nav>
 
-  <main id="main-content" class="container" tabindex="-1">
-    <div class="page-header pass-header">
+  <main class="container">
+    <div class="page-header">
       <div>
         <div class="kicker kicker-primary">
           <span class="kicker-dot" aria-hidden="true"></span>
-          COLLECTIBLE PASS // PRIVATE CREDENTIAL
+          PERSONAL PASS // PRIVATE VIEW
         </div>
-        <h1 class="pass-title" data-split-text aria-label="My Event Pass">My Event Pass</h1>
-        <p class="page-subtitle">
-          Flash your rotating holographic HMAC-SHA256 pass at any assigned event desk. Every validated scan credits your college live.
-        </p>
-      </div>
-      <div class="topbar-actions">
-        <span id="qr-status-pill" class="pill pill-winner" role="status" aria-live="polite">ROTATING LIVE</span>
+        <h1 id="student-page-title">Scanner</h1>
+        <p class="page-subtitle">Present your QR pass at any event desk. Every valid participation earns points for your college.</p>
       </div>
     </div>
 
-    <div id="student-error" class="alert alert-error hidden" role="alert" aria-live="polite"></div>
+    <div id="student-error" class="alert alert-error hidden" role="alert"></div>
 
-    <section class="stats-grid pass-kpi-grid" aria-label="Student scoring summary" data-stagger-group>
-      <div class="stat-card bento-card pass-kpi-card pass-kpi-card--lime" data-tilt>
-        <div class="stat-label">Total Points</div>
-        <div class="stat-value tabular-nums" id="kpi-total-points">0</div>
-        <div class="pass-kpi-meta">LIVE COLLEGE CONTRIBUTION</div>
-      </div>
-      <div class="stat-card bento-card pass-kpi-card pass-kpi-card--cyan" data-tilt>
-        <div class="stat-label">Valid Participations</div>
-        <div class="stat-value tabular-nums" id="kpi-valid-count">0</div>
-        <div class="pass-kpi-meta">VERIFIED DESK SCANS</div>
-      </div>
-      <div class="stat-card bento-card pass-kpi-card pass-kpi-card--violet" data-tilt>
-        <div class="stat-label">Wins (+10 pts)</div>
-        <div class="stat-value tabular-nums" id="kpi-wins-count">0</div>
-        <div class="pass-kpi-meta">FIRST-PLACE VICTORIES</div>
-      </div>
-      <div class="stat-card bento-card pass-kpi-card" data-tilt>
-        <div class="stat-label">CC Code</div>
-        <div class="stat-value pass-kpi-code mono" id="kpi-cc-code">—</div>
-        <div class="pass-kpi-meta">CONTINGENT IDENTIFIER</div>
-      </div>
-    </section>
-
-    <div class="bento-grid pass-bento-stage">
-      <section
-        id="section-scanner"
-        class="bento-span-7 bento-card card card-featured-primary pass-holo-card"
-        aria-labelledby="qr-heading"
-      >
-        <div>
-          <div class="pass-serial-strip">
-            <span>SERIES // ENV-2026-HMAC</span>
-            <span class="pass-serial-tag">30S ROTATION // EDITION 01</span>
-          </div>
-          <div class="kicker kicker-primary">01 // ROTATING HMAC QR PASS</div>
-          <div class="card-header">
-            <h2 id="qr-heading">Live Event Pass</h2>
-            <span id="qr-countdown-pill" class="pill pill-participated tabular-nums" aria-live="polite">REFRESH IN 30S</span>
-          </div>
+    <div class="student-view-stack">
+      <section id="section-profile" class="card card--light hidden" data-section-panel="profile">
+        <div class="kicker">01 // PROFILE</div>
+        <div class="card-header">
+          <h2>Participant Profile</h2>
+          <span class="pill pill-participated">VERIFIED</span>
         </div>
+        <div class="detail-list">
+          <span class="detail-label">Student</span>
+          <span class="detail-value" id="student-name">—</span>
 
+          <span class="detail-label">College</span>
+          <span class="detail-value" id="college-name">—</span>
+
+          <span class="detail-label">Phone No</span>
+          <span class="detail-value mono" id="student-phone">—</span>
+
+          <span class="detail-label">CC Code</span>
+          <span class="detail-value mono" id="student-cc-code">—</span>
+        </div>
+        <p class="card-copy">
+          Wins award 10 points and participations award 5 points toward your college's total score.
+        </p>
+      </section>
+
+      <section id="section-scanner" class="card card-featured-primary card--navy" data-section-panel="scanner">
+        <div class="kicker kicker-primary">02 // SCANNER &amp; QR PASS</div>
+        <div class="card-header">
+          <h2>Event Pass Code</h2>
+          <span class="pill pill-winner">SCANNABLE</span>
+        </div>
         <div class="qr-stage">
-          <div class="pass-qr-cradle">
-            <div class="qr-box" data-cursor="SCAN">
-              <div id="qr-svg-container"></div>
-              <div id="qr-token-text" class="qr-token-text">—</div>
-            </div>
+          <div class="qr-box">
+            <div id="qr-svg-container"></div>
+            <div id="qr-token-text" class="qr-token-text">—</div>
           </div>
-
-          <p id="qr-countdown-text" class="qr-caption tabular-nums" aria-live="polite">
-            Rotating pass auto-refreshes every 30s
-          </p>
-        </div>
-
-        <div class="pass-perforation" aria-hidden="true"></div>
-
-        <div class="btn-row pass-actions">
-          <button
-            id="refresh-qr-btn"
-            class="btn btn-secondary btn-sm"
-            type="button"
-            data-magnetic
-            data-cursor="VIEW"
-          >
-            Refresh Pass Now
-          </button>
-          <button
-            id="download-qr-btn"
-            class="btn btn-primary btn-sm"
-            type="button"
-            disabled
-            data-magnetic
-            data-cursor="COPY"
-          >
+          <p class="qr-caption">Show this code to the assigned game volunteer</p>
+          <button id="download-qr-btn" class="btn btn-secondary btn-sm" type="button" disabled>
             Download QR Pass (PNG)
           </button>
         </div>
       </section>
 
-      <section
-        id="section-profile"
-        class="bento-span-5 bento-card card pass-identity-card"
-        aria-labelledby="profile-heading"
-        data-tilt
-      >
-        <div>
-          <div class="kicker">02 // IDENTITY DOSSIER</div>
-          <div class="card-header">
-            <h2 id="profile-heading">Participant Profile</h2>
-            <span class="pill pill-participated">VERIFIED</span>
-          </div>
-          <div class="detail-list pass-identity-details">
-            <span class="detail-label">Student</span>
-            <span class="detail-value" id="student-name">—</span>
-
-            <span class="detail-label">Email</span>
-            <span class="detail-value" id="student-email">—</span>
-
-            <span class="detail-label">College</span>
-            <span class="detail-value" id="college-name">—</span>
-
-            <span class="detail-label">CC Code</span>
-            <span class="detail-value mono" id="student-cc-code">—</span>
-
-            <span class="detail-label">Total Points</span>
-            <span class="detail-value mono tabular-nums" id="student-points">0</span>
-          </div>
+      <section id="section-history" class="card card--cobalt hidden" data-section-panel="history">
+        <div class="kicker">03 // PERSONAL LOG</div>
+        <div class="card-header">
+          <h2>My Participation History</h2>
         </div>
-
-        <div class="pass-scoring-strip" aria-label="Point rules">
-          <div class="pass-score-chip pass-score-chip--win">
-            <span class="pass-score-pts tabular-nums">+10 PTS</span>
-            <span class="pass-score-label">Verified Win</span>
-          </div>
-          <div class="pass-score-chip pass-score-chip--play">
-            <span class="pass-score-pts tabular-nums">+05 PTS</span>
-            <span class="pass-score-label">Participation</span>
-          </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sr No</th>
+                <th>Game</th>
+              </tr>
+            </thead>
+            <tbody id="participation-tbody">
+              <tr><td colspan="2" class="muted">Loading participation history...</td></tr>
+            </tbody>
+          </table>
         </div>
-
-        <p class="pass-auth-note">
-          ANTI-REPLAY PROTECTION // Screenshot passes expire automatically within one rotation window. Keep this tab active while checking in at your game desk.
-        </p>
       </section>
     </div>
-
-    <div class="marquee-shell pass-ticker" data-marquee aria-hidden="true">
-      <div class="marquee-track">
-        <div class="marquee-group">
-          <span class="marquee-item">ENVISION 2026</span>
-          <span class="marquee-item marquee-item-stroke">HOLOGRAPHIC PASS</span>
-          <span class="marquee-item">ROTATING HMAC-SHA256</span>
-          <span class="marquee-item marquee-item-stroke">AUTO-REFRESH 30S</span>
-          <span class="marquee-item">+10 WIN // +05 PLAY</span>
-          <span class="marquee-item marquee-item-stroke">ZERO REPLAY</span>
-        </div>
-        <div class="marquee-group">
-          <span class="marquee-item">ENVISION 2026</span>
-          <span class="marquee-item marquee-item-stroke">HOLOGRAPHIC PASS</span>
-          <span class="marquee-item">ROTATING HMAC-SHA256</span>
-          <span class="marquee-item marquee-item-stroke">AUTO-REFRESH 30S</span>
-          <span class="marquee-item">+10 WIN // +05 PLAY</span>
-          <span class="marquee-item marquee-item-stroke">ZERO REPLAY</span>
-        </div>
-      </div>
-    </div>
-
-    <section id="section-history" class="bento-card card pass-history-card" aria-labelledby="history-heading" data-reveal>
-      <div class="kicker">03 // PERSONAL LEDGER</div>
-      <div class="card-header">
-        <h2 id="history-heading">My Participation History</h2>
-        <span class="pill pill-neutral tabular-nums" id="history-count-pill">0 RECORDS</span>
-      </div>
-      <div class="table-wrap" data-lenis-prevent>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Game</th>
-              <th scope="col">Result</th>
-              <th scope="col">Points Earned</th>
-              <th scope="col">Status</th>
-              <th scope="col">Recorded At</th>
-            </tr>
-          </thead>
-          <tbody id="participation-tbody">
-            <tr><td colspan="5" class="muted">Loading participation history...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script type="module" src="/static/js/student.js"></script>
-  <script defer src="/static/js/student-gz06.js"></script>
-  <script type="module" src="/static/js/fx/boot.js"></script>
+  <script defer src="/static/js/student-gz06.js?v=1"></script>
 </body>
 </html>

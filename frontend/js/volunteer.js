@@ -1,57 +1,178 @@
-import {
-  apiFetch,
-  escapeHtml,
-  formatTimestamp,
-  generateIdempotencyKey,
-  requireAuthPage,
-} from "./api.js";
-import { initShell, showToast } from "./nav.js";
+import { apiFetch, logout, requireRolePage } from "./api.js";
+
+const user = requireRolePage("volunteer");
+if (user) {
+  document.getElementById("volunteer-name").textContent = user.full_name;
+}
+document.getElementById("logout-btn").addEventListener("click", logout);
 
 const alertBox = document.getElementById("vol-alert");
-const freezeNotice = document.getElementById("vol-freeze-notice");
-const volunteerNameBadge = document.getElementById("volunteer-name");
-
-// Tabs & Panels
-const tabProfileBtn = document.getElementById("tab-profile");
-const tabScannerBtn = document.getElementById("tab-scanner");
-const tabHistoryBtn = document.getElementById("tab-history");
-const panelProfile = document.getElementById("panel-profile");
-const panelScanner = document.getElementById("panel-scanner");
-const panelHistory = document.getElementById("panel-history");
-
-// Profile (Locked)
-const profileNameEl = document.getElementById("profile-name");
-const profileEmailEl = document.getElementById("profile-email");
-const profileRoleEl = document.getElementById("profile-role");
-const profileGamesTbody = document.getElementById("profile-games-tbody");
-
-// Scanner Screen 1 & Screen 2
-const screen1 = document.getElementById("scanner-screen-1");
-const screen2 = document.getElementById("scanner-screen-2");
 const gameSelect = document.getElementById("game-select");
-const qrInput = document.getElementById("qr-input");
-const verifyForm = document.getElementById("verify-form");
-const verifyBtn = document.getElementById("verify-btn");
+
+// --- Top-left Main Menu Drawer & Section Navigation ---
+const menuBtn = document.getElementById("volunteer-menu-btn");
+const menuCloseBtn = document.getElementById("volunteer-menu-close");
+const navDrawer = document.getElementById("volunteer-nav-drawer");
+const navBackdrop = document.getElementById("volunteer-nav-backdrop");
+const pageTitle = document.getElementById("volunteer-page-title");
+const pageSubtitle = document.getElementById("volunteer-page-subtitle");
+const navItems = Array.from(document.querySelectorAll(".drawer-nav-item[data-section]"));
+const sectionPanels = Array.from(document.querySelectorAll("[data-section-panel]"));
+const historyTbody = document.getElementById("volunteer-history-tbody");
+const historyRefreshBtn = document.getElementById("history-refresh-btn");
+
+const SECTION_META = {
+  scanner: {
+    title: "Scanner",
+    subtitle: "Scan the participant's QR pass to open verification and award points.",
+  },
+  history: {
+    title: "History",
+    subtitle: "Participations recorded from your volunteer desk.",
+  },
+  profile: {
+    title: "Profile",
+    subtitle: "Your volunteer account details and assigned games.",
+  },
+};
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function setMenuOpen(isOpen) {
+  navDrawer.classList.toggle("is-open", isOpen);
+  navDrawer.setAttribute("aria-hidden", String(!isOpen));
+  navBackdrop.classList.toggle("hidden", !isOpen);
+  menuBtn.setAttribute("aria-expanded", String(isOpen));
+}
+
+function showSection(sectionKey, updateHash = true) {
+  const target = SECTION_META[sectionKey] ? sectionKey : "scanner";
+  pageTitle.textContent = SECTION_META[target].title;
+  pageSubtitle.textContent = SECTION_META[target].subtitle;
+
+  if (target !== "scanner") {
+    if (typeof mediaStream !== "undefined" && mediaStream) {
+      stopScanner();
+    }
+  } else if (typeof showScannerStage === "function") {
+    showScannerStage(false);
+  }
+
+  sectionPanels.forEach((panel) => {
+    panel.classList.toggle("hidden", panel.getAttribute("data-section-panel") !== target);
+  });
+
+  navItems.forEach((btn) => {
+    const active = btn.getAttribute("data-section") === target;
+    btn.classList.toggle("is-active", active);
+    if (active) {
+      btn.setAttribute("aria-current", "page");
+    } else {
+      btn.removeAttribute("aria-current");
+    }
+  });
+
+  if (target === "history") {
+    loadVolunteerHistory();
+  } else if (target === "profile") {
+    loadVolunteerProfile();
+  }
+
+  if (updateHash && window.location.hash !== `#${target}`) {
+    window.history.replaceState(null, "", `#${target}`);
+  }
+}
+
+menuBtn.addEventListener("click", () => {
+  const isOpen = navDrawer.classList.contains("is-open");
+  setMenuOpen(!isOpen);
+});
+menuCloseBtn.addEventListener("click", () => setMenuOpen(false));
+navBackdrop.addEventListener("click", () => setMenuOpen(false));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && navDrawer.classList.contains("is-open")) {
+    setMenuOpen(false);
+    menuBtn.focus();
+  }
+});
+
+navItems.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    showSection(btn.getAttribute("data-section"));
+    setMenuOpen(false);
+  });
+});
+
+window.addEventListener("hashchange", () => {
+  showSection(window.location.hash.replace(/^#/, ""), false);
+});
+
+async function loadVolunteerHistory() {
+  try {
+    const data = await apiFetch("/api/v1/volunteers/me/history");
+    if (!data.records || data.records.length === 0) {
+      historyTbody.innerHTML = '<tr><td colspan="3" class="muted">No scans recorded yet.</td></tr>';
+      return;
+    }
+    historyTbody.innerHTML = data.records
+      .map((r, idx) => `
+          <tr>
+            <td class="mono">${idx + 1}</td>
+            <td><strong>${escapeHtml(r.student_name)}</strong></td>
+            <td>${escapeHtml(r.game_name)}</td>
+          </tr>
+        `)
+      .join("");
+  } catch (err) {
+    historyTbody.innerHTML = `<tr><td colspan="3" class="muted">${escapeHtml(err.message || "Failed to load history")}</td></tr>`;
+  }
+}
+
+async function loadVolunteerProfile() {
+  try {
+    const [me, games] = await Promise.all([
+      apiFetch("/api/v1/auth/me"),
+      apiFetch("/api/v1/volunteers/me/games"),
+    ]);
+    document.getElementById("profile-name").textContent = me.full_name;
+    document.getElementById("profile-email").textContent = me.email;
+    document.getElementById("profile-role").textContent = me.role.toUpperCase();
+    const gamesList = document.getElementById("profile-games-list");
+    if (!games || games.length === 0) {
+      gamesList.innerHTML = '<span class="muted">No games assigned.</span>';
+    } else {
+      gamesList.innerHTML = games
+        .map((g) => `<span class="pill pill-participated">${escapeHtml(g.game_name)} (${escapeHtml(g.category)})</span>`)
+        .join("");
+    }
+  } catch (err) {
+    showAlert(err.message || "Failed to load profile", "error");
+  }
+}
+
+historyRefreshBtn.addEventListener("click", loadVolunteerHistory);
+const scannerStage = document.getElementById("scanner-stage");
+const verificationStage = document.getElementById("verification-stage");
 const verifyLoading = document.getElementById("verify-loading");
 const verifyLoadingText = document.getElementById("verify-loading-text");
+const verifyDetails = document.getElementById("verify-details");
 const verifyBadge = document.getElementById("verify-badge");
-
 const submitForm = document.getElementById("submit-form");
-const resultSelect = document.getElementById("result-select");
-const notesInput = document.getElementById("notes-input");
 const submitBtn = document.getElementById("submit-btn");
+const clearBtn = document.getElementById("clear-btn");
+const backToScannerWrap = document.getElementById("back-to-scanner-wrap");
 const backToScannerBtn = document.getElementById("back-to-scanner-btn");
-const submitCompleteBox = document.getElementById("submit-complete-box");
-const submitCompleteMsg = document.getElementById("submit-complete-msg");
-const scanNextBtn = document.getElementById("scan-next-btn");
-const legendWinnerPts = document.getElementById("legend-winner-pts");
-const legendParticipantPts = document.getElementById("legend-participant-pts");
 
-// Camera / Photo scanner controls
 const scanToggleBtn = document.getElementById("scan-toggle-btn");
 const scanPhotoBtn = document.getElementById("scan-photo-btn");
 const qrFileInput = document.getElementById("qr-file-input");
-const scannerBox = document.getElementById("scanner-box");
 const scannerViewport = document.getElementById("scanner-viewport");
 const scannerStatusPill = document.getElementById("scanner-status-pill");
 const scannerHint = document.getElementById("scanner-hint");
@@ -59,28 +180,19 @@ const scannerEngine = document.getElementById("scanner-engine");
 const videoEl = document.getElementById("qr-video");
 const canvasEl = document.getElementById("qr-canvas");
 
-// History
-const historyCountPill = document.getElementById("history-count-pill");
-const historyTbody = document.getElementById("history-tbody");
-
-let activeTab = "scanner";
-let assignedGames = [];
 let currentVerified = null;
 let currentIdempotencyKey = null;
-let isAuditFrozen = false;
+let resumeCameraAfterVerify = false;
 
+// Performance & deduplication state
 let mediaStream = null;
 let scanTimerId = null;
 let nativeDetector = null;
-let jsQRLoadPromise = null;
-let isScanningFrame = false;
 let isVerifying = false;
 let isSubmitting = false;
 let lastScanKey = "";
 let lastScanAt = 0;
-let scanFrameCount = 0;
 const SCAN_COOLDOWN_MS = 2800;
-const JSQR_VENDOR_SRC = "/static/vendor/jsqr.min.js";
 
 function showAlert(message, type = "success") {
   alertBox.className = `alert alert-${type}`;
@@ -89,7 +201,6 @@ function showAlert(message, type = "success") {
 }
 
 function hideAlert() {
-  alertBox.textContent = "";
   alertBox.classList.add("hidden");
 }
 
@@ -98,218 +209,77 @@ function setScannerPill(text, variant = "neutral") {
   scannerStatusPill.className = `pill pill-${variant}`;
 }
 
-function applyAuditFreezeState(frozen) {
-  isAuditFrozen = Boolean(frozen);
-  freezeNotice.classList.toggle("hidden", !isAuditFrozen);
-  submitBtn.disabled = isAuditFrozen || isSubmitting;
-  if (isAuditFrozen) {
-    submitBtn.textContent = "Frozen (Audit Mode)";
-  } else if (!isSubmitting) {
-    submitBtn.textContent = "Submit";
+function setVerifyBadge(text, variant = "neutral") {
+  if (!text) {
+    verifyBadge.classList.add("hidden");
+    return;
   }
+  verifyBadge.textContent = text;
+  verifyBadge.className = `pill pill-${variant}`;
+  verifyBadge.classList.remove("hidden");
 }
 
-window.addEventListener("envision:audit-mode-changed", (event) => {
-  applyAuditFreezeState(Boolean(event?.detail?.read_only_freeze));
-});
-
-function switchTab(nextTab) {
-  activeTab = nextTab;
-  const tabMap = [
-    ["profile", tabProfileBtn, panelProfile],
-    ["scanner", tabScannerBtn, panelScanner],
-    ["history", tabHistoryBtn, panelHistory],
-  ];
-
-  for (const [id, btn, panel] of tabMap) {
-    const selected = id === nextTab;
-    btn.classList.toggle("is-active", selected);
-    btn.setAttribute("aria-selected", String(selected));
-    panel.classList.toggle("hidden", !selected);
-  }
-
-  if (nextTab !== "scanner") {
-    stopScanner();
-  }
-  if (nextTab === "history") {
-    loadVolunteerHistory(false);
-  } else if (nextTab === "profile") {
-    loadVolunteerProfile(false);
-  }
-}
-
-tabProfileBtn.addEventListener("click", () => switchTab("profile"));
-tabScannerBtn.addEventListener("click", () => switchTab("scanner"));
-tabHistoryBtn.addEventListener("click", () => switchTab("history"));
-
-function showScreen1(clearInput = true) {
+function resetVerificationPanel() {
   currentVerified = null;
   currentIdempotencyKey = null;
   lastScanKey = "";
   lastScanAt = 0;
-
-  screen2.classList.add("hidden");
-  screen1.classList.remove("hidden");
-  submitForm.classList.remove("hidden");
-  submitCompleteBox.classList.add("hidden");
-  notesInput.value = "";
-  resultSelect.value = "participant";
-  if (clearInput) {
-    qrInput.value = "";
-  }
-  setScannerPill("[ SCANNER READY ]", "neutral");
-  qrInput.focus();
+  verifyLoading.classList.add("hidden");
+  verifyDetails.classList.add("hidden");
+  submitForm.classList.add("hidden");
+  backToScannerWrap.classList.add("hidden");
+  document.getElementById("v-student-name").textContent = "—";
+  document.getElementById("v-college-name").textContent = "—";
+  document.getElementById("v-game-name").textContent = "—";
+  document.getElementById("v-status-msg").textContent = "—";
+  setVerifyBadge("");
 }
 
-function showScreen2(verifyRes, cleanToken, gameId) {
-  stopScanner();
-  currentVerified = { qr_token: cleanToken, game_id: gameId };
-  currentIdempotencyKey = generateIdempotencyKey("scan");
-
-  const gameMeta = assignedGames.find((g) => Number(g.game_id) === Number(gameId));
-  const winnerPts = Number(gameMeta?.winner_points ?? 10);
-  const participantPts = Number(gameMeta?.participant_points ?? 5);
-
-  legendWinnerPts.textContent = `Winner +${winnerPts}`;
-  legendParticipantPts.textContent = `Participant +${participantPts}`;
-  resultSelect.innerHTML = `
-    <option value="participant">Participant (+${participantPts} points)</option>
-    <option value="winner">Winner (+${winnerPts} points)</option>
-  `;
-
-  document.getElementById("v-student-name").textContent = verifyRes.student_name || "Unknown";
-  document.getElementById("v-college-name").textContent = verifyRes.college_name || "Unknown";
-  document.getElementById("v-game-name").textContent = verifyRes.game_name || "Assigned Game";
-  document.getElementById("v-status-msg").textContent = verifyRes.message || "Verified and eligible";
-
-  verifyBadge.textContent = "ELIGIBLE";
-  verifyBadge.className = "pill pill-winner";
-
-  submitForm.classList.remove("hidden");
-  submitCompleteBox.classList.add("hidden");
-  applyAuditFreezeState(isAuditFrozen);
-
-  screen1.classList.add("hidden");
-  screen2.classList.remove("hidden");
-  resultSelect.focus();
-}
-
-backToScannerBtn.addEventListener("click", () => {
-  hideAlert();
-  showScreen1(true);
-});
-
-scanNextBtn.addEventListener("click", () => {
-  hideAlert();
-  showScreen1(true);
-});
-
-function renderProfileAndGames(profile) {
-  volunteerNameBadge.textContent = profile.full_name || "VOLUNTEER";
-  profileNameEl.textContent = profile.full_name || "—";
-  profileEmailEl.textContent = profile.email || "—";
-  profileRoleEl.textContent = profile.role || "volunteer";
-
-  assignedGames = Array.isArray(profile.assigned_games) ? profile.assigned_games : [];
-
-  if (assignedGames.length === 0) {
-    profileGamesTbody.innerHTML = '<tr><td colspan="4" class="muted">No active games assigned yet.</td></tr>';
-    gameSelect.innerHTML = '<option value="">No games assigned</option>';
-    return;
-  }
-
-  profileGamesTbody.innerHTML = assignedGames
-    .map(
-      (g) => `
-      <tr>
-        <td><strong>${escapeHtml(g.game_name)}</strong></td>
-        <td>${escapeHtml(g.category)}</td>
-        <td class="tabular-nums">+${Number(g.winner_points)}</td>
-        <td class="tabular-nums">+${Number(g.participant_points)}</td>
-      </tr>
-    `
-    )
-    .join("");
-
-  const prevSelected = gameSelect.value;
-  gameSelect.innerHTML = assignedGames
-    .map(
-      (g) =>
-        `<option value="${Number(g.game_id)}">${escapeHtml(g.game_name)} (${escapeHtml(g.category)})</option>`
-    )
-    .join("");
-  if (prevSelected && assignedGames.some((g) => String(g.game_id) === prevSelected)) {
-    gameSelect.value = prevSelected;
+function showScannerStage(autoRestartCamera = false) {
+  resetVerificationPanel();
+  verificationStage.classList.add("hidden");
+  scannerStage.classList.remove("hidden");
+  pageTitle.textContent = SECTION_META.scanner.title;
+  pageSubtitle.textContent = SECTION_META.scanner.subtitle;
+  scannerViewport.classList.remove("is-detected");
+  if (autoRestartCamera && resumeCameraAfterVerify && !mediaStream) {
+    resumeCameraAfterVerify = false;
+    startScanner();
+  } else if (!mediaStream) {
+    setScannerPill("Scanner Ready", "neutral");
+    scannerHint.textContent = "Point camera at the participant's QR pass";
   }
 }
 
-async function loadVolunteerProfile(notifyOnDone = false) {
+function showVerificationStage() {
+  resumeCameraAfterVerify = Boolean(mediaStream);
+  if (mediaStream) {
+    stopScanner();
+  }
+  scannerStage.classList.add("hidden");
+  verificationStage.classList.remove("hidden");
+  pageTitle.textContent = "Verification & Award";
+  pageSubtitle.textContent = "Review participant details and submit the match result.";
+}
+
+async function loadAssignedGames() {
   try {
-    const profile = await apiFetch("/api/volunteer/profile");
-    renderProfileAndGames(profile);
-    if (notifyOnDone) {
-      showToast("Volunteer profile & assigned games refreshed.", "success");
-    }
-  } catch (err) {
-    showAlert(
-      err?.toDisplayString ? err.toDisplayString() : err?.message || "Failed to load volunteer profile",
-      "error"
-    );
-  }
-}
-
-async function loadVolunteerHistory(notifyOnDone = false) {
-  try {
-    const data = await apiFetch("/api/volunteer/history");
-    const items = Array.isArray(data?.items) ? data.items : [];
-    historyCountPill.textContent = `${items.length} RECORDS`;
-
-    if (items.length === 0) {
-      historyTbody.innerHTML = '<tr><td colspan="5" class="muted">No scans or marks recorded yet.</td></tr>';
-      if (notifyOnDone) showToast("History refreshed.", "success");
+    const games = await apiFetch("/api/v1/volunteers/me/games");
+    if (!games || games.length === 0) {
+      gameSelect.innerHTML = '<option value="">No games assigned</option>';
       return;
     }
-
-    historyTbody.innerHTML = items
-      .map((item) => {
-        const isWinner = String(item.result || "").toLowerCase() === "winner";
-        const resultPill = isWinner ? "pill-winner" : "pill-participated";
-        const resultLabel = isWinner ? "Winner" : "Participant";
-        const statusPill = item.is_valid
-          ? '<span class="pill pill-winner">Valid</span>'
-          : '<span class="pill pill-invalid">Reversed</span>';
-
-        return `
-          <tr>
-            <td><strong>${escapeHtml(item.student_name)}</strong></td>
-            <td>${escapeHtml(item.game_name)}</td>
-            <td>
-              <span class="pill ${resultPill}">${escapeHtml(resultLabel)} (+${Number(item.points_awarded)})</span>
-            </td>
-            <td>${statusPill}</td>
-            <td class="mono">${escapeHtml(formatTimestamp(item.created_at))}</td>
-          </tr>
-        `;
-      })
+    gameSelect.innerHTML = games
+      .map((g) => `<option value="${g.game_id}">${g.game_name} (${g.category})</option>`)
       .join("");
-
-    if (notifyOnDone) {
-      showToast("Volunteer history synced.", "success");
-    }
   } catch (err) {
-    showAlert(
-      err?.toDisplayString ? err.toDisplayString() : err?.message || "Failed to load volunteer history",
-      "error"
-    );
+    showAlert(err.message || "Failed to load assigned games", "error");
   }
 }
 
 async function verifyParticipant(qrToken, gameId) {
-  const cleanToken = String(qrToken || "").trim();
-  if (!cleanToken) {
-    showAlert("Please scan or enter a student QR pass token.", "warning");
-    return;
-  }
+  const cleanToken = qrToken.trim();
+  if (!cleanToken) return;
   if (!gameId) {
     showAlert("Please select an assigned game.", "warning");
     return;
@@ -317,72 +287,72 @@ async function verifyParticipant(qrToken, gameId) {
   if (isVerifying) return;
 
   isVerifying = true;
-  verifyBtn.disabled = true;
   hideAlert();
-  verifyLoadingText.textContent = "Verifying student QR pass...";
+  showVerificationStage();
+  verifyDetails.classList.add("hidden");
+  submitForm.classList.add("hidden");
+  backToScannerWrap.classList.add("hidden");
+  verifyLoadingText.textContent = `Verifying ${cleanToken}...`;
   verifyLoading.classList.remove("hidden");
 
+  const tApiStart = performance.now();
   try {
-    const res = await apiFetch("/api/volunteer/qr/verify", {
+    const res = await apiFetch("/api/v1/qr/verify", {
       method: "POST",
       body: JSON.stringify({ qr_token: cleanToken, game_id: gameId }),
     });
+    const apiMs = Math.round(performance.now() - tApiStart);
+
     verifyLoading.classList.add("hidden");
+    verifyDetails.classList.remove("hidden");
+    document.getElementById("v-student-name").textContent = res.student_name || "Unknown";
+    document.getElementById("v-college-name").textContent = res.college_name || "Unknown";
+    document.getElementById("v-game-name").textContent = res.game_name;
+    document.getElementById("v-status-msg").textContent = `${res.message} (${apiMs}ms)`;
 
     if (res.valid && res.eligible) {
-      showScreen2(res, cleanToken, gameId);
-      return;
-    }
-
-    if (res.already_participated) {
-      setScannerPill("Already Participated", "warning");
-      showAlert(`${res.student_name || "Student"}: ${res.message}`, "warning");
+      currentVerified = { qr_token: cleanToken, game_id: gameId };
+      currentIdempotencyKey = `env-${gameId}-${cleanToken}-${Date.now()}`;
+      setVerifyBadge("Eligible", "winner");
+      submitForm.classList.remove("hidden");
+      backToScannerWrap.classList.add("hidden");
     } else {
-      setScannerPill("Invalid / Expired QR", "invalid");
-      showAlert(res.message || "QR pass verification failed.", "error");
+      currentVerified = null;
+      submitForm.classList.add("hidden");
+      backToScannerWrap.classList.remove("hidden");
+      if (res.already_participated) {
+        setVerifyBadge("Already Participated", "warning");
+        showAlert(`${res.student_name}: ${res.message}`, "warning");
+      } else {
+        setVerifyBadge("Invalid QR", "invalid");
+        showAlert(res.message, "error");
+      }
     }
   } catch (err) {
     verifyLoading.classList.add("hidden");
-    setScannerPill("Verification Error", "invalid");
-    showAlert(
-      err?.toDisplayString ? err.toDisplayString() : err?.message || "QR verification failed",
-      "error"
-    );
+    verifyDetails.classList.remove("hidden");
+    backToScannerWrap.classList.remove("hidden");
+    setVerifyBadge("Verification Error", "invalid");
+    showAlert(err.message || "QR verification failed. Check connection and retry.", "error");
   } finally {
     isVerifying = false;
-    verifyBtn.disabled = false;
   }
 }
-
-verifyForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const gameId = Number(gameSelect.value);
-  const qrToken = qrInput.value.trim();
-  lastScanKey = `${gameId}:${qrToken}`;
-  lastScanAt = Date.now();
-  await verifyParticipant(qrToken, gameId);
-});
 
 submitForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!currentVerified || isSubmitting) return;
-  if (isAuditFrozen) {
-    showAlert("AUDIT MODE ACTIVE: Score submissions are frozen until unfrozen by an admin.", "error");
-    return;
-  }
 
   isSubmitting = true;
   submitBtn.disabled = true;
   submitBtn.textContent = "Submitting...";
-  hideAlert();
 
-  const result = resultSelect.value;
-  const notes = notesInput.value.trim();
+  const result = document.getElementById("result-select").value;
+  const notes = document.getElementById("notes-input").value.trim();
 
   try {
-    const res = await apiFetch("/api/volunteer/participation", {
+    const res = await apiFetch("/api/v1/participation", {
       method: "POST",
-      idempotencyKey: currentIdempotencyKey,
       body: JSON.stringify({
         qr_token: currentVerified.qr_token,
         game_id: currentVerified.game_id,
@@ -391,30 +361,28 @@ submitForm.addEventListener("submit", async (e) => {
         notes,
       }),
     });
-
-    verifyBadge.textContent = res.idempotent_replay ? "REPLAY RECORDED" : "RECORDED";
-    verifyBadge.className = "pill pill-winner";
-    document.getElementById("v-status-msg").textContent = `Recorded: ${res.result} (+${res.points_awarded} pts)`;
-
-    submitForm.classList.add("hidden");
-    submitCompleteMsg.textContent = res.message || `Recorded ${res.result} (+${res.points_awarded} pts)`;
-    submitCompleteBox.classList.remove("hidden");
-    showToast(res.message || "Marks recorded.", "success");
-
-    currentVerified = null;
-    currentIdempotencyKey = null;
+    showAlert(res.message, "success");
+    loadVolunteerHistory();
+    document.getElementById("notes-input").value = "";
+    showScannerStage(true);
   } catch (err) {
-    if (err?.code === "AUDIT_MODE_ACTIVE" || err?.status === 423) {
-      applyAuditFreezeState(true);
-    }
-    showAlert(
-      err?.toDisplayString ? err.toDisplayString() : err?.message || "Failed to submit marks",
-      "error"
-    );
+    showAlert(err.message || "Failed to record participation", "error");
   } finally {
     isSubmitting = false;
-    applyAuditFreezeState(isAuditFrozen);
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Confirm & Submit Points";
   }
+});
+
+clearBtn.addEventListener("click", () => {
+  hideAlert();
+  document.getElementById("notes-input").value = "";
+  showScannerStage(true);
+});
+
+backToScannerBtn.addEventListener("click", () => {
+  hideAlert();
+  showScannerStage(true);
 });
 
 gameSelect.addEventListener("change", () => {
@@ -422,7 +390,7 @@ gameSelect.addEventListener("change", () => {
   lastScanAt = 0;
 });
 
-// --- QR Camera & Image Scanner (Hardware BarcodeDetector + lazy jsQR) ---
+// --- Persistent High-Speed QR Scanner (Native BarcodeDetector + Downscaled jsQR Fallback) ---
 async function initDetector() {
   if ("BarcodeDetector" in window) {
     try {
@@ -435,77 +403,19 @@ async function initDetector() {
   return null;
 }
 
-function ensureJsQR() {
-  if (typeof window.jsQR === "function") {
-    return Promise.resolve(window.jsQR);
-  }
-  if (jsQRLoadPromise) {
-    return jsQRLoadPromise;
-  }
-
-  jsQRLoadPromise = new Promise((resolve, reject) => {
-    const existing = document.querySelector(`script[src="${JSQR_VENDOR_SRC}"]`);
-    if (existing) {
-      existing.addEventListener(
-        "load",
-        () => {
-          if (typeof window.jsQR === "function") {
-            resolve(window.jsQR);
-          } else {
-            jsQRLoadPromise = null;
-            reject(new Error("Local QR decoder failed to initialize."));
-          }
-        },
-        { once: true }
-      );
-      existing.addEventListener(
-        "error",
-        () => {
-          jsQRLoadPromise = null;
-          reject(new Error("Unable to load local QR decoder."));
-        },
-        { once: true }
-      );
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.src = JSQR_VENDOR_SRC;
-    script.async = true;
-    script.onload = () => {
-      if (typeof window.jsQR === "function") {
-        resolve(window.jsQR);
-      } else {
-        jsQRLoadPromise = null;
-        reject(new Error("Local QR decoder failed to initialize."));
-      }
-    };
-    script.onerror = () => {
-      script.remove();
-      jsQRLoadPromise = null;
-      reject(new Error("Unable to load local QR decoder."));
-    };
-    document.head.appendChild(script);
-  });
-
-  return jsQRLoadPromise;
-}
-
 function stopScanner() {
   if (scanTimerId) {
     clearTimeout(scanTimerId);
     scanTimerId = null;
   }
-  isScanningFrame = false;
   if (mediaStream) {
     mediaStream.getTracks().forEach((t) => t.stop());
     mediaStream = null;
   }
   videoEl.srcObject = null;
-  scannerBox.classList.add("hidden");
   scannerViewport.classList.remove("is-detected");
   scanToggleBtn.textContent = "Start Camera Scan";
-  setScannerPill("[ SCANNER READY ]", "neutral");
+  setScannerPill("Scanner Ready", "neutral");
 }
 
 function handleDetectedToken(rawToken) {
@@ -516,6 +426,8 @@ function handleDetectedToken(rawToken) {
   const scanKey = `${gameId}:${token}`;
   const now = Date.now();
 
+  // Deduplicate: ignore if a verification is already in flight, or if the same student is
+  // currently active on screen, or if scanned again within the cooldown window.
   if (isVerifying) return;
   if (currentVerified && currentVerified.qr_token === token && currentVerified.game_id === gameId) return;
   if (scanKey === lastScanKey && now - lastScanAt < SCAN_COOLDOWN_MS) return;
@@ -523,23 +435,23 @@ function handleDetectedToken(rawToken) {
   lastScanKey = scanKey;
   lastScanAt = now;
 
+  // Immediate visual feedback on detection
   scannerViewport.classList.add("is-detected");
-  setScannerPill("QR Detected — Verifying", "winner");
-  scannerHint.textContent = "QR detected — verifying student pass...";
-  qrInput.value = token;
+  setScannerPill(`Detected: ${token}`, "winner");
+  scannerHint.textContent = `QR detected (${token}) — verifying...`;
 
   setTimeout(() => {
     scannerViewport.classList.remove("is-detected");
-  }, 500);
+  }, 600);
 
   verifyParticipant(token, gameId);
 }
 
-async function scanLoop() {
-  scanTimerId = null;
-  if (!mediaStream || document.hidden || isScanningFrame) return;
+let scanFrameCount = 0;
 
-  isScanningFrame = true;
+async function scanLoop() {
+  if (!mediaStream) return;
+
   try {
     if (!isVerifying && videoEl.readyState >= videoEl.HAVE_CURRENT_DATA && videoEl.videoWidth > 0) {
       scanFrameCount += 1;
@@ -553,16 +465,10 @@ async function scanLoop() {
           }
         } catch (_) {
           nativeDetector = null;
-          ensureJsQR()
-            .then(() => {
-              if (mediaStream) {
-                scannerEngine.textContent = "jsQR Canvas Decoder";
-              }
-            })
-            .catch(() => {});
         }
       }
 
+      // Full-frame 480px scan (never crops QR corners); fast single pass most frames, attemptBoth every 5th
       if (!detected && typeof window.jsQR === "function") {
         const vw = videoEl.videoWidth;
         const vh = videoEl.videoHeight;
@@ -591,10 +497,9 @@ async function scanLoop() {
       }
     }
   } catch (_) {
-    // Keep scanning on transient frame errors
+    // Never let a transient frame error kill the scan loop
   } finally {
-    isScanningFrame = false;
-    if (mediaStream && !document.hidden && !scanTimerId) {
+    if (mediaStream) {
       scanTimerId = setTimeout(scanLoop, 70);
     }
   }
@@ -603,7 +508,7 @@ async function scanLoop() {
 async function startScanner() {
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     showAlert(
-      'Live camera streaming requires HTTPS or localhost. Use "Scan Photo / Camera" or paste the QR token directly.',
+      "Live camera streaming requires HTTPS or localhost on phones. Use \"Scan Photo / Camera\" right now — it works on every device over Wi-Fi.",
       "warning"
     );
     return;
@@ -615,13 +520,6 @@ async function startScanner() {
 
   try {
     nativeDetector = await initDetector();
-    if (!nativeDetector) {
-      await ensureJsQR();
-    }
-    if (!nativeDetector && typeof window.jsQR !== "function") {
-      throw new Error("In-browser QR camera decoder is unavailable; paste the token or use a Chromium browser.");
-    }
-
     try {
       mediaStream = await navigator.mediaDevices.getUserMedia({
         video: {
@@ -644,18 +542,15 @@ async function startScanner() {
     videoEl.srcObject = mediaStream;
     await videoEl.play();
 
-    scannerBox.classList.remove("hidden");
     scanToggleBtn.textContent = "Stop Camera";
     setScannerPill("Scanning Live", "participated");
     scannerHint.textContent = "Point camera at the participant's QR pass";
-    scannerEngine.textContent = nativeDetector ? "Hardware BarcodeDetector" : "jsQR Canvas Decoder";
+    scannerEngine.textContent = nativeDetector ? "Hardware BarcodeDetector + jsQR" : "Fast Canvas jsQR";
 
-    if (!document.hidden) {
-      scanLoop();
-    }
+    scanLoop();
   } catch (err) {
     stopScanner();
-    showAlert(`Unable to start camera: ${err?.message || err}`, "error");
+    showAlert(`Unable to start camera: ${err.message || err}`, "error");
   } finally {
     scanToggleBtn.disabled = false;
   }
@@ -669,6 +564,7 @@ scanToggleBtn.addEventListener("click", () => {
   }
 });
 
+// Universal cross-device QR photo/camera fallback (works on iOS, Android, and plain HTTP Wi-Fi)
 async function decodeImageFile(file) {
   const imgUrl = URL.createObjectURL(file);
   try {
@@ -679,29 +575,19 @@ async function decodeImageFile(file) {
       el.src = imgUrl;
     });
 
-    let detector = await initDetector();
+    const detector = await initDetector();
     if (detector) {
       try {
         const codes = await detector.detect(img);
         if (codes && codes.length > 0 && codes[0].rawValue) {
           return codes[0].rawValue;
         }
-      } catch (_) {
-        detector = null;
-      }
-    }
-
-    if (!detector) {
-      await ensureJsQR();
+      } catch (_) {}
     }
 
     if (typeof window.jsQR === "function") {
       const ctx = canvasEl.getContext("2d", { willReadFrequently: true });
-      const widths = [
-        Math.min(1000, img.naturalWidth),
-        Math.min(640, img.naturalWidth),
-        Math.min(400, img.naturalWidth),
-      ];
+      const widths = [Math.min(1000, img.naturalWidth), Math.min(640, img.naturalWidth), Math.min(400, img.naturalWidth)];
       for (const targetW of widths) {
         if (targetW < 1) continue;
         const scale = targetW / img.naturalWidth;
@@ -724,22 +610,6 @@ async function decodeImageFile(file) {
   }
 }
 
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    if (scanTimerId) {
-      clearTimeout(scanTimerId);
-      scanTimerId = null;
-    }
-    return;
-  }
-  if (mediaStream && !scanTimerId && !isScanningFrame && activeTab === "scanner") {
-    if (videoEl.paused) {
-      videoEl.play().catch(() => {});
-    }
-    scanLoop();
-  }
-});
-
 scanPhotoBtn.addEventListener("click", () => {
   qrFileInput.value = "";
   qrFileInput.click();
@@ -754,51 +624,17 @@ qrFileInput.addEventListener("change", async () => {
     const token = await decodeImageFile(file);
     if (!token) {
       setScannerPill("No QR Found", "invalid");
-      showAlert(
-        "Could not detect a QR code in that photo. Try moving closer or enter the token manually.",
-        "warning"
-      );
+      showAlert("Could not detect a QR code in that photo. Try moving closer with better lighting.", "warning");
       return;
     }
-    qrInput.value = token.trim();
     const gameId = Number(gameSelect.value);
+    setScannerPill(`Detected: ${token.trim()}`, "winner");
     await verifyParticipant(token.trim(), gameId);
   } catch (err) {
     setScannerPill("Read Error", "invalid");
-    showAlert(err?.message || "Unable to read QR image.", "error");
+    showAlert(err.message || "Unable to read QR image.", "error");
   }
 });
 
-window.addEventListener("pagehide", stopScanner);
-
-async function refreshActiveTab(notifyOnDone = false) {
-  await loadVolunteerProfile(false);
-  if (activeTab === "history") {
-    await loadVolunteerHistory(notifyOnDone);
-  } else if (notifyOnDone) {
-    showToast("Volunteer desk synced.", "success");
-  }
-}
-
-async function bootstrap() {
-  const user = await requireAuthPage(["volunteer"]);
-  if (!user) return;
-
-  volunteerNameBadge.textContent = user.full_name || "VOLUNTEER";
-
-  const shell = initShell({
-    subtitle: "VOLUNTEER // DESK",
-    activePage: "volunteer",
-    activePath: "/volunteer",
-    onRefresh: () => refreshActiveTab(true),
-  });
-
-  if (shell && typeof shell.getAuditState === "function") {
-    applyAuditFreezeState(shell.getAuditState().read_only_freeze);
-  }
-
-  switchTab("scanner");
-  await loadVolunteerProfile(false);
-}
-
-bootstrap();
+loadAssignedGames();
+showSection(window.location.hash.replace(/^#/, ""), false);

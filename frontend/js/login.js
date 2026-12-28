@@ -1,176 +1,63 @@
-import {
-  apiFetch,
-  getCurrentUserMeta,
-  getToken,
-  logout,
-  saveSession,
-} from "./api.js";
-import { createChallengeManager, withChallengeRetry } from "./challenge.js";
+import { apiFetch, getCurrentUserMeta, saveSession } from "./api.js";
 
 const ROLE_ROUTES = {
   student: "/student",
   volunteer: "/volunteer",
-  admin: "/home",
+  admin: "/admin",
 };
 
+const existing = getCurrentUserMeta();
+if (existing && ROLE_ROUTES[existing.role]) {
+  window.location.href = ROLE_ROUTES[existing.role];
+}
+
 const form = document.getElementById("login-form");
-const emailInput = document.getElementById("email");
-const passwordInput = document.getElementById("password");
-const togglePasswordBtn = document.getElementById("toggle-password-btn");
-const totpToggleBtn = document.getElementById("toggle-totp-btn") || document.getElementById("totp-toggle-btn");
-const totpToggleState = document.getElementById("totp-toggle-state");
-const totpPanel = document.getElementById("totp-field-group") || document.getElementById("totp-panel");
-const totpInput = document.getElementById("totp-code");
-const submitBtn = document.getElementById("login-submit-btn");
 const errorBox = document.getElementById("login-error");
-const challengeStatus = document.getElementById("pow-status") || document.getElementById("challenge-status");
-const turnstileContainer = document.getElementById("turnstile-container");
-const auditBadge = document.getElementById("audit-mode-badge");
-const auditFreezeBanner = document.getElementById("audit-freeze-banner");
-const retryChallengeBtn = document.getElementById("challenge-retry-btn");
+const passwordInput = document.getElementById("password");
+const togglePasswordBtn = document.getElementById("toggle-password");
 
-function showError(err) {
-  const msg = err?.toDisplayString ? err.toDisplayString() : (err?.message || String(err));
-  if (errorBox) {
-    errorBox.textContent = msg;
-    errorBox.classList.remove("hidden");
-  }
-}
+if (passwordInput && togglePasswordBtn) {
+  const EYE_OPEN_ICON = `
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+    <span>Show</span>
+  `;
+  const EYE_OFF_ICON = `
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+      <path d="M3 3l18 18" />
+      <path d="M10.6 10.6a3 3 0 0 0 4.2 4.2" />
+      <path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1" />
+      <path d="M6.2 6.2A17.7 17.7 0 0 0 2 12s3.5 7 10 7a10.4 10.4 0 0 0 4.2-.8" />
+    </svg>
+    <span>Hide</span>
+  `;
 
-function hideError() {
-  if (errorBox) {
-    errorBox.classList.add("hidden");
-    errorBox.textContent = "";
-  }
-}
-
-const challenge = createChallengeManager({
-  form,
-  submitBtn,
-  statusEl: challengeStatus,
-  containerEl: turnstileContainer,
-  retryBtnEl: retryChallengeBtn,
-  retryBtnId: "challenge-retry-btn",
-  retryBtnText: "Retry",
-  emptyChallengeErrorMessage: "Security check could not be loaded. Please click Retry and try again.",
-  onRetryClick: hideError,
-});
-
-function setTotpVisible(visible, focusField = false) {
-  if (totpPanel) totpPanel.classList.toggle("hidden", !visible);
-  if (totpToggleBtn) totpToggleBtn.setAttribute("aria-expanded", String(visible));
-  if (totpToggleState) totpToggleState.textContent = visible ? "SHOWN" : "OPTIONAL";
-  if (visible && focusField && totpInput) {
-    totpInput.focus();
-  }
-}
-
-if (togglePasswordBtn && passwordInput) {
   togglePasswordBtn.addEventListener("click", () => {
-    const show = passwordInput.type === "password";
-    passwordInput.type = show ? "text" : "password";
-    togglePasswordBtn.textContent = show ? "Hide" : "Show";
-    togglePasswordBtn.setAttribute("aria-pressed", String(show));
-    togglePasswordBtn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    const showing = passwordInput.type === "text";
+    passwordInput.type = showing ? "password" : "text";
+    togglePasswordBtn.setAttribute("aria-pressed", String(!showing));
+    togglePasswordBtn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+    togglePasswordBtn.innerHTML = showing ? EYE_OPEN_ICON : EYE_OFF_ICON;
   });
-}
-
-if (totpToggleBtn && totpPanel) {
-  totpToggleBtn.addEventListener("click", () => {
-    const isHidden = totpPanel.classList.contains("hidden");
-    setTotpVisible(isHidden, isHidden);
-  });
-}
-
-async function checkAuditModeAndExistingSession() {
-  const existing = getCurrentUserMeta();
-  const token = getToken();
-  const shouldCheckSession = Boolean(
-    existing && token && ROLE_ROUTES[existing.role] && window.location.pathname === "/"
-  );
-
-  const [healthResult, meResult] = await Promise.allSettled([
-    apiFetch("/api/health", { skipAuthRefresh: true }),
-    shouldCheckSession ? apiFetch("/api/auth/me") : Promise.resolve(null),
-  ]);
-
-  if (healthResult.status === "fulfilled" && healthResult.value?.audit_mode?.read_only_freeze) {
-    if (auditBadge) auditBadge.classList.remove("hidden");
-    if (auditFreezeBanner) auditFreezeBanner.classList.remove("hidden");
-  }
-
-  if (shouldCheckSession) {
-    if (meResult.status === "fulfilled") {
-      const me = meResult.value;
-      if (me && ROLE_ROUTES[me.role]) {
-        window.location.href = ROLE_ROUTES[me.role];
-      }
-    } else if (meResult.reason?.status === 401) {
-      await logout({ skipRequest: true, redirectTo: null });
-    }
-  }
 }
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
-  hideError();
-
-  const email = emailInput.value.trim();
-  const password = passwordInput.value;
-  const totpRaw = totpInput.value.trim().replace(/\s+/g, "");
-
-  if (!email) {
-    showError("Please enter your email address.");
-    emailInput.focus();
-    return;
-  }
-  if (!password) {
-    showError("Please enter your password.");
-    passwordInput.focus();
-    return;
-  }
-  if (totpRaw && !/^\d{6}$/.test(totpRaw)) {
-    setTotpVisible(true, true);
-    showError("Authenticator code must be a 6-digit number.");
-    return;
-  }
-
-  submitBtn.disabled = true;
-  submitBtn.textContent = "Signing In...";
+  errorBox.classList.add("hidden");
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
 
   try {
-    const data = await withChallengeRetry(
-      async (isRetry, freshFields) => {
-        const challengeFields =
-          isRetry && freshFields ? freshFields : await challenge.buildChallengeFields(false);
-        const payload = {
-          email,
-          password,
-          ...challengeFields,
-          ...(totpRaw ? { totp_code: totpRaw } : {}),
-        };
-        return apiFetch("/api/auth/login", {
-          method: "POST",
-          skipAuthRefresh: true,
-          body: JSON.stringify(payload),
-        });
-      },
-      challenge.buildFreshPowChallenge
-    );
+    const data = await apiFetch("/api/v1/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
     saveSession(data.access_token, data.user);
     window.location.href = ROLE_ROUTES[data.user.role] || "/";
   } catch (err) {
-    if (err?.code === "TOTP_REQUIRED" || err?.code === "INVALID_TOTP") {
-      setTotpVisible(true, true);
-    }
-    challenge.resetTurnstile();
-    showError(err);
-    await challenge.refreshChallenge();
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = "Sign In";
+    errorBox.textContent = err.message || "Sign in failed";
+    errorBox.classList.remove("hidden");
   }
 });
-
-checkAuditModeAndExistingSession();
-challenge.refreshChallenge();

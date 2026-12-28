@@ -2,36 +2,13 @@
 // Slam collision -> triple shockwave -> molten fracture cracks -> 90-shard explosion -> 4-way shatter!
 
 (function () {
-  const INTRO_SEEN_KEY = "envision_intro_seen";
-  const SAFETY_TIMEOUT_MS = 4500;
   const intro = document.getElementById("env-intro");
   if (!intro) return;
 
-  function markIntroSeen() {
-    try {
-      window.sessionStorage?.setItem(INTRO_SEEN_KEY, "1");
-    } catch {
-      // Ignore storage failures in private/restricted browsing modes.
-    }
-  }
-
-  function hasSeenIntro() {
-    try {
-      return window.sessionStorage?.getItem(INTRO_SEEN_KEY) === "1";
-    } catch {
-      return false;
-    }
-  }
-
-  const prefersReduced =
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  if (prefersReduced || hasSeenIntro()) {
+  const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (prefersReduced) {
     intro.classList.add("is-done");
     document.body.classList.remove("env-intro-active");
-    markIntroSeen();
-    window.dispatchEvent(new CustomEvent("envision:intro-done"));
     return;
   }
 
@@ -39,12 +16,10 @@
   const fillEl = document.getElementById("env-intro-meter-fill");
   const skipBtn = document.getElementById("env-intro-skip");
   const sparkCanvas = document.getElementById("env-intro-sparks");
-  const inertTargets = Array.from(document.querySelectorAll("header, main"));
 
   let finished = false;
   let opened = false;
   let rafId = null;
-  let sparkRafId = null;
   let timers = [];
 
   const later = (fn, ms) => {
@@ -53,24 +28,10 @@
     return id;
   };
 
-  function setBackgroundInert(active) {
-    for (const el of inertTargets) {
-      if ("inert" in el) {
-        el.inert = active;
-      }
-      if (active) {
-        el.setAttribute("inert", "");
-      } else {
-        el.removeAttribute("inert");
-      }
-    }
-  }
-
   // High-velocity 90-shard molten explosion + rigid debris blocks
   function burstSparks() {
     if (!sparkCanvas) return;
     const ctx = sparkCanvas.getContext("2d");
-    if (!ctx) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -127,120 +88,70 @@
         ctx.restore();
       }
       if (alive > 0 && !finished) {
-        sparkRafId = requestAnimationFrame(step);
+        rafId = requestAnimationFrame(step);
       } else {
-        sparkRafId = null;
         ctx.clearRect(0, 0, w, h);
       }
     };
-    sparkRafId = requestAnimationFrame(step);
-  }
-
-  function onKeyDown(e) {
-    if (e.key === "Escape" && !opened && !finished) {
-      openPlates();
-    }
+    rafId = requestAnimationFrame(step);
   }
 
   function finishIntro() {
     if (finished) return;
     finished = true;
     timers.forEach(clearTimeout);
-    timers = [];
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
-    if (sparkRafId !== null) {
-      cancelAnimationFrame(sparkRafId);
-      sparkRafId = null;
-    }
-    document.removeEventListener("keydown", onKeyDown);
-    if (skipBtn) {
-      skipBtn.removeEventListener("click", openPlates);
-    }
+    if (rafId) cancelAnimationFrame(rafId);
     intro.classList.add("is-done");
     document.body.classList.remove("env-intro-active");
     document.body.classList.remove("env-intro-revealing");
-    setBackgroundInert(false);
-    markIntroSeen();
-    window.dispatchEvent(new CustomEvent("envision:intro-done"));
   }
 
   function openPlates() {
     if (opened || finished) return;
     opened = true;
-    markIntroSeen();
     timers.forEach(clearTimeout);
     timers = [];
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
     intro.classList.add("is-opening");
     document.body.classList.add("env-intro-revealing");
     later(finishIntro, 840);
   }
 
+  // Launch sequence
+  document.body.classList.add("env-intro-active");
+  requestAnimationFrame(() => {
+    intro.classList.add("is-playing");
+  });
+
   // Live 00% -> 100% power charge readout
   const chargeStart = performance.now();
   const chargeDuration = 2250;
   function tickMeter(now) {
-    rafId = null;
     if (opened || finished) return;
     const progress = Math.min(1, (now - chargeStart) / chargeDuration);
     const eased = 1 - Math.pow(1 - progress, 3);
     if (fillEl) fillEl.style.transform = `scaleX(${eased.toFixed(4)})`;
     if (pctEl) pctEl.textContent = `${String(Math.round(eased * 100)).padStart(2, "0")}%`;
     if (progress < 1) {
-      rafId = requestAnimationFrame(tickMeter);
+      requestAnimationFrame(tickMeter);
     }
   }
+  requestAnimationFrame(tickMeter);
 
-  // Launch sequence inside try/finally so login/page is never locked if setup fails
-  let setupOk = false;
-  try {
-    document.body.classList.add("env-intro-active");
-    setBackgroundInert(true);
-    markIntroSeen();
+  // Detonate collision impact right as CSI & TSDC slam into ×
+  later(() => {
+    intro.classList.add("is-impact");
+    burstSparks();
+  }, 820);
 
-    if (skipBtn) {
-      skipBtn.addEventListener("click", openPlates);
-      if (typeof skipBtn.focus === "function") {
-        skipBtn.focus({ preventScroll: true });
-      }
-    }
-    document.addEventListener("keydown", onKeyDown);
+  // 4-panel explosive shatter into the VIP Pass site
+  later(openPlates, 2550);
 
-    requestAnimationFrame(() => {
-      if (!finished) {
-        intro.classList.add("is-playing");
-      }
-    });
-
-    rafId = requestAnimationFrame(tickMeter);
-
-    // Detonate collision impact right as CSI & TSDC slam into ×
-    later(() => {
-      if (opened || finished) return;
-      intro.classList.add("is-impact");
-      try {
-        burstSparks();
-      } catch {
-        // Keep intro sequence resilient if 2D canvas fails.
-      }
-    }, 820);
-
-    // 4-panel explosive shatter into the VIP Pass site
-    later(openPlates, 2550);
-
-    // Hard safety fallback so the page can never remain blocked
-    later(finishIntro, SAFETY_TIMEOUT_MS);
-
-    setupOk = true;
-  } finally {
-    if (!setupOk) {
-      finishIntro();
-    }
+  if (skipBtn) {
+    skipBtn.addEventListener("click", openPlates);
   }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !opened && !finished) {
+      openPlates();
+    }
+  });
 })();

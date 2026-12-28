@@ -5,8 +5,9 @@
 
 body.env-intro-active { overflow: hidden; }
 
-body.env-intro-revealing main {
-  animation: env-site-punch 840ms cubic-bezier(0.22, 1, 0.36, 1) both;
+body.env-intro-revealing main,
+body.env-intro-revealing .topbar {
+  animation: env-site-punch 860ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes env-site-punch {
@@ -116,25 +117,6 @@ body.env-intro-revealing main {
   overflow: hidden;
   border-top: 2px solid #070404;
   border-bottom: 2px solid #070404;
-  box-shadow: 0 0 26px rgba(255, 140, 0, 0.55);
-  transition: transform 420ms cubic-bezier(0.76, 0, 0.18, 1), opacity 300ms ease;
-}
-
-.env-intro-tape::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -40px;
-  right: -40px;
-  will-change: transform;
-}
-
-.env-intro-tape--top {
-  top: 0;
-}
-
-.env-intro-tape--top::before {
   background: repeating-linear-gradient(
     -45deg,
     #FFD60A 0px,
@@ -142,14 +124,16 @@ body.env-intro-revealing main {
     #070404 14px,
     #070404 28px
   );
+  box-shadow: 0 0 26px rgba(255, 140, 0, 0.55);
+  transition: transform 420ms cubic-bezier(0.76, 0, 0.18, 1), opacity 300ms ease;
+}
+
+.env-intro-tape--top {
+  top: 0;
   animation: env-tape-slide-a 1.4s linear infinite;
 }
-
 .env-intro-tape--bottom {
   bottom: 0;
-}
-
-.env-intro-tape--bottom::before {
   background: repeating-linear-gradient(
     45deg,
     #FF3D00 0px,
@@ -164,12 +148,12 @@ body.env-intro-revealing main {
 .env-intro.is-opening .env-intro-tape--bottom { transform: translateY(140%); opacity: 0; }
 
 @keyframes env-tape-slide-a {
-  from { transform: translate3d(0, 0, 0); }
-  to   { transform: translate3d(39.6px, 0, 0); }
+  from { background-position: 0 0; }
+  to   { background-position: 39.6px 0; }
 }
 @keyframes env-tape-slide-b {
-  from { transform: translate3d(0, 0, 0); }
-  to   { transform: translate3d(-39.6px, 0, 0); }
+  from { background-position: 0 0; }
+  to   { background-position: -39.6px 0; }
 }
 
 /* Crosshair Target Reticle snapping inward on center */
@@ -593,15 +577,6 @@ body.env-intro-revealing main {
 }
 
 .env-intro.is-opening .env-intro-skip { opacity: 0; pointer-events: none; }
-
-@media (forced-colors: active) {
-  .env-intro-x {
-    background: none;
-    -webkit-background-clip: border-box;
-    background-clip: border-box;
-    color: CanvasText;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .env-intro { display: none !important; }

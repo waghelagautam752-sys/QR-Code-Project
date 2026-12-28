@@ -6,7 +6,7 @@
 #gz06-bg {
   position: fixed;
   inset: 0;
-  z-index: 1;
+  z-index: 0;
   overflow: hidden;
   pointer-events: none;
   user-select: none;
@@ -15,17 +15,29 @@
 .topbar {
   position: sticky;
   top: 0;
-  z-index: var(--z-topbar, 40);
+  z-index: 40;
 }
 
 main.container {
   position: relative;
-  z-index: var(--z-content);
+  z-index: 2;
+}
+
+.side-drawer {
+  z-index: 60;
+}
+
+.drawer-backdrop {
+  z-index: 50;
 }
 
 /* Deep rich carbon black contrast on /student (no muddy wash) */
 body::before {
   opacity: 0.22 !important;
+}
+
+body::after {
+  opacity: 0.16 !important;
 }
 
 /* Halftone dot matrix backdrop */
@@ -89,13 +101,13 @@ body::before {
 }
 
 @keyframes gz06-drift-left {
-  from { transform: translate3d(-3%, 0, 0); }
-  to { transform: translate3d(3%, 0, 0); }
+  from { transform: translateX(-3%); }
+  to { transform: translateX(3%); }
 }
 
 @keyframes gz06-drift-right {
-  from { transform: translate3d(3%, 0, 0); }
-  to { transform: translate3d(-3%, 0, 0); }
+  from { transform: translateX(3%); }
+  to { transform: translateX(-3%); }
 }
 
 /* Corner X-Tape Hazard Strips with live scrolling marquees */
@@ -108,8 +120,6 @@ body::before {
 
 .gz06-tape-hazard {
   height: 18px;
-  width: calc(100% + 68px);
-  margin-left: -34px;
   background: repeating-linear-gradient(
     -45deg,
     #FFD60A 0px,
@@ -117,14 +127,11 @@ body::before {
     #070404 12px,
     #070404 24px
   );
-  will-change: transform;
   animation: gz06-stripe-march 1.8s linear infinite;
 }
 
 .gz06-tape-hazard--red {
   height: 17px;
-  width: calc(100% + 68px);
-  margin-left: -34px;
   background: repeating-linear-gradient(
     45deg,
     #FF1744 0px,
@@ -132,18 +139,17 @@ body::before {
     #070404 12px,
     #070404 24px
   );
-  will-change: transform;
   animation: gz06-stripe-march-rev 1.8s linear infinite;
 }
 
 @keyframes gz06-stripe-march {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(33.94px, 0, 0); }
+  from { background-position: 0 0; }
+  to { background-position: 34px 0; }
 }
 
 @keyframes gz06-stripe-march-rev {
-  from { transform: translate3d(33.94px, 0, 0); }
-  to { transform: translate3d(0, 0, 0); }
+  from { background-position: 34px 0; }
+  to { background-position: 0 0; }
 }
 
 .gz06-tape-band {
@@ -169,7 +175,6 @@ body::before {
 .gz06-tape-track {
   display: inline-block;
   padding-right: 1rem;
-  will-change: transform;
   animation: gz06-marquee 16s linear infinite;
 }
 
@@ -178,13 +183,13 @@ body::before {
 }
 
 @keyframes gz06-marquee {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(-50%, 0, 0); }
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 
 @keyframes gz06-marquee-rev {
-  from { transform: translate3d(-50%, 0, 0); }
-  to { transform: translate3d(0, 0, 0); }
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
 }
 
 /* Desktop tape placement — 3 crisp corners matching GZ-06 preview */
@@ -271,9 +276,6 @@ body::before {
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
 }
 
-.pass-holo-card,
-.pass-identity-card,
-.pass-history-card,
 #section-scanner,
 #section-profile,
 #section-history {
@@ -283,34 +285,21 @@ body::before {
   -webkit-backdrop-filter: blur(22px);
 }
 
-/* Lock QR pass card flat and prevent glare/spotlight overlap */
-.pass-holo-card,
-#section-scanner {
-  transform: none !important;
-}
-
-.pass-holo-card::before,
-.pass-holo-card > .tilt-glare,
-#section-scanner::before,
-#section-scanner > .tilt-glare {
-  display: none !important;
-  opacity: 0 !important;
+/* Prevent card hover ::before spotlight from tinting the QR pass white box */
+#section-scanner::before {
   z-index: 0 !important;
   pointer-events: none !important;
 }
 
-.pass-holo-card > *,
 #section-scanner > * {
   position: relative;
   z-index: 2;
 }
 
 /* Keep QR pass strictly pure #000000 on #FFFFFF with zero filters or tilt */
-.pass-holo-card .qr-box,
-#section-scanner .qr-box,
-.qr-box {
+#section-scanner .qr-box {
   position: relative;
-  z-index: 4;
+  z-index: 3;
   background: #FFFFFF !important;
   color: #000000 !important;
   filter: none !important;
@@ -369,16 +358,6 @@ body::before {
   .gz06-typo-line--3 { font-size: 4.9rem; }
 }
 
-@media (forced-colors: active) {
-  .page-header h1 {
-    background: none !important;
-    -webkit-background-clip: border-box !important;
-    background-clip: border-box !important;
-    color: CanvasText !important;
-    filter: none !important;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .gz06-halftone,
   .gz06-typo-line,
@@ -389,9 +368,6 @@ body::before {
     animation: none !important;
   }
   .gz06-typo-wall {
-    --gz-px: 0px;
-    --gz-py: 0px;
     transform: rotate(-7deg) !important;
-    transition: none !important;
   }
 }
