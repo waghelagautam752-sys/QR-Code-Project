@@ -353,6 +353,7 @@ class ParticipationSubmitRequest(StrictSchema):
     qr_token: str = Field(..., min_length=3, max_length=512)
     game_id: int = Field(..., gt=0)
     result: ParticipationResult
+    points: Optional[int] = Field(default=None, ge=0, le=1000)
     idempotency_key: Optional[str] = Field(default=None, min_length=4, max_length=128)
     notes: str = Field(default="", max_length=500)
 

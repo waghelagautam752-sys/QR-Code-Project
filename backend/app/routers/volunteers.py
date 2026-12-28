@@ -164,6 +164,7 @@ def record_participation(
         qr_token=payload.qr_token,
         game_id=payload.game_id,
         result=payload.result,
+        points=payload.points,
         idempotency_key=idempotency_key,
         notes=payload.notes,
         settings=settings,

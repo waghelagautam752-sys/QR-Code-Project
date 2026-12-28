@@ -340,6 +340,15 @@ async function verifyParticipant(qrToken, gameId) {
   }
 }
 
+const resultSelectEl = document.getElementById("result-select");
+const pointsInputEl = document.getElementById("points-input");
+
+if (resultSelectEl && pointsInputEl) {
+  resultSelectEl.addEventListener("change", () => {
+    pointsInputEl.value = resultSelectEl.value === "winner" ? "10" : "5";
+  });
+}
+
 submitForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!currentVerified || isSubmitting) return;
@@ -348,7 +357,9 @@ submitForm.addEventListener("submit", async (e) => {
   submitBtn.disabled = true;
   submitBtn.textContent = "Submitting...";
 
-  const result = document.getElementById("result-select").value;
+  const result = resultSelectEl.value;
+  const parsedPoints = Number(pointsInputEl ? pointsInputEl.value : (result === "winner" ? 10 : 5));
+  const points = Number.isFinite(parsedPoints) ? Math.max(0, Math.min(1000, Math.round(parsedPoints))) : null;
   const notes = document.getElementById("notes-input").value.trim();
 
   try {
@@ -358,6 +369,7 @@ submitForm.addEventListener("submit", async (e) => {
         qr_token: currentVerified.qr_token,
         game_id: currentVerified.game_id,
         result,
+        points,
         idempotency_key: currentIdempotencyKey,
         notes,
       }),

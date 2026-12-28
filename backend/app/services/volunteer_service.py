@@ -458,6 +458,7 @@ def submit_participation(
     idempotency_key: str,
     notes: str = "",
     *,
+    points: Optional[int] = None,
     settings: Optional[Settings] = None,
     request_id: str = "",
     ip_hash: str = "",
@@ -505,6 +506,7 @@ def submit_participation(
             "qr_token": clean_token,
             "game_id": int(game_id),
             "result": result,
+            "points": int(points) if points is not None else None,
             "notes": clean_notes,
         }
     )
@@ -601,11 +603,12 @@ def submit_participation(
                             },
                         )
                     else:
-                        authoritative_points = (
+                        default_points = (
                             int(game["winner_points"])
                             if result == "winner"
                             else int(game["participant_points"])
                         )
+                        authoritative_points = int(points) if points is not None else default_points
                         participation_id = conn.insert_and_get_id(
                             """
                             INSERT INTO participations (
