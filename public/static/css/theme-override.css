@@ -1782,7 +1782,7 @@ tbody tr:hover { background: rgba(255, 61, 0, 0.12); }
   }
 }
 
-/* Mobile-first smooth performance: eliminate sticky blurs, heavy animations, and tap lag */
+/* Butter-smooth 60fps mobile & desktop baseline */
 button,
 a,
 .btn,
@@ -1791,30 +1791,26 @@ a,
   touch-action: manipulation;
 }
 
+/* Remove expensive backdrop-filter blurs everywhere to eliminate scroll & tap lag */
+.card,
+.topbar,
+.side-drawer,
+.env-modal-backdrop,
+.vip-pass {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Smooth GPU-composited marquee ticker */
+.env-marquee-track,
+.gz06-tape-track {
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
 @media (max-width: 768px), (hover: none) and (pointer: coarse) {
-  *,
-  *::before,
-  *::after {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-
-  .env-fx-canvas,
-  #env-fx-canvas {
-    animation: none !important;
-  }
-
-  .env-marquee-track,
-  .gz06-tape-track {
-    will-change: transform;
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
-  }
-
-  #env-fx-canvas {
-    display: none !important;
-  }
-
   .card,
   .topbar,
   .side-drawer,
@@ -1826,7 +1822,7 @@ a,
   .card,
   .drawer-nav-item,
   .side-drawer {
-    transition-duration: 0.14s !important;
+    transition-duration: 0.12s !important;
   }
 
   body {
