@@ -64,8 +64,12 @@
         <span class="drawer-nav-num">04</span>
         <span>Add Games</span>
       </button>
-      <button class="drawer-nav-item drawer-nav-danger" type="button" data-section="reset">
+      <button class="drawer-nav-item" type="button" data-section="activity">
         <span class="drawer-nav-num">05</span>
+        <span>Activity Log</span>
+      </button>
+      <button class="drawer-nav-item drawer-nav-danger" type="button" data-section="reset">
+        <span class="drawer-nav-num">06</span>
         <span>Reset</span>
       </button>
     </div>
@@ -188,11 +192,12 @@
                 <th>College Name</th>
                 <th>Code</th>
                 <th>Status</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody id="admin-colleges-tbody">
               <tr>
-                <td colspan="3" class="muted">Loading colleges...</td>
+                <td colspan="4" class="muted">Loading colleges...</td>
               </tr>
             </tbody>
           </table>
@@ -264,32 +269,6 @@
           </table>
         </div>
       </section>
-
-      <section class="card card--light">
-        <div class="kicker">03 // ADMIN ACTIVITY LOG</div>
-        <div class="card-header">
-          <h2>Admin Activity Log</h2>
-        </div>
-        <p class="card-copy">Tracks real administrator actions (colleges, games, volunteers, resets).</p>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Actor</th>
-                <th>Action</th>
-                <th>Entity</th>
-                <th>Details</th>
-              </tr>
-            </thead>
-            <tbody id="audit-logs-tbody">
-              <tr>
-                <td colspan="5" class="muted">No admin activity recorded yet.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
     </div>
 
     <!-- ===================== SECTION 4: ADD GAMES ===================== -->
@@ -348,7 +327,37 @@
       </section>
     </div>
 
-    <!-- ===================== SECTION 5: RESET NAVIGATION ===================== -->
+    <!-- ===================== SECTION 5: ADMIN ACTIVITY LOG ===================== -->
+    <div id="section-activity" class="admin-section-stack hidden" data-section-panel="activity">
+      <section class="card card-featured card--cobalt">
+        <div class="kicker kicker-primary">01 // REAL ADMIN AUDIT TRAIL</div>
+        <div class="card-header">
+          <h2>Admin Activity Log</h2>
+          <span class="pill pill-winner">LIVE</span>
+        </div>
+        <p class="card-copy">Tracks real administrator actions (colleges, games, volunteers, resets) in plain English.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Admin</th>
+                <th>Action</th>
+                <th>Section</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="audit-logs-tbody">
+              <tr>
+                <td colspan="5" class="muted">No admin activity recorded yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================== SECTION 6: RESET NAVIGATION ===================== -->
     <div id="section-reset" class="admin-section-stack hidden" data-section-panel="reset">
       <section class="card card-featured card--danger-panel">
         <div class="kicker kicker-primary">01 // EVENT RESET CONTROL</div>

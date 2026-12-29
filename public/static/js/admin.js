@@ -37,8 +37,13 @@ const SECTION_META = {
     title: "Add Games",
     subtitle: "Create, edit, or delete games available for volunteers.",
   },
+  activity: {
+    kicker: "05 // ACTIVITY LOG",
+    title: "Admin Activity Log",
+    subtitle: "Plain-English record of real administrator actions.",
+  },
   reset: {
-    kicker: "05 // RESET CONTROL",
+    kicker: "06 // RESET CONTROL",
     title: "Reset Navigation",
     subtitle: "Reset competition scores and participation records.",
   },
@@ -410,7 +415,10 @@ function renderVolunteersTables(volunteers, recordsData, auditLogs) {
           <td class="mono">${v.valid_scans ?? 0}</td>
           <td class="mono">${v.reversed_scans ?? 0}</td>
           <td>${v.is_active ? '<span class="pill pill-winner">Active</span>' : '<span class="pill pill-invalid">Disabled</span>'}</td>
-          <td><button class="btn btn-secondary btn-sm" type="button" data-vol-edit="${v.id}">Edit</button></td>
+          <td class="inline-actions">
+            <button class="btn btn-secondary btn-sm" type="button" data-vol-edit="${v.id}">Edit</button>
+            <button class="btn btn-danger btn-sm" type="button" data-vol-delete="${v.id}">Delete</button>
+          </td>
         </tr>
       `)
       .join("");
@@ -588,9 +596,19 @@ async function refreshAllData(showErrors = true) {
   }
 }
 
-document.getElementById("refresh-btn").addEventListener("click", () => {
+document.getElementById("refresh-btn").addEventListener("click", async () => {
+  const btn = document.getElementById("refresh-btn");
   clearBanners();
-  refreshAllData(true);
+  btn.disabled = true;
+  btn.textContent = "Refreshing...";
+  refreshInFlight = false;
+  try {
+    await refreshAllData(true);
+    showStatus("Dashboard refreshed.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Refresh";
+  }
 });
 
 // --- Individual Participation Actions (Reverse / Switch Result) ---
@@ -622,7 +640,7 @@ function renderCollegesTable(colleges) {
   const tbody = document.getElementById("admin-colleges-tbody");
   if (!tbody) return;
   if (!colleges || colleges.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="3" class="muted">No colleges added yet.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" class="muted">No colleges added yet.</td></tr>';
     return;
   }
   tbody.innerHTML = colleges
@@ -631,9 +649,32 @@ function renderCollegesTable(colleges) {
         <td><strong>${escapeHtml(c.name)}</strong></td>
         <td class="mono">${escapeHtml(c.code)}</td>
         <td>${c.approved === false ? '<span class="pill pill-warning">Pending</span>' : '<span class="pill pill-winner">Active</span>'}</td>
+        <td><button class="btn btn-danger btn-sm" type="button" data-college-delete="${c.id}">Delete</button></td>
       </tr>
     `)
     .join("");
+}
+
+const adminCollegesTbody = document.getElementById("admin-colleges-tbody");
+if (adminCollegesTbody) {
+  adminCollegesTbody.addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-college-delete]");
+    if (!btn) return;
+    const id = Number(btn.getAttribute("data-college-delete"));
+    const col = cachedColleges.find((c) => c.id === id);
+    if (!col) return;
+    if (!window.confirm(`Delete college "${col.name}"?`)) return;
+    collegeAlert.classList.add("hidden");
+    try {
+      const res = await apiFetch(`/api/v1/admin/colleges/${id}`, { method: "DELETE" });
+      cachedColleges = cachedColleges.filter((c) => c.id !== id);
+      renderCollegesTable(cachedColleges);
+      showCollegeAlert(res.message || `Deleted college ${col.name}.`, "success");
+      await refreshAllData(false);
+    } catch (err) {
+      showCollegeAlert(err.message || "Failed to delete college", "error");
+    }
+  });
 }
 
 // --- Add College CRUD ---
@@ -836,8 +877,23 @@ document.getElementById("create-volunteer-form").addEventListener("submit", asyn
   }
 });
 
-// --- Edit Volunteer Modal ---
-document.getElementById("admin-volunteers-tbody").addEventListener("click", (e) => {
+// --- Edit / Delete Volunteer ---
+document.getElementById("admin-volunteers-tbody").addEventListener("click", async (e) => {
+  const delBtn = e.target.closest("button[data-vol-delete]");
+  if (delBtn) {
+    const id = Number(delBtn.getAttribute("data-vol-delete"));
+    const v = cachedVolunteers.find((item) => item.id === id);
+    if (!v) return;
+    if (!window.confirm(`Delete volunteer "${v.full_name}" (${v.email})?`)) return;
+    try {
+      const res = await apiFetch(`/api/v1/admin/users/${id}`, { method: "DELETE" });
+      showStatus(res.message || `Removed volunteer ${v.full_name}.`);
+      await refreshAllData(true);
+    } catch (err) {
+      showError(err.message || "Failed to delete volunteer");
+    }
+    return;
+  }
   const btn = e.target.closest("button[data-vol-edit]");
   if (!btn) return;
   const id = Number(btn.getAttribute("data-vol-edit"));

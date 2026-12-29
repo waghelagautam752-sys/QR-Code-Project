@@ -397,6 +397,57 @@ def merge_college(
     return res
 
 
+@_v2_router.delete("/colleges/{college_id}")
+@_v1_router.delete("/colleges/{college_id}")
+def admin_delete_college(
+    request: Request,
+    college_id: int,
+    admin: AuthenticatedUser = Depends(require_admin),
+    db: Database = Depends(get_db),
+    cache: Optional[CacheService] = Depends(get_cache),
+    settings: Settings = Depends(get_app_settings),
+) -> dict[str, Any]:
+    """Delete a college when no students are assigned to it."""
+    request_id = resolve_request_id(request)
+    ip_hash = hash_ip(get_client_ip(request, trusted_proxies=settings.trusted_proxies))
+    with db.transaction() as conn:
+        college = conn.fetchone("SELECT id, name, code FROM colleges WHERE id = ?", (int(college_id),))
+        if college is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"code": "NOT_FOUND", "message": "College not found"},
+            )
+        ref_count = conn.fetchone(
+            "SELECT COUNT(*) AS cnt FROM users WHERE college_id = ?",
+            (int(college_id),),
+        )
+        if ref_count and int(ref_count["cnt"]) > 0:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "COLLEGE_IN_USE",
+                    "message": "Cannot delete college while students are registered under it",
+                },
+            )
+        conn.execute("DELETE FROM colleges WHERE id = ?", (int(college_id),))
+        record_audit_event(
+            conn,
+            request_id=request_id,
+            actor_id=admin.id,
+            actor_role=admin.role,
+            action="COLLEGE_DELETED",
+            entity_type="college",
+            entity_id=str(college_id),
+            outcome="success",
+            ip_hash=ip_hash,
+            details={"name": college["name"], "code": college["code"]},
+        )
+    if cache is not None:
+        cache.delete("envision:public:colleges")
+        cache.delete("envision:admin:dashboard")
+    return {"status": "deleted", "id": int(college_id), "message": f"Deleted college {college['name']}"}
+
+
 @_v2_router.get("/cc-codes", response_model=list[CCCodeOption])
 @_v1_router.get("/cc-codes", response_model=list[CCCodeOption])
 def get_cc_codes(
@@ -846,6 +897,77 @@ async def _extract_csv_text(request: Request) -> str:
 
     raw_bytes = await request.body()
     return raw_bytes.decode("utf-8", errors="replace")
+
+
+@_v2_router.delete("/users/{user_id}")
+@_v1_router.delete("/users/{user_id}")
+def admin_delete_user(
+    request: Request,
+    user_id: int,
+    admin: AuthenticatedUser = Depends(require_admin),
+    db: Database = Depends(get_db),
+    cache: Optional[CacheService] = Depends(get_cache),
+    settings: Settings = Depends(get_app_settings),
+) -> dict[str, Any]:
+    """Delete a volunteer/student account, or deactivate if referenced by immutable logs."""
+    request_id = resolve_request_id(request)
+    ip_hash = hash_ip(get_client_ip(request, trusted_proxies=settings.trusted_proxies))
+    if int(user_id) == int(admin.id):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "CANNOT_DELETE_SELF", "message": "You cannot delete your own admin account"},
+        )
+    deactivated_only = False
+    with db.transaction() as conn:
+        target = conn.fetchone(
+            "SELECT id, full_name, email, role FROM users WHERE id = ?",
+            (int(user_id),),
+        )
+        if target is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"code": "NOT_FOUND", "message": "User not found"},
+            )
+        if target["role"] == "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"code": "FORBIDDEN", "message": "Cannot delete an admin account"},
+            )
+        conn.execute("DELETE FROM sessions WHERE user_id = ?", (int(user_id),))
+        conn.execute("DELETE FROM volunteer_game_assignments WHERE volunteer_id = ?", (int(user_id),))
+        has_refs = (
+            int((conn.fetchone("SELECT COUNT(*) AS c FROM participations WHERE volunteer_id = ? OR student_id = ?", (int(user_id), int(user_id))) or {"c": 0})["c"]) > 0
+            or int((conn.fetchone("SELECT COUNT(*) AS c FROM qr_scan_events WHERE volunteer_id = ? OR student_id = ?", (int(user_id), int(user_id))) or {"c": 0})["c"]) > 0
+            or int((conn.fetchone("SELECT COUNT(*) AS c FROM audit_logs WHERE actor_id = ?", (int(user_id),)) or {"c": 0})["c"]) > 0
+        )
+        if has_refs:
+            deactivated_only = True
+            conn.execute("UPDATE users SET is_active = FALSE WHERE id = ?", (int(user_id),))
+        else:
+            conn.execute("DELETE FROM users WHERE id = ?", (int(user_id),))
+        record_audit_event(
+            conn,
+            request_id=request_id,
+            actor_id=admin.id,
+            actor_role=admin.role,
+            action="USER_DEACTIVATED" if deactivated_only else "USER_DELETED",
+            entity_type="user",
+            entity_id=str(user_id),
+            outcome="success",
+            ip_hash=ip_hash,
+            details={"name": target["full_name"], "email": target["email"], "role": target["role"]},
+        )
+    if cache is not None:
+        cache.delete("envision:admin:dashboard")
+    return {
+        "status": "deactivated" if deactivated_only else "deleted",
+        "id": int(user_id),
+        "message": (
+            f"Deactivated {target['full_name']} (past scan logs preserved)."
+            if deactivated_only
+            else f"Deleted {target['full_name']}."
+        ),
+    }
 
 
 @_v2_router.post("/users/import-csv", response_model=CSVImportResponse)
