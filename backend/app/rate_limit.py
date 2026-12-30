@@ -512,22 +512,23 @@ class BoundedTokenBucketShield:
 
         is_vercel = _is_vercel_runtime()
         is_prod = bool(settings is not None and getattr(settings, "is_prod", False))
-        auth_requests = _env_int("SHIELD_AUTH_REQUESTS", 60 if is_vercel else 5, minimum=1)
+        # High limits suitable for crowded college fest Wi-Fi / mobile CGNAT on both Render & Vercel
+        auth_requests = _env_int("SHIELD_AUTH_REQUESTS", 300, minimum=1)
         ban_strike_threshold = _env_int(
-            "SHIELD_BAN_STRIKE_THRESHOLD", 25 if is_vercel else 5, minimum=1
+            "SHIELD_BAN_STRIKE_THRESHOLD", 100, minimum=1
         )
         nat_ip_raw = os.getenv("SHIELD_NAT_IP_REQUESTS", "").strip()
         if nat_ip_raw:
-            nat_ip_requests: Optional[int] = _env_int("SHIELD_NAT_IP_REQUESTS", 200, minimum=1)
+            nat_ip_requests: Optional[int] = _env_int("SHIELD_NAT_IP_REQUESTS", 2000, minimum=1)
         elif is_vercel or is_prod:
-            nat_ip_requests = 200
+            nat_ip_requests = 2000
         else:
             nat_ip_requests = None
         nat_ip_window = _env_float("SHIELD_NAT_IP_WINDOW_SECONDS", 60.0, minimum=1.0)
 
         return cls(
-            general_requests=max(1, int(general_req)) if general_req else 120,
-            general_window_seconds=max(1.0, float(general_win)) if general_win else 10.0,
+            general_requests=max(1, int(general_req)) if general_req else 1000,
+            general_window_seconds=max(1.0, float(general_win)) if general_win else 60.0,
             auth_requests=auth_requests,
             nat_ip_requests=nat_ip_requests,
             nat_ip_window_seconds=nat_ip_window,

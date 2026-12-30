@@ -201,7 +201,7 @@ class Settings:
     cors_origins: tuple[str, ...] = ()
     trusted_proxies: tuple[str, ...] = ()
     max_json_body_bytes: int = 16384
-    rate_limit_requests: int = 120
+    rate_limit_requests: int = 1000
     rate_limit_window_seconds: int = 60
     require_otp_on_register: Optional[bool] = None
     live_sse_max_per_user: Optional[int] = None
@@ -446,7 +446,7 @@ def get_settings(env_file: Any = _UNSET) -> Settings:
         cors_origins=_parse_string_tuple(_get("CORS_ORIGINS", "")),
         trusted_proxies=_parse_string_tuple(_get("TRUSTED_PROXIES", "")),
         max_json_body_bytes=_parse_int(_get("MAX_JSON_BODY_BYTES"), 16384, "MAX_JSON_BODY_BYTES"),
-        rate_limit_requests=_parse_int(_get("RATE_LIMIT_REQUESTS"), 120, "RATE_LIMIT_REQUESTS"),
+        rate_limit_requests=_parse_int(_get("RATE_LIMIT_REQUESTS"), 1000, "RATE_LIMIT_REQUESTS"),
         require_otp_on_register=require_otp_on_register,
         live_sse_max_per_user=live_sse_max_per_user,
         rate_limit_window_seconds=_parse_int(

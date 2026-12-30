@@ -132,5 +132,60 @@ def reset_execute(
     )
 
 
+@_v2_router.post("")
+@_v1_router.post("")
+def quick_reset_preserve_admins(
+    request: Request,
+    admin: AuthenticatedUser = Depends(require_admin),
+    db: Database = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> dict[str, str]:
+    """Reset competition scores & non-admin event data while strictly preserving all admin accounts."""
+    request_id, ip_hash = _ctx(request, settings)
+    cache = _get_cache(request)
+    with db.transaction() as conn:
+        admin_rows = conn.fetchall(
+            "SELECT id FROM users WHERE role = 'admin' OR LOWER(email) = 'admin@envision.edu' OR id = ?",
+            (admin.id,),
+        )
+        preserved_ids = sorted({int(r["id"]) for r in admin_rows})
+        placeholders = ", ".join(["?"] * len(preserved_ids))
+        preserved_tuple = tuple(preserved_ids)
+
+        conn.execute("DELETE FROM score_adjustments")
+        conn.execute("DELETE FROM participations")
+        conn.execute("DELETE FROM volunteer_game_assignments")
+        conn.execute(f"DELETE FROM sessions WHERE user_id NOT IN ({placeholders})", preserved_tuple)
+        false_lit = "FALSE" if db.is_postgres else "0"
+        conn.execute(f"UPDATE users SET is_active = {false_lit} WHERE id NOT IN ({placeholders})", preserved_tuple)
+        conn.execute(
+            f"DELETE FROM users WHERE id NOT IN ({placeholders}) "
+            "AND id NOT IN (SELECT DISTINCT student_id FROM qr_scan_events WHERE student_id IS NOT NULL) "
+            "AND id NOT IN (SELECT DISTINCT volunteer_id FROM qr_scan_events WHERE volunteer_id IS NOT NULL) "
+            "AND id NOT IN (SELECT DISTINCT actor_id FROM audit_logs WHERE actor_id IS NOT NULL)",
+            preserved_tuple,
+        )
+        from ..services.audit_service import record_audit_event
+
+        record_audit_event(
+            conn,
+            request_id=request_id,
+            actor_id=admin.id,
+            actor_role=admin.role,
+            action="EVENT_DATA_RESET",
+            entity_type="system",
+            entity_id="all",
+            outcome="success",
+            ip_hash=ip_hash,
+            details={"preserved_admins": len(preserved_ids)},
+        )
+    if cache is not None:
+        cache.delete("envision:admin:dashboard")
+    return {
+        "status": "ok",
+        "message": "Event data reset successfully. All admin accounts were preserved.",
+    }
+
+
 router.include_router(_v2_router)
 router.include_router(_v1_router)
