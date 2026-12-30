@@ -6,7 +6,7 @@
 
 ## 1. High-Level System Architecture
 
-Envision Arena 2027 is a **single-origin full-stack web application** deployed on **Vercel** with a **Neon PostgreSQL** database.
+Envision Arena 2027 is a **single-origin full-stack web application** serving a zero-framework vanilla frontend from **Vercel Edge CDN** (`sin1`) and proxying API traffic (`/api/:path*`) to a **FastAPI** backend hosted on **Render** (`https://qr-code-project-wxr3.onrender.com/api/:path*`), backed by **Neon PostgreSQL** (production) or **SQLite WAL** (local development/tests).
 
 Because both the frontend (HTML/CSS/JS) and backend (FastAPI APIs) are served from the **same domain** (`https://qr-code-project-sable.vercel.app`), browsers never have cross-domain CORS issues and requests go straight through one edge layer.
 
@@ -20,7 +20,11 @@ flowchart LR
 
     subgraph Vercel["Vercel Platform (Region: sin1)"]
         CDN["Static Edge CDN<br/>(public/*.html, /static/*)"]
-        PY["Python 3.12 Serverless Function<br/>(backend/app/main.py — FastAPI)"]
+        RW["Edge Rewrite Rule<br/>(/api/:path* -> onrender.com)"]
+    end
+
+    subgraph Render["Render Web Service (Backend API)"]
+        PY["FastAPI (Dockerfile / uvicorn)<br/>qr-code-project-wxr3.onrender.com"]
     end
 
     subgraph Data["Persistence Layer"]
@@ -30,7 +34,8 @@ flowchart LR
     end
 
     S & V & A -->|"Static HTML/CSS/JS"| CDN
-    S & V & A -->|"JSON API (/api/v1/*)"| PY
+    S & V & A -->|"JSON API (/api/v1/*)"| RW
+    RW -->|"Proxied HTTPS"| PY
     PY -->|"Pooled SSL (psycopg3)"| PG
     PY -.->|"Local only"| SQL
     PY -->|"Fast reads & rate limits"| MEM
@@ -87,7 +92,11 @@ envision-dev/
 │       ├── qr_service.py         # Permanent unique QR issuance & verification
 │       ├── volunteer_service.py  # Eligibility checks, duplicate guard, ACID scoring tx
 │       ├── audit_service.py      # Structured audit event writer
-│       └── live_graph.py         # Aggregated leaderboard snapshot broadcaster
+│       ├── live_graph.py         # Aggregated leaderboard snapshot broadcaster
+│       ├── admin_service.py      # Admin CRUD & dashboard aggregations
+│       └── reset_service.py      # Safe scoped reset & snapshot backup logic
+│   ├── engine/                   # fast_json, http_engine, metrics, session_store, telemetry_engine, timing
+│   └── otp.py                    # OTP generation/verification service
 ├── database/schema.sql           # PostgreSQL DDL, indexes, CHECK & immutability triggers
 └── vercel.json                   # Build command, sin1 region, CSP & security headers
 ```
@@ -308,26 +317,31 @@ sequenceDiagram
 
 ---
 
-## 8. Build & Deployment Pipeline (Vercel + Neon)
+## 8. Build & Deployment Pipeline (Vercel + Render + Neon)
 
 ```mermaid
 flowchart LR
     DEV["Local Edit<br/>(frontend/, backend/)"] --> GIT["git push origin main<br/>(QR-Code-Project)"]
     GIT --> VBUILD["Vercel Build Step<br/>(npm run build:public)"]
     VBUILD --> SYNC["scripts/sync-public.mjs<br/>(Copies frontend/ -> public/, adds SHA-256 ?v= hashes)"]
-    SYNC --> EDGE["Deploy Static Assets<br/>(Vercel Edge CDN — sin1)"]
-    GIT --> PYB["Vercel Python Builder<br/>(pyproject.toml -> Python 3.12 + uv)"]
-    PYB --> FUNC["Deploy Serverless API<br/>(backend/app/main.py — sin1)"]
-    FUNC --> NEON[("Neon PostgreSQL<br/>(ap-southeast-1 pooled SSL)")]
+    SYNC --> EDGE["Vercel Edge CDN (sin1)<br/>(Static UI + /api/:path* rewrite)"]
+    GIT --> RBUILD["Render Container Build<br/>(Dockerfile — uvicorn)"]
+    RBUILD --> RAPI["Render Web Service<br/>(qr-code-project-wxr3.onrender.com)"]
+    EDGE -->|"Proxy /api/:path*"| RAPI
+    RAPI --> NEON[("Neon PostgreSQL<br/>(ap-southeast-1 pooled SSL)")]
+    GIT -.->|"Fallback config in vercel.json"| PYB["Vercel Python Function<br/>(backend/app/main.py)"]
 ```
 
 ### Production Configuration (`vercel.json` & `config.py`)
-- **Build Command:** `npm run build:public` (pure Node.js built-ins — zero `npm ci` dependency, builds in milliseconds).
+- **Build Command:** `npm run build:public` (`vercel.json:4`, pure Node.js built-ins; `npm run build:vendor` runs `scripts/build-vendor.mjs` via `esbuild` to bundle `three`, `gsap`, and `lenis`).
+- **API Rewrite:** `vercel.json:6-11` actively rewrites `/api/:path*` to `https://qr-code-project-wxr3.onrender.com/api/:path*`, while retaining `functions["backend/app/main.py"]` (`maxDuration: 30`, `includeFiles: "{database/schema.sql,frontend/**}"`) as a serverless fallback config.
+- **Container & Compose:** `Dockerfile` uses `python:3.11-slim` running `uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --proxy-headers`. `docker-compose.yml` runs `postgres:16-alpine` (mounting `./database/schema.sql`), `redis:7-alpine`, and `app` (referencing `.env.example`).
+- **Database Schema Note:** `database/schema.sql` defines **16 tables** (`schema_migrations`, `colleges`, `users`, `cc_codes`, `games`, `volunteer_game_assignments`, `participations`, `score_adjustments`, `qr_scan_events`, `otp_challenges`, `sessions`, `pow_used_challenges`, `idempotency_keys`, `audit_logs`, `system_state`, `reset_snapshots`), with immutability triggers (`prevent_immutable_table_mutation()`) on both `audit_logs` (`details_json`) and `score_adjustments`, plus partial unique index `uq_participations_active_student_game` (`WHERE is_valid = TRUE`).
 - **Region:** `sin1` (Singapore), co-located close to Neon `ap-southeast-1` to minimize database round-trip latency.
 - **Fail-Fast Secret Validation:** In `ENVIRONMENT=prod` or on Vercel, `config.py` refuses to start unless both `JWT_SECRET` and `QR_HMAC_SECRET` are strong secrets (≥ 32 characters).
 - **Content Security Policy (CSP):** Restricts scripts to `'self'`, Cloudflare Turnstile, and `https://cdn.jsdelivr.net` (for `qrcode-generator`), preventing unauthorized script injection.
 
-### Required Vercel Environment Variables
+### Required Backend Environment Variables (Render / Vercel Fallback)
 | Variable | Purpose |
 |----------|---------|
 | `DATABASE_URL` | Pooled Neon PostgreSQL connection string (`?sslmode=require`) |
@@ -343,6 +357,6 @@ flowchart LR
 
 If the event scales from hundreds to **thousands of concurrent users**, the architecture already has clean upgrade paths without rewriting the app:
 
-1. **Attach Upstash Redis (`REDIS_URL`):** Enables shared L2 caching and distributed rate limiting across multiple serverless instances.
-2. **Move FastAPI to an Always-On Container (`Dockerfile`):** Eliminates serverless cold starts and supports persistent SSE live-graph streams (`/api/v1/live/graph-stream`).
+1. **Attach Upstash Redis (`REDIS_URL`):** Enables shared L2 caching and distributed rate limiting across multiple backend instances.
+2. **Keep the Render Service Always-On (`Dockerfile`):** Production `/api/:path*` traffic is already rewritten to Render (`qr-code-project-wxr3.onrender.com`); upgrading off a sleeping/free tier eliminates spin-up latency and keeps persistent SSE live-graph streams (`/api/v1/live/graph-stream`) responsive.
 3. **Keep Frontend Paginated / Aggregated:** College leaderboard queries remain fast with existing indexes on `users(college_id)`, `participations(student_id)`, `participations(game_id)`, and `participations(is_valid)`.
