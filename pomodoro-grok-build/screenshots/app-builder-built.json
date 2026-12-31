@@ -1,0 +1,40 @@
+{
+  "url": "http://127.0.0.1:8081/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "Kairo",
+      "hasCanvas": false,
+      "bodyTextLen": 243,
+      "bodyTextHash": "04c78fbf65677fc8bb54717fe1bd5e0a9cac094b3b40247d2ca005db80e07803",
+      "bodyTextPrefix": "Kairo Pomodoro 0 today Focus Short Long 25:00 Focus Start Sessio",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Kairo",
+      "hasCanvas": false,
+      "bodyTextLen": 257,
+      "bodyTextHash": "abf7b55b0bf0ecbf3badc0ba5bd39e29c9730cd842a72c038203ef949725dc0f",
+      "bodyTextPrefix": "Kairo Pomodoro 0 today Focus Short Long 25:00 Focus Start Sessio",
+      "horizontalOverflow": false,
+      "consoleErrors": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_RESPONSE.NotSameOrigin"
+      ],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-built.json",
+  "divergesFromBaseline": false,
+  "baselineReasons": []
+}

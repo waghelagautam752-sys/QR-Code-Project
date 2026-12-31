@@ -1,0 +1,40 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "Kairo",
+      "hasCanvas": false,
+      "bodyTextLen": 257,
+      "bodyTextHash": "abf7b55b0bf0ecbf3badc0ba5bd39e29c9730cd842a72c038203ef949725dc0f",
+      "bodyTextPrefix": "Kairo Pomodoro 0 today Focus Short Long 25:00 Focus Start Sessio",
+      "horizontalOverflow": false,
+      "consoleErrors": [
+        "Failed to load resource: net::ERR_BLOCKED_BY_RESPONSE.NotSameOrigin"
+      ],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Kairo",
+      "hasCanvas": false,
+      "bodyTextLen": 257,
+      "bodyTextHash": "abf7b55b0bf0ecbf3badc0ba5bd39e29c9730cd842a72c038203ef949725dc0f",
+      "bodyTextPrefix": "Kairo Pomodoro 0 today Focus Short Long 25:00 Focus Start Sessio",
+      "horizontalOverflow": false,
+      "consoleErrors": [
+        "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.\n- Date formatting in a user's locale which doesn't match the server.\n- External changing data without sending a snapshot of it along with the HTML.\n- Invalid HTML tag nesting.\n\nIt can also happen if the client has a browser extension installed which messes with the HTML before React loaded.\n\n%s%s https://react.dev/link/hydration-mismatch \n\n  ...\n    <AuthProvider>\n      <OutletImpl>\n        <Suspense fallback={null}>\n          <MatchImpl routeId=\"/\">\n            <CatchBoundary getResetKey={function getResetKey} errorComponent={function AppErrorComponent} ...>\n              <MatchInnerImpl match={{id:\"//\",ssr:true, ...}}>\n                <Lazy>\n                  <Home>\n                    <KairoApp>\n                      <main className=\"safe-page ...\">\n                        <header>\n                        <div className=\"mt-10 grid...\">\n                          <section>\n                          <aside className=\"rounded-2x...\">\n                            <h2>\n                            <form className=\"mt-4 flex ...\" onSubmit={function onSubmit}>\n                              <label>\n                              <input\n                                id=\"task-title\"\n                                value=\"\"\n                                onChange={function onChange}\n                                placeholder=\"Add a task\"\n                                maxLength={80}\n                                autoComplete=\"off\"\n                                className=\"h-11 min-w-0 flex-1 rounded-sm border border-line bg-elevated px-3 text-sm ...\"\n-                               style={{caret-color:\"transparent\"}}\n                              >\n                              ...\n                            ...\n"
+      ],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}

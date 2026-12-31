@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", "Iowan Old Style", Palatino, "Palatino Linotype", serif;
+
+  --color-canvas: #0c0d0f;
+  --color-surface: #15171a;
+  --color-elevated: #1e2024;
+  --color-hover: #282b31;
+  --color-ink: #f3f2ee;
+  --color-muted: #a3a4ad;
+  --color-subtle: #8d8e98;
+  --color-line: #2c2e34;
+  --color-accent: #e7e9ee;
+  --color-accent-fg: #141518;
+  --color-ring: #8ea0b5;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+
+  --shadow-panel: 0 24px 48px rgb(0 0 0 / 0.45);
+}
+
+:root {
+  --motion-quick: 150ms;
+  --motion-fast: 250ms;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background:
+      radial-gradient(
+        900px 420px at 50% -8%,
+        color-mix(in oklab, var(--color-ring) 14%, transparent),
+        transparent 70%
+      ),
+      var(--color-canvas);
+    min-height: 100svh;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-ring) 40%, transparent);
+    color: var(--color-ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+.pressable {
+  transition-property: transform, opacity, background-color, color, border-color;
+  transition-duration: var(--motion-quick);
+  transition-timing-function: var(--ease-smooth-out);
+}
+
+.pressable:active {
+  transform: scale(0.98);
+}
+
+.ring-progress {
+  transition: stroke-dashoffset 200ms linear;
+}
+
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: color-mix(in oklab, var(--color-canvas) 74%, transparent);
+}
+
+.dialog-overlay[data-state="open"] {
+  animation: fade-in var(--motion-fast) var(--ease-smooth-out);
+}
+
+.dialog-panel {
+  position: fixed;
+  z-index: 50;
+  top: 50%;
+  left: 50%;
+  width: min(28rem, calc(100% - 2rem));
+  max-height: min(40rem, calc(100svh - 2rem));
+  overflow: auto;
+  transform: translate(-50%, -50%);
+}
+
+.dialog-panel[data-state="open"] {
+  animation: dialog-in var(--motion-fast) var(--ease-smooth-out);
+}
+
+.safe-page {
+  padding-top: max(1.5rem, env(safe-area-inset-top));
+  padding-bottom: max(2rem, env(safe-area-inset-bottom));
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pressable:active {
+    transform: none;
+  }
+
+  .ring-progress,
+  .dialog-overlay[data-state="open"],
+  .dialog-panel[data-state="open"] {
+    animation: none;
+    transition: none;
+  }
+}

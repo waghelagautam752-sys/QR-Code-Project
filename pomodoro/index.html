@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Meridian</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Focus: Golden Sun over Cool Cerulean Ocean */
+      --sky-top: #b8dff7;
+      --sky-mid: #dff0fb;
+      --sky-glow: #fff2cf;
+      --sun-core: #fffef5;
+      --sun-halo: rgba(255, 214, 128, 0.72);
+      --sun-scatter: rgba(255, 196, 108, 0.28);
+
+      --ocean-crest: #0d77a8;
+      --ocean-mid: #074978;
+      --ocean-deep: #031d3b;
+      --glint-a: #fff8de;
+      --glint-b: #ffd98a;
+      --glint-c: #7ce8ff;
+
+      --sky-ink: #062540;
+      --sky-muted: rgba(6, 37, 64, 0.62);
+      --sky-line: rgba(6, 37, 64, 0.14);
+
+      --tide-ink: #f4fbff;
+      --tide-muted: rgba(232, 247, 255, 0.78);
+      --accent: #ffbe5c;
+      --seam-glow: rgba(255, 244, 206, 0.92);
+
+      --dock-bg: rgba(4, 24, 46, 0.8);
+      --dock-ink: #f4fbff;
+      --dock-border: rgba(168, 228, 255, 0.24);
+
+      --horizon: 54%;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      color-scheme: light;
+    }
+
+    /* Short Break: Golden-Hour Sunset over Calm Lagoon */
+    body[data-phase="short"] {
+      --sky-top: #9fb8e0;
+      --sky-mid: #f2cbb8;
+      --sky-glow: #ffe4b5;
+      --sun-core: #fff8e6;
+      --sun-halo: rgba(255, 168, 108, 0.75);
+      --sun-scatter: rgba(255, 134, 98, 0.3);
+
+      --ocean-crest: #1b6b7d;
+      --ocean-mid: #103f5c;
+      --ocean-deep: #081c33;
+      --accent: #ff9c6e;
+      --seam-glow: rgba(255, 214, 168, 0.92);
+    }
+
+    /* Long Break: Mystical Moonlit Indigo Sea */
+    body[data-phase="long"] {
+      --sky-top: #101e3d;
+      --sky-mid: #1d3560;
+      --sky-glow: #3f6694;
+      --sun-core: #eef9ff;
+      --sun-halo: rgba(168, 224, 255, 0.65);
+      --sun-scatter: rgba(114, 194, 255, 0.24);
+
+      --ocean-crest: #0c426e;
+      --ocean-mid: #062547;
+      --ocean-deep: #020e21;
+      --sky-ink: #eef7ff;
+      --sky-muted: rgba(226, 242, 255, 0.72);
+      --sky-line: rgba(212, 236, 255, 0.2);
+      --accent: #8be4ff;
+      --seam-glow: rgba(196, 242, 255, 0.9);
+    }
+
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--sky-mid);
+      color: var(--sky-ink);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    button { font-family: inherit; cursor: pointer; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Dual-Layer Atmospheric Horizon Stage */
+    .stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .layer {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+
+    /* Sunlit Mist Sky Layer */
+    .layer-sky {
+      z-index: 1;
+      isolation: isolate;
+      background: linear-gradient(
+        180deg,
+        var(--sky-top) 0%,
+        var(--sky-mid) 36%,
+        var(--sky-glow) var(--horizon),
+        var(--sky-mid) 100%
+      );
+      color: var(--sky-ink);
+      transition: color 0.5s var(--ease);
+    }
+
+    /* Realistic Solar Halo & Mist Veil kissing the horizon */
+    .solar-aura {
+      position: absolute;
+      left: 50%;
+      top: var(--horizon);
+      width: min(1040px, 150vw);
+      height: min(680px, 96vh);
+      transform: translate(-50%, -62%);
+      background:
+        radial-gradient(circle at 50% 66%, var(--sun-core) 0%, var(--sun-halo) 11%, var(--sun-scatter) 30%, transparent 56%);
+      pointer-events: none;
+      transition: top 180ms linear;
+      animation: solarBreathe 9s ease-in-out infinite;
+    }
+
+    .mist-band {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: var(--horizon);
+      height: 110px;
+      transform: translateY(-95%);
+      background: linear-gradient(180deg, transparent 0%, rgba(255, 250, 238, 0.46) 72%, rgba(255, 252, 242, 0.72) 100%);
+      pointer-events: none;
+      transition: top 180ms linear;
+    }
+
+    body[data-phase="long"] .mist-band {
+      background: linear-gradient(180deg, transparent 0%, rgba(135, 206, 250, 0.16) 72%, rgba(176, 232, 255, 0.34) 100%);
+    }
+
+    @keyframes solarBreathe {
+      0%, 100% { opacity: 0.92; transform: translate(-50%, -62%) scale(1); }
+      50% { opacity: 1; transform: translate(-50%, -62%) scale(1.04); }
+    }
+
+    /* Cool Blue Ocean Layer with Realistic Live Shimmer Canvas */
+    .layer-tide {
+      z-index: 2;
+      isolation: isolate;
+      background: linear-gradient(
+        180deg,
+        var(--ocean-crest) var(--horizon),
+        var(--ocean-mid) calc(var(--horizon) + 22%),
+        var(--ocean-deep) 100%
+      );
+      color: var(--tide-ink);
+      clip-path: inset(var(--horizon) 0 0 0);
+      transition: clip-path 180ms linear;
+    }
+
+    #ocean-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.95;
+    }
+
+    body.is-dragging .layer-tide,
+    body.is-dragging .horizon-bar,
+    body.is-dragging .solar-aura,
+    body.is-dragging .mist-band {
+      transition: none;
+    }
+
+    /* Monumental Funky Dual-Clipped Centerpiece */
+    .hero-block {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transform: translateY(26px);
+      padding: 0 1.25rem;
+      max-width: 100%;
+    }
+
+    .clock-digits {
+      font-family: "Bricolage Grotesque", sans-serif;
+      font-size: clamp(4.15rem, 17vw, 11.5rem);
+      font-weight: 800;
+      letter-spacing: -0.055em;
+      line-height: 0.9;
+      font-variant-numeric: tabular-nums;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .layer-sky .clock-digits {
+      text-shadow: 0 2px 24px rgba(255, 246, 224, 0.55);
+    }
+
+    .layer-tide .clock-digits {
+      text-shadow: 0 6px 28px rgba(2, 18, 38, 0.65);
+    }
+
+    .hero-sub {
+      margin-top: 1.05rem;
+      font-family: "Space Mono", ui-monospace, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      opacity: 0.85;
+      max-width: 82vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-shadow: 0 2px 14px rgba(2, 18, 38, 0.45);
+    }
+
+    .layer-sky .hero-sub {
+      text-shadow: 0 1px 10px rgba(255, 250, 240, 0.6);
+    }
+
+    /* Dual-Clipped Left Depth Ruler */
+    .ruler {
+      position: absolute;
+      left: max(1.25rem, env(safe-area-inset-left));
+      top: 18%;
+      bottom: 20%;
+      width: 40px;
+      z-index: 2;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-family: "Space Mono", ui-monospace, monospace;
+      font-size: 0.66rem;
+    }
+
+    .layer-sky .ruler { color: var(--sky-muted); }
+    .layer-tide .ruler { color: var(--tide-muted); }
+
+    .ruler span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ruler span::before {
+      content: "";
+      width: 8px;
+      height: 1px;
+      background: currentColor;
+      opacity: 0.75;
+    }
+
+    /* Luminous Sunlit Waterline Horizon Seam */
+    .horizon-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: var(--horizon);
+      height: 2px;
+      background: linear-gradient(
+        90deg,
+        rgba(155, 224, 255, 0.25) 0%,
+        rgba(255, 236, 186, 0.78) 28%,
+        var(--seam-glow) 50%,
+        rgba(255, 236, 186, 0.78) 72%,
+        rgba(155, 224, 255, 0.25) 100%
+      );
+      box-shadow: 0 0 18px 2px var(--sun-halo);
+      z-index: 8;
+      transition: top 180ms linear;
+      pointer-events: none;
+    }
+
+    .horizon-handle {
+      position: absolute;
+      right: max(1.5rem, env(safe-area-inset-right));
+      top: 50%;
+      transform: translateY(-50%);
+      height: 44px;
+      padding: 0 0.9rem;
+      border-radius: 999px;
+      border: 1px solid var(--dock-border);
+      background: var(--dock-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--dock-ink);
+      font-family: "Space Mono", ui-monospace, monospace;
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      pointer-events: auto;
+      cursor: ns-resize;
+      touch-action: none;
+      box-shadow: 0 10px 26px rgba(2, 18, 38, 0.34);
+      transition: opacity 220ms, transform 180ms var(--ease);
+    }
+
+    body.is-running .horizon-handle {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .horizon-handle:hover { transform: translateY(-50%) scale(1.03); }
+
+    /* Top HUD — Funky Syne Wordmark + Sea-Glass Pills */
+    .hud-top {
+      position: fixed;
+      top: max(1.2rem, env(safe-area-inset-top));
+      left: max(1.5rem, env(safe-area-inset-left));
+      right: max(1.5rem, env(safe-area-inset-right));
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      pointer-events: none;
+    }
+
+    .hud-top > * { pointer-events: auto; }
+
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-family: "Syne", sans-serif;
+      font-size: 1.22rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--sky-ink);
+      transition: color 0.4s;
+    }
+
+    .wordmark-sun {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fffef4 0%, var(--accent) 70%, #f08a3e 100%);
+      box-shadow: 0 0 14px var(--sun-halo);
+      flex-shrink: 0;
+    }
+
+    .top-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .end-chip {
+      font-family: "Space Mono", ui-monospace, monospace;
+      font-size: 0.72rem;
+      color: var(--sky-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      padding: 0.44rem 0.78rem;
+      border-radius: 999px;
+      background: rgba(255, 253, 248, 0.66);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--sky-line);
+    }
+
+    body[data-phase="long"] .end-chip,
+    body[data-phase="long"] .ledger-trigger {
+      background: rgba(12, 32, 62, 0.62);
+    }
+
+    .end-chip strong { color: var(--sky-ink); font-weight: 700; }
+
+    .ledger-trigger {
+      height: 44px;
+      padding: 0 1rem;
+      border-radius: 999px;
+      border: 1px solid var(--sky-line);
+      background: rgba(255, 253, 248, 0.74);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--sky-ink);
+      font-family: "Syne", sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: background-color 180ms, border-color 180ms;
+    }
+
+    .ledger-trigger:hover { background: rgba(255, 255, 255, 0.92); }
+    body[data-phase="long"] .ledger-trigger:hover { background: rgba(22, 52, 92, 0.85); }
+
+    /* Bottom Floating Abyssal Glass Dock */
+    .hud-bottom {
+      position: fixed;
+      left: max(1.25rem, env(safe-area-inset-left));
+      right: max(1.25rem, env(safe-area-inset-right));
+      bottom: max(1.35rem, env(safe-area-inset-bottom));
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      pointer-events: none;
+    }
+
+    .hud-bottom > * { pointer-events: auto; }
+
+    .intention-wrap {
+      flex: 1;
+      max-width: 280px;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      height: 46px;
+      padding: 0 0.95rem;
+      border-radius: 999px;
+      background: var(--dock-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--dock-border);
+      color: var(--dock-ink);
+    }
+
+    .intention-wrap:focus-within {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .intention-label {
+      font-family: "Space Mono", ui-monospace, monospace;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .intention-input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--dock-ink);
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+      user-select: text;
+    }
+
+    .intention-input:focus-visible { outline: none; }
+    .intention-input::placeholder { color: rgba(232, 247, 255, 0.45); }
+
+    .dock {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--dock-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--dock-border);
+      box-shadow: 0 18px 44px rgba(2, 14, 32, 0.46), inset 0 1px 0 rgba(210, 244, 255, 0.14);
+    }
+
+    .dock-phase {
+      height: 44px;
+      padding: 0 0.95rem;
+      border-radius: 999px;
+      border: none;
+      background: rgba(168, 228, 255, 0.12);
+      color: var(--dock-ink);
+      font-family: "Syne", sans-serif;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      transition: background-color 160ms;
+    }
+
+    .dock-phase:hover:not(:disabled) { background: rgba(168, 228, 255, 0.22); }
+
+    .dock-play {
+      height: 44px;
+      min-width: 114px;
+      padding: 0 1.4rem;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #fffdf4 0%, #ffe6b3 100%);
+      color: #06213b;
+      font-family: "Syne", sans-serif;
+      font-size: 0.88rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      box-shadow: 0 4px 18px rgba(255, 214, 128, 0.34);
+      transition: transform 140ms var(--ease), filter 160ms;
+    }
+
+    .dock-play:active { transform: scale(0.97); }
+    .dock-play:hover { filter: brightness(1.05); }
+
+    .dock-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--tide-muted);
+      display: grid;
+      place-items: center;
+      transition: color 160ms, background-color 160ms;
+    }
+
+    .dock-icon:hover { color: var(--dock-ink); background: rgba(168, 228, 255, 0.14); }
+
+    .live-status {
+      flex: 1;
+      max-width: 280px;
+      text-align: right;
+      font-family: "Space Mono", ui-monospace, monospace;
+      font-size: 0.7rem;
+      color: var(--tide-muted);
+      letter-spacing: 0.03em;
+      text-shadow: 0 2px 10px rgba(2, 16, 36, 0.65);
+    }
+
+    /* Slide-Over Sea-Mist Ledger Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(3, 20, 42, 0.5);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .drawer {
+      width: min(400px, 100%);
+      height: 100%;
+      background: linear-gradient(180deg, #f3f9fd 0%, #eef4f8 100%);
+      color: #062540;
+      border-left: 1px solid rgba(6, 37, 64, 0.12);
+      padding: max(1.5rem, env(safe-area-inset-top)) 1.5rem max(1.5rem, env(safe-area-inset-bottom));
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+      animation: slideIn 240ms var(--ease);
+    }
+
+    @keyframes slideIn {
+      from { transform: translateX(24px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-title {
+      font-family: "Syne", sans-serif;
+      font-size: 1.32rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .close-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(6, 37, 64, 0.14);
+      background: transparent;
+      color: #062540;
+      display: grid;
+      place-items: center;
+    }
+
+    .close-btn:hover { background: rgba(6, 37, 64, 0.06); }
+
+    .section-kicker {
+      font-family: "Space Mono", ui-monospace, monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(6, 37, 64, 0.56);
+      margin-bottom: 0.75rem;
+    }
+
+    .timeline {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .timeline-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 0.75rem;
+      align-items: baseline;
+      padding: 0.65rem 0.8rem;
+      border-radius: 12px;
+      background: rgba(13, 119, 168, 0.08);
+      font-size: 0.88rem;
+    }
+
+    .tl-time {
+      font-family: "Space Mono", ui-monospace, monospace;
+      font-size: 0.72rem;
+      color: rgba(6, 37, 64, 0.62);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .tl-dur {
+      font-family: "Space Mono", ui-monospace, monospace;
+      font-size: 0.74rem;
+      color: #0b6b99;
+      font-weight: 700;
+    }
+
+    .empty-note {
+      font-size: 0.88rem;
+      color: rgba(6, 37, 64, 0.64);
+      line-height: 1.5;
+    }
+
+    .pref-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.65rem 0;
+      border-top: 1px solid rgba(6, 37, 64, 0.1);
+      font-size: 0.9rem;
+    }
+
+    .pref-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .mini-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(6, 37, 64, 0.16);
+      background: rgba(255, 255, 255, 0.7);
+      color: #062540;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+    }
+
+    .mini-btn:hover:not(:disabled) { background: #fff; }
+
+    .mini-val {
+      width: 3.4rem;
+      text-align: center;
+      font-family: "Space Mono", ui-monospace, monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .toggle-pill {
+      min-height: 44px;
+      min-width: 62px;
+      padding: 0 0.95rem;
+      border-radius: 999px;
+      border: 1px solid rgba(6, 37, 64, 0.16);
+      background: rgba(255, 255, 255, 0.65);
+      color: rgba(6, 37, 64, 0.65);
+      font-family: "Syne", sans-serif;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .toggle-pill[aria-pressed="true"] {
+      background: #074978;
+      border-color: #074978;
+      color: #f4fbff;
+    }
+
+    .drawer-foot {
+      margin-top: auto;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(6, 37, 64, 0.12);
+      font-family: "Space Mono", ui-monospace, monospace;
+      font-size: 0.72rem;
+      color: rgba(6, 37, 64, 0.6);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    @media (max-width: 780px) {
+      .ruler { display: none; }
+      .hero-block { transform: translateY(50px); }
+      .hero-sub { max-width: calc(100vw - 110px); }
+      .hud-top {
+        left: 0.9rem;
+        right: 0.9rem;
+        gap: 0.35rem;
+      }
+      .wordmark { font-size: 0.86rem; letter-spacing: 0.02em; gap: 0.35rem; }
+      .wordmark-sun { width: 11px; height: 11px; }
+      .top-right { gap: 0.35rem; }
+      .end-chip {
+        padding: 0.32rem 0.52rem;
+        font-size: 0.64rem;
+      }
+      .ledger-trigger {
+        padding: 0 0.72rem;
+        gap: 0.35rem;
+        font-size: 0.68rem;
+      }
+      .hud-bottom {
+        flex-direction: column;
+        align-items: center;
+        gap: 0.65rem;
+      }
+      .intention-wrap {
+        flex: 0 0 auto;
+        width: 100%;
+        max-width: 350px;
+        height: 46px;
+      }
+      .live-status {
+        display: none;
+      }
+      .horizon-handle {
+        right: 0.65rem;
+        height: 44px;
+        padding: 0 0.6rem;
+        gap: 0.28rem;
+        font-size: 0.68rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .layer-tide, .horizon-bar, .drawer, .solar-aura, .mist-band { animation: none; transition: none; }
+    }
+  </style>
+</head>
+<body data-phase="focus">
+  <main class="stage" aria-label="Meridian Sunlit Ocean Timer">
+    <!-- Sunlit Atmospheric Sky Layer -->
+    <div class="layer layer-sky">
+      <div class="solar-aura" aria-hidden="true"></div>
+      <div class="mist-band" aria-hidden="true"></div>
+      <div class="ruler" aria-hidden="true"><span>60m</span><span>40m</span><span>20m</span><span>0m</span></div>
+      <div class="hero-block">
+        <div id="clock-sky" class="clock-digits" role="timer" aria-live="off" title="Click to start or pause">25:00</div>
+        <div id="sub-sky" class="hero-sub">Focus · Drag horizon</div>
+      </div>
+    </div>
+
+    <!-- Cool Blue Ocean Layer with Realistic Live Sunlight Shimmer -->
+    <div class="layer layer-tide" aria-hidden="true">
+      <canvas id="ocean-canvas"></canvas>
+      <div class="ruler"><span>60m</span><span>40m</span><span>20m</span><span>0m</span></div>
+      <div class="hero-block">
+        <div id="clock-tide" class="clock-digits">25:00</div>
+        <div id="sub-tide" class="hero-sub">Focus · Drag horizon</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Luminous Sunlit Horizon Seam -->
+  <div id="horizon-bar" class="horizon-bar">
+    <button id="horizon-handle" type="button" class="horizon-handle" aria-label="Drag horizon vertically to adjust minutes">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="8 7 12 3 16 7" /><polyline points="8 17 12 21 16 17" />
+      </svg>
+      <span id="handle-label">25 min</span>
+    </button>
+  </div>
+
+  <!-- Top HUD -->
+  <header class="hud-top">
+    <div class="wordmark">
+      <span class="wordmark-sun" aria-hidden="true"></span>
+      <span>MERIDIAN</span>
+    </div>
+    <div class="top-right">
+      <span class="end-chip" id="end-chip">Ends <strong id="end-time">--:--</strong></span>
+      <button id="open-ledger" type="button" class="ledger-trigger" aria-haspopup="dialog">
+        <span id="ledger-count">00</span>
+        <span>Ledger</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Bottom Floating Glass Dock -->
+  <footer class="hud-bottom">
+    <label class="intention-wrap">
+      <span class="intention-label">For</span>
+      <input id="intention-input" class="intention-input" type="text" placeholder="Set one intention..." maxlength="64" autocomplete="off" />
+    </label>
+
+    <div class="dock" role="group" aria-label="Timer controls">
+      <button id="phase-cycle-btn" type="button" class="dock-phase" title="Cycle mode (M)">Focus</button>
+      <button id="play-btn" type="button" class="dock-play" title="Start or pause (Space)">
+        <svg id="play-svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+        <svg id="pause-svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" hidden aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>
+        <span id="play-text">Start</span>
+      </button>
+      <button id="reset-btn" type="button" class="dock-icon" aria-label="Reset timer" title="Reset (R)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" />
+        </svg>
+      </button>
+      <button id="skip-btn" type="button" class="dock-icon" aria-label="Skip phase" title="Skip (S)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="5 4 15 12 5 20 5 4" /><line x1="19" y1="5" x2="19" y2="19" />
+        </svg>
+      </button>
+    </div>
+
+    <div id="live-status" class="live-status" aria-live="polite">Space · M mode · L ledger</div>
+  </footer>
+
+  <!-- Slide-Over Sea-Mist Ledger Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="drawer-heading">
+    <aside class="drawer">
+      <div class="drawer-head">
+        <h2 id="drawer-heading" class="drawer-title">Session Ledger</h2>
+        <button id="close-drawer" type="button" class="close-btn" aria-label="Close ledger">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <section>
+        <div class="section-kicker">Today's Blocks</div>
+        <ul id="timeline-list" class="timeline"></ul>
+        <p id="timeline-empty" class="empty-note">No completed blocks yet today. Drag the sunlit horizon to tune your duration and press Space to begin.</p>
+      </section>
+
+      <section>
+        <div class="section-kicker">Durations &amp; Rhythm</div>
+        <div id="pref-steppers"></div>
+        <div id="pref-toggles"></div>
+      </section>
+
+      <div class="drawer-foot">
+        <span id="ledger-total-min">0 min focused today</span>
+        <span>Esc closes</span>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORE_KEY = "meridian_pomodoro_v1";
+      const PHASES = ["focus", "short", "long"];
+      const PHASE_NAMES = { focus: "Focus", short: "Short Break", long: "Long Break" };
+      const DEFAULTS = {
+        focusMin: 25,
+        shortMin: 5,
+        longMin: 15,
+        rounds: 4,
+        sound: true,
+        autoStart: false,
+        notify: false,
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const clamp = (n, lo, hi) => (Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : lo);
+      const todayStamp = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      };
+      const fmtClock = (ms) => {
+        const sec = Math.max(0, Math.ceil(ms / 1000));
+        return `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+      };
+      const fmtWall = (date) => date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const getDurMin = (phase, s) => (phase === "focus" ? s.focusMin : phase === "short" ? s.shortMin : s.longMin);
+
+      function load() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+          if (!raw) return null;
+          const s = { ...DEFAULTS, ...(raw.settings || {}) };
+          const settings = {
+            focusMin: clamp(s.focusMin, 5, 60),
+            shortMin: clamp(s.shortMin, 1, 30),
+            longMin: clamp(s.longMin, 5, 45),
+            rounds: clamp(s.rounds, 2, 8),
+            sound: Boolean(s.sound),
+            autoStart: Boolean(s.autoStart),
+            notify: Boolean(s.notify),
+          };
+          const phase = PHASES.includes(raw.phase) ? raw.phase : "focus";
+          const today = todayStamp();
+          const log = raw.logDate === today && Array.isArray(raw.log) ? raw.log.slice(0, 30) : [];
+          return {
+            phase,
+            status: "idle",
+            remainingMs: getDurMin(phase, settings) * 60_000,
+            totalMs: getDurMin(phase, settings) * 60_000,
+            endsAt: null,
+            startedAt: null,
+            round: clamp(raw.round ?? 0, 0, settings.rounds),
+            intention: typeof raw.intention === "string" ? raw.intention.slice(0, 64) : "",
+            logDate: today,
+            log,
+            settings,
+          };
+        } catch {
+          return null;
+        }
+      }
+
+      const state = load() || {
+        phase: "focus",
+        status: "idle",
+        remainingMs: DEFAULTS.focusMin * 60_000,
+        totalMs: DEFAULTS.focusMin * 60_000,
+        endsAt: null,
+        startedAt: null,
+        round: 0,
+        intention: "",
+        logDate: todayStamp(),
+        log: [],
+        settings: { ...DEFAULTS },
+      };
+
+      let tickTimer = null;
+      let wakeLock = null;
+      let audioCtx = null;
+      let statusFlash = null;
+      let flashTimer = null;
+      let currentHorizonPct = 54.17;
+
+      function save() {
+        try {
+          localStorage.setItem(STORE_KEY, JSON.stringify({
+            phase: state.phase,
+            round: state.round,
+            intention: state.intention,
+            logDate: state.logDate,
+            log: state.log,
+            settings: state.settings,
+          }));
+        } catch {}
+      }
+
+      function computeHorizonPct() {
+        const minScale = state.phase === "focus" ? 60 : 30;
+        const remMin = state.remainingMs / 60_000;
+        const frac = Math.max(0, Math.min(1, remMin / minScale));
+        return 80 - frac * 62;
+      }
+
+      /* Realistic Sunlit Ocean Canvas Renderer (Perspective Waves + Sun-Path Glints + Caustic Shimmer) */
+      const oceanCanvas = $("ocean-canvas");
+      const octx = oceanCanvas.getContext("2d");
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const glints = Array.from({ length: 240 }, (_, i) => ({
+        depth: Math.pow(Math.random(), 1.75), // dense sunlit shimmer near horizon, spacious foreground
+        spread: (Math.random() - 0.5) * 2 * Math.pow(Math.random(), 0.45), // concentrated in central sun-path
+        phase: (i * 1.618) % (Math.PI * 2),
+        speed: 0.75 + Math.random() * 1.5,
+        size: 0.55 + Math.random() * 1.35,
+        star: i % 11 === 0,
+      }));
+
+      const OCEAN_PALETTES = {
+        focus: {
+          band: "rgba(118, 224, 255, 0.08)",
+          sheen: ["rgba(255, 245, 212, 0.24)", "rgba(120, 225, 255, 0.12)", "transparent"],
+          glintCore: [255, 250, 228],
+          glintWarm: [255, 214, 134],
+          glintCool: [130, 232, 255],
+        },
+        short: {
+          band: "rgba(255, 184, 146, 0.08)",
+          sheen: ["rgba(255, 206, 152, 0.26)", "rgba(255, 134, 108, 0.12)", "transparent"],
+          glintCore: [255, 242, 222],
+          glintWarm: [255, 168, 114],
+          glintCool: [148, 218, 230],
+        },
+        long: {
+          band: "rgba(130, 214, 255, 0.08)",
+          sheen: ["rgba(182, 234, 255, 0.24)", "rgba(104, 182, 255, 0.12)", "transparent"],
+          glintCore: [236, 250, 255],
+          glintWarm: [164, 224, 255],
+          glintCool: [94, 242, 255],
+        },
+      };
+
+      function resizeOcean() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        oceanCanvas.width = Math.floor(window.innerWidth * dpr);
+        oceanCanvas.height = Math.floor(window.innerHeight * dpr);
+        if (octx) octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawOcean(ts) {
+        if (!octx) return;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const t = ts * 0.001;
+        const y0 = (currentHorizonPct / 100) * h;
+        const seaH = Math.max(40, h - y0);
+        const pal = OCEAN_PALETTES[state.phase] || OCEAN_PALETTES.focus;
+
+        octx.clearRect(0, 0, w, h);
+
+        // 1. Soft sunlit reflection cone fanning down across the ocean surface
+        const cone = octx.createRadialGradient(w * 0.5, y0, 8, w * 0.5, y0 + seaH * 0.16, Math.max(w * 0.46, seaH * 0.95));
+        cone.addColorStop(0, pal.sheen[0]);
+        cone.addColorStop(0.38, pal.sheen[1]);
+        cone.addColorStop(1, pal.sheen[2]);
+        octx.fillStyle = cone;
+        octx.fillRect(0, y0, w, seaH);
+
+        // 2. Organic feathered water swells (no hard straight bars)
+        const swells = 18;
+        for (let i = 0; i < swells; i += 1) {
+          const p = i / swells;
+          const depth = p * p;
+          const y = y0 + 2 + depth * (seaH - 4);
+          const drift = Math.sin(t * 0.65 + i * 1.15) * (10 + depth * 28);
+          const halfW = w * (0.22 + depth * 0.36);
+          const cx = w * 0.5 + drift;
+          const alpha = (0.045 + (1 - p) * 0.095) * (0.65 + 0.35 * Math.sin(t * 0.9 + i * 0.7));
+          const grad = octx.createLinearGradient(cx - halfW, y, cx + halfW, y);
+          grad.addColorStop(0, "transparent");
+          grad.addColorStop(0.5, `rgba(${pal.glintCool[0]}, ${pal.glintCool[1]}, ${pal.glintCool[2]}, ${alpha.toFixed(3)})`);
+          grad.addColorStop(1, "transparent");
+          octx.fillStyle = grad;
+          octx.beginPath();
+          octx.ellipse(cx, y, halfW, 0.9 + depth * 3.4, 0, 0, Math.PI * 2);
+          octx.fill();
+        }
+
+        // 3. Realistic dancing sunlight glitter path on water
+        for (let i = 0; i < glints.length; i += 1) {
+          const g = glints[i];
+          const d = g.depth;
+          const y = y0 + 2 + d * (seaH - 10);
+          const coneHalfW = w * (0.055 + d * 0.32);
+          const sway = Math.sin(t * g.speed + g.phase) * (4 + d * 15);
+          const x = w * 0.5 + g.spread * coneHalfW + sway;
+
+          const shimmer = 0.5 + 0.5 * Math.sin(t * (g.speed * 2.0) + g.phase);
+          if (shimmer < 0.24) continue;
+
+          const centerBias = 1 - Math.abs(g.spread) * 0.62;
+          const intensity = Math.pow(shimmer, 1.9) * centerBias;
+          const len = (6 + d * 34) * g.size * (0.6 + shimmer * 0.55);
+          const thick = (0.85 + d * 1.9) * (0.65 + shimmer * 0.4);
+          const rgb = Math.abs(g.spread) < 0.36 ? pal.glintCore : i % 2 === 0 ? pal.glintWarm : pal.glintCool;
+
+          const glintGrad = octx.createLinearGradient(x - len * 0.5, y, x + len * 0.5, y);
+          glintGrad.addColorStop(0, "transparent");
+          glintGrad.addColorStop(0.5, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${(intensity * 0.92).toFixed(3)})`);
+          glintGrad.addColorStop(1, "transparent");
+          octx.fillStyle = glintGrad;
+          octx.beginPath();
+          octx.ellipse(x, y, len * 0.5, thick * 0.5, 0, 0, Math.PI * 2);
+          octx.fill();
+
+          // Crisp star-glint diamond reflection on brightest sun-path crests
+          if (g.star && shimmer > 0.8 && Math.abs(g.spread) < 0.55) {
+            const s = (3.5 + d * 6) * shimmer;
+            octx.strokeStyle = `rgba(${pal.glintCore[0]}, ${pal.glintCore[1]}, ${pal.glintCore[2]}, ${(intensity * 0.95).toFixed(3)})`;
+            octx.lineWidth = 1;
+            octx.beginPath();
+            octx.moveTo(x - s * 1.6, y);
+            octx.lineTo(x + s * 1.6, y);
+            octx.moveTo(x, y - s * 0.95);
+            octx.lineTo(x, y + s * 0.95);
+            octx.stroke();
+          }
+        }
+
+        if (!reduceMotion) requestAnimationFrame(drawOcean);
+      }
+
+      function chime() {
+        if (!state.settings.sound) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        const t0 = audioCtx.currentTime + 0.02;
+        [392.0, 587.33].forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const t = t0 + i * 0.16;
+          osc.type = "sine";
+          osc.frequency.value = f;
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(0.09, t + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.95);
+        });
+      }
+
+      function reqNotify() {
+        if ("Notification" in window && Notification.permission === "default") {
+          Notification.requestPermission().catch(() => {});
+        }
+      }
+
+      function pushNotify(title, body) {
+        if (!state.settings.notify || !("Notification" in window) || Notification.permission !== "granted") return;
+        try { new Notification(title, { body, silent: true }); } catch {}
+      }
+
+      async function setWakeLock(on) {
+        if (!("wakeLock" in navigator)) return;
+        try {
+          if (on && !wakeLock) wakeLock = await navigator.wakeLock.request("screen");
+          else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+        } catch {}
+      }
+
+      function setFlash(msg) {
+        statusFlash = msg;
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(() => { statusFlash = null; render(); }, 3600);
+      }
+
+      function stopClock() {
+        clearInterval(tickTimer);
+        tickTimer = null;
+        setWakeLock(false);
+      }
+
+      function advance(completed) {
+        stopClock();
+        const prev = state.phase;
+        if (completed && prev === "focus") {
+          const today = todayStamp();
+          if (state.logDate !== today) { state.logDate = today; state.log = []; }
+          const now = new Date();
+          const start = state.startedAt ? new Date(state.startedAt) : new Date(now.getTime() - state.totalMs);
+          state.log.unshift({
+            range: `${fmtWall(start)}–${fmtWall(now)}`,
+            intention: state.intention.trim() || "Focused Block",
+            min: Math.max(1, Math.round(state.totalMs / 60_000)),
+          });
+          state.round += 1;
+        }
+
+        let next = "focus";
+        if (prev === "focus") next = state.round >= state.settings.rounds ? "long" : "short";
+        else if (prev === "long") state.round = 0;
+
+        state.phase = next;
+        state.totalMs = getDurMin(next, state.settings) * 60_000;
+        state.remainingMs = state.totalMs;
+        state.status = state.settings.autoStart ? "running" : "idle";
+        state.startedAt = state.settings.autoStart ? Date.now() : null;
+        state.endsAt = state.settings.autoStart ? Date.now() + state.remainingMs : null;
+
+        if (completed) {
+          chime();
+          const copy = prev === "focus" ? `${PHASE_NAMES[next]} ready` : "Break done · Focus ready";
+          pushNotify("Meridian", copy);
+          setFlash(copy);
+        } else {
+          setFlash(`Switched to ${PHASE_NAMES[next]}`);
+        }
+
+        if (state.status === "running") runLoop();
+        save();
+        render();
+        if (!$("drawer-backdrop").hidden) renderDrawer();
+      }
+
+      function runLoop() {
+        clearInterval(tickTimer);
+        setWakeLock(true);
+        tickTimer = setInterval(() => {
+          if (state.status !== "running" || !state.endsAt) return;
+          const left = state.endsAt - Date.now();
+          if (left <= 0) { advance(true); return; }
+          state.remainingMs = left;
+          render();
+        }, 200);
+      }
+
+      function toggle() {
+        if (state.status === "running") {
+          state.remainingMs = Math.max(0, (state.endsAt ?? Date.now()) - Date.now());
+          state.status = "paused";
+          state.endsAt = null;
+          stopClock();
+        } else {
+          if (state.settings.notify) reqNotify();
+          if (state.remainingMs <= 0) state.remainingMs = state.totalMs;
+          if (!state.startedAt) state.startedAt = Date.now();
+          state.status = "running";
+          state.endsAt = Date.now() + state.remainingMs;
+          runLoop();
+        }
+        render();
+      }
+
+      function reset() {
+        stopClock();
+        state.status = "idle";
+        state.endsAt = null;
+        state.startedAt = null;
+        state.totalMs = getDurMin(state.phase, state.settings) * 60_000;
+        state.remainingMs = state.totalMs;
+        render();
+      }
+
+      function cyclePhase() {
+        if (state.status === "running") return;
+        const idx = (PHASES.indexOf(state.phase) + 1) % PHASES.length;
+        state.phase = PHASES[idx];
+        state.status = "idle";
+        state.startedAt = null;
+        state.totalMs = getDurMin(state.phase, state.settings) * 60_000;
+        state.remainingMs = state.totalMs;
+        save();
+        render();
+      }
+
+      function patchSettings(patch) {
+        state.settings = {
+          focusMin: clamp(patch.focusMin ?? state.settings.focusMin, 5, 60),
+          shortMin: clamp(patch.shortMin ?? state.settings.shortMin, 1, 30),
+          longMin: clamp(patch.longMin ?? state.settings.longMin, 5, 45),
+          rounds: clamp(patch.rounds ?? state.settings.rounds, 2, 8),
+          sound: patch.sound ?? state.settings.sound,
+          autoStart: patch.autoStart ?? state.settings.autoStart,
+          notify: patch.notify ?? state.settings.notify,
+        };
+        if (patch.notify) reqNotify();
+        if (state.status === "idle") {
+          state.totalMs = getDurMin(state.phase, state.settings) * 60_000;
+          state.remainingMs = state.totalMs;
+        }
+        save();
+        render();
+        renderDrawer();
+      }
+
+      function render() {
+        const running = state.status === "running";
+        const clock = fmtClock(state.remainingMs);
+        currentHorizonPct = computeHorizonPct();
+
+        document.body.dataset.phase = state.phase;
+        document.body.classList.toggle("is-running", running);
+        document.documentElement.style.setProperty("--horizon", `${currentHorizonPct.toFixed(2)}%`);
+        document.title = running ? `${clock} · ${PHASE_NAMES[state.phase]} · Meridian` : "Meridian";
+
+        $("clock-sky").textContent = clock;
+        $("clock-tide").textContent = clock;
+
+        const sub = state.intention.trim()
+          ? `${PHASE_NAMES[state.phase]} · ${state.intention.trim()}`
+          : running
+            ? `${PHASE_NAMES[state.phase]} · Block ${Math.min(state.round + 1, state.settings.rounds)}/${state.settings.rounds}`
+            : `${PHASE_NAMES[state.phase]} · Drag horizon`;
+        $("sub-sky").textContent = sub;
+        $("sub-tide").textContent = sub;
+
+        const minsDisplay = Math.max(1, Math.round(state.remainingMs / 60_000));
+        $("handle-label").textContent = `${minsDisplay} min`;
+
+        const projectedEnd = new Date(Date.now() + state.remainingMs);
+        $("end-time").textContent = fmtWall(projectedEnd);
+
+        const today = todayStamp();
+        const count = state.logDate === today ? state.log.length : 0;
+        $("ledger-count").textContent = String(count).padStart(2, "0");
+
+        const phaseBtn = $("phase-cycle-btn");
+        phaseBtn.textContent = PHASE_NAMES[state.phase];
+        phaseBtn.disabled = running;
+
+        $("play-svg").toggleAttribute("hidden", running);
+        $("pause-svg").toggleAttribute("hidden", !running);
+        $("play-text").textContent = running ? "Pause" : state.status === "paused" ? "Resume" : "Start";
+
+        $("live-status").textContent = statusFlash || `Block ${Math.min(state.round + 1, state.settings.rounds)} of ${state.settings.rounds} · Space / M / L`;
+        if (reduceMotion) drawOcean(1500);
+      }
+
+      function renderDrawer() {
+        const list = $("timeline-list");
+        list.innerHTML = "";
+        const today = todayStamp();
+        const entries = state.logDate === today ? state.log : [];
+        $("timeline-empty").hidden = entries.length > 0;
+        let sumMin = 0;
+        entries.forEach((item) => {
+          sumMin += item.min;
+          const li = document.createElement("li");
+          li.className = "timeline-item";
+          li.innerHTML = `<span class="tl-time"></span><span class="tl-name"></span><span class="tl-dur"></span>`;
+          li.children[0].textContent = item.range;
+          li.children[1].textContent = item.intention;
+          li.children[2].textContent = `${item.min}m`;
+          list.appendChild(li);
+        });
+        $("ledger-total-min").textContent = `${sumMin} min focused today`;
+
+        const stepWrap = $("pref-steppers");
+        stepWrap.innerHTML = "";
+        [
+          { key: "focusMin", label: "Focus block", min: 5, max: 60, step: 5, unit: "m" },
+          { key: "shortMin", label: "Short break", min: 1, max: 30, step: 1, unit: "m" },
+          { key: "longMin", label: "Long break", min: 5, max: 45, step: 5, unit: "m" },
+          { key: "rounds", label: "Blocks per set", min: 2, max: 8, step: 1, unit: "" },
+        ].forEach((cfg) => {
+          const val = state.settings[cfg.key];
+          const row = document.createElement("div");
+          row.className = "pref-row";
+          row.innerHTML = `<span>${cfg.label}</span>`;
+          const ctrl = document.createElement("div");
+          ctrl.className = "pref-controls";
+          const dec = document.createElement("button");
+          dec.type = "button";
+          dec.className = "mini-btn";
+          dec.textContent = "−";
+          dec.disabled = val <= cfg.min;
+          dec.setAttribute("aria-label", `Decrease ${cfg.label}`);
+          dec.onclick = () => patchSettings({ [cfg.key]: val - cfg.step });
+          const readout = document.createElement("span");
+          readout.className = "mini-val";
+          readout.textContent = `${val}${cfg.unit}`;
+          const inc = document.createElement("button");
+          inc.type = "button";
+          inc.className = "mini-btn";
+          inc.textContent = "+";
+          inc.disabled = val >= cfg.max;
+          inc.setAttribute("aria-label", `Increase ${cfg.label}`);
+          inc.onclick = () => patchSettings({ [cfg.key]: val + cfg.step });
+          ctrl.append(dec, readout, inc);
+          row.appendChild(ctrl);
+          stepWrap.appendChild(row);
+        });
+
+        const togWrap = $("pref-toggles");
+        togWrap.innerHTML = "";
+        [
+          { key: "sound", label: "Acoustic chime" },
+          { key: "autoStart", label: "Auto-advance blocks" },
+          { key: "notify", label: "Desktop alerts" },
+        ].forEach((cfg) => {
+          const row = document.createElement("div");
+          row.className = "pref-row";
+          row.innerHTML = `<span>${cfg.label}</span>`;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "toggle-pill";
+          const on = Boolean(state.settings[cfg.key]);
+          btn.setAttribute("aria-pressed", String(on));
+          btn.textContent = on ? "On" : "Off";
+          btn.onclick = () => patchSettings({ [cfg.key]: !on });
+          row.appendChild(btn);
+          togWrap.appendChild(row);
+        });
+      }
+
+      // Direct-manipulation horizon dragging
+      const handle = $("horizon-handle");
+      let dragging = false;
+
+      function applyDragY(clientY) {
+        const pct = Math.max(18, Math.min(76, (clientY / window.innerHeight) * 100));
+        const frac = (80 - pct) / 62;
+        if (state.phase === "focus") {
+          const mins = clamp(Math.round((frac * 60) / 5) * 5, 5, 60);
+          state.settings.focusMin = mins;
+          state.totalMs = mins * 60_000;
+          state.remainingMs = state.totalMs;
+        } else {
+          const mins = clamp(Math.round(frac * 30), 1, 30);
+          if (state.phase === "short") state.settings.shortMin = mins;
+          else state.settings.longMin = mins;
+          state.totalMs = mins * 60_000;
+          state.remainingMs = state.totalMs;
+        }
+        render();
+      }
+
+      handle.addEventListener("pointerdown", (e) => {
+        if (state.status === "running") return;
+        dragging = true;
+        document.body.classList.add("is-dragging");
+        handle.setPointerCapture(e.pointerId);
+      });
+
+      handle.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        applyDragY(e.clientY);
+      });
+
+      handle.addEventListener("pointerup", () => {
+        if (!dragging) return;
+        dragging = false;
+        document.body.classList.remove("is-dragging");
+        save();
+      });
+
+      $("clock-sky").addEventListener("click", toggle);
+      $("clock-tide").addEventListener("click", toggle);
+      $("play-btn").addEventListener("click", toggle);
+      $("reset-btn").addEventListener("click", reset);
+      $("skip-btn").addEventListener("click", () => advance(false));
+      $("phase-cycle-btn").addEventListener("click", cyclePhase);
+
+      const intentionInput = $("intention-input");
+      intentionInput.value = state.intention;
+      intentionInput.addEventListener("input", () => {
+        state.intention = intentionInput.value.slice(0, 64);
+        save();
+        render();
+      });
+
+      const backdrop = $("drawer-backdrop");
+      const openDrawer = () => { renderDrawer(); backdrop.hidden = false; $("close-drawer").focus(); };
+      const closeDrawer = () => { backdrop.hidden = true; $("open-ledger").focus(); };
+      $("open-ledger").addEventListener("click", openDrawer);
+      $("close-drawer").addEventListener("click", closeDrawer);
+      backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeDrawer(); });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key === "Escape" && !backdrop.hidden) { closeDrawer(); return; }
+        const t = e.target;
+        if (!backdrop.hidden || (t instanceof HTMLElement && t.closest("input, textarea"))) return;
+        if (e.key === " ") { e.preventDefault(); toggle(); }
+        else if (e.key.toLowerCase() === "r") reset();
+        else if (e.key.toLowerCase() === "s") advance(false);
+        else if (e.key.toLowerCase() === "m") cyclePhase();
+        else if (e.key.toLowerCase() === "l") openDrawer();
+      });
+
+      window.addEventListener("resize", () => { resizeOcean(); if (reduceMotion) drawOcean(1500); });
+      setInterval(() => { if (state.status !== "running") render(); }, 30_000);
+
+      resizeOcean();
+      render();
+      if (reduceMotion) drawOcean(1500);
+      else requestAnimationFrame(drawOcean);
+    })();
+  </script>
+</body>
+</html>
