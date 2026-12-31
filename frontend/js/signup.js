@@ -17,7 +17,9 @@ collegeSelect.addEventListener("change", toggleCustomCollege);
 async function loadColleges() {
   try {
     const res = await apiFetch("/api/v1/auth/colleges");
-    const colleges = Array.isArray(res) ? res : (res.colleges || []);
+    const colleges = (Array.isArray(res) ? res : (res.colleges || [])).filter(
+      (c) => !c.is_custom
+    );
     const options = colleges
       .map((c) => `<option value="${c.id}">${c.name} (${c.code})</option>`)
       .join("");
