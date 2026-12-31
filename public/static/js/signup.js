@@ -21,10 +21,10 @@ async function loadColleges() {
     const options = colleges
       .map((c) => `<option value="${c.id}">${c.name} (${c.code})</option>`)
       .join("");
-    collegeSelect.innerHTML = `${options}<option value="__other__">Other (Volunteer / Guest)</option>`;
+    collegeSelect.innerHTML = `${options}<option value="__other__">Other</option>`;
     toggleCustomCollege();
   } catch (err) {
-    collegeSelect.innerHTML = `<option value="__other__">Other (Volunteer / Guest)</option>`;
+    collegeSelect.innerHTML = `<option value="__other__">Other</option>`;
     toggleCustomCollege();
     errorBox.textContent = err.message || "Unable to load colleges";
     errorBox.classList.remove("hidden");
