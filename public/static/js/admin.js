@@ -561,7 +561,7 @@ async function refreshAllData(showErrors = true) {
       apiFetch("/api/v1/admin/dashboard"),
       apiFetch("/api/v1/admin/participations"),
       apiFetch("/api/v1/admin/audit-logs"),
-      apiFetch("/api/v1/auth/colleges"),
+      apiFetch("/api/v1/admin/colleges"),
       apiFetch("/api/v1/admin/cc-codes"),
       apiFetch("/api/v1/admin/games"),
       apiFetch("/api/v1/admin/users?role=student"),
