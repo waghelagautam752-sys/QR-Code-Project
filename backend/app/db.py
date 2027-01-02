@@ -1371,12 +1371,24 @@ class Database:
         for table, columns in _POSTGRES_LEGACY_COLUMNS.items():
             if not _table_exists(table):
                 continue
+            existing_cols = _table_columns(table)
             for col_name, col_def in columns:
-                conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col_name} {col_def};")
+                if col_name not in existing_cols:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col_name} {col_def};")
 
         if _table_exists("participations"):
-            conn.execute("ALTER TABLE participations DROP CONSTRAINT IF EXISTS uq_student_game;")
-            conn.execute("ALTER TABLE participations DROP CONSTRAINT IF EXISTS chk_result_points;")
+            legacy_constraints = conn.fetchall(
+                """
+                SELECT conname
+                FROM pg_constraint
+                WHERE conrelid = 'participations'::regclass
+                  AND conname IN ('uq_student_game', 'chk_result_points')
+                """
+            )
+            for row in legacy_constraints:
+                conname = str(row.get("conname") or "").strip()
+                if conname:
+                    conn.execute(f"ALTER TABLE participations DROP CONSTRAINT IF EXISTS {conname};")
 
         if _table_exists("users"):
             chk_row = conn.fetchone(

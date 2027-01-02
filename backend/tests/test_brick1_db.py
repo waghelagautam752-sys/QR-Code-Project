@@ -712,6 +712,8 @@ def test_legacy_postgres_upgrade_columns_statements() -> None:
                     {"column_name": "details", "data_type": "jsonb"},
                     {"column_name": "details_json", "data_type": "jsonb"},
                 ]
+            elif "pg_constraint" in norm and "conname in" in norm:
+                self._result = [{"conname": "uq_student_game"}, {"conname": "chk_result_points"}]
             elif "pg_constraint" in norm:
                 self._result = [{"def": "CHECK ((role = 'student' AND qr_token IS NOT NULL))"}]
             elif "select id from users where qr_secret is null" in norm:
@@ -734,11 +736,12 @@ def test_legacy_postgres_upgrade_columns_statements() -> None:
 
     joined = "\n".join(sql for sql, _ in executed)
     assert "ALTER TABLE colleges ADD COLUMN IF NOT EXISTS cc_code VARCHAR(64);" in joined
-    assert "ALTER TABLE users ADD COLUMN IF NOT EXISTS static_qr_code VARCHAR(128);" in joined
+    assert "ALTER TABLE users ADD COLUMN IF NOT EXISTS static_qr_code VARCHAR(128);" not in joined
+    assert "ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret VARCHAR(128);" in joined
     assert "ALTER TABLE games ADD COLUMN IF NOT EXISTS winner_points" in joined
     assert "ALTER TABLE participations ADD COLUMN IF NOT EXISTS voided_at TIMESTAMPTZ;" in joined
     assert "ALTER TABLE participations DROP CONSTRAINT IF EXISTS uq_student_game;" in joined
-    assert "ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS details_json JSONB NOT NULL DEFAULT '{}'::jsonb;" in joined
+    assert "ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS details_json JSONB NOT NULL DEFAULT '{}'::jsonb;" not in joined
     assert "SET static_qr_code = BTRIM(qr_token)" in joined
     assert any(
         "UPDATE users SET qr_secret = %s WHERE id = %s" in sql and params[1] == 7 and len(params[0]) == 64

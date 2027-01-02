@@ -78,84 +78,88 @@ def create_app(
     @asynccontextmanager
     async def lifespan(fastapi_app: FastAPI):
         db = Database(cfg.database_url)
-        run_migrations_env = os.getenv("RUN_MIGRATIONS_ON_STARTUP", "").strip().lower() in {
-            "1",
-            "true",
-            "yes",
-            "on",
-        }
-        if db.is_postgres and is_serverless_runtime(cfg) and not run_migrations_env:
-            logger.info(
-                json.dumps(
-                    {
-                        "event": "schema_init_skipped_serverless",
-                        "storage": "postgres",
-                    }
-                )
-            )
-        else:
-            schema_path = SCHEMA_PATH
-            if not schema_path.exists():
-                cwd_schema = Path.cwd() / "database" / "schema.sql"
-                if cwd_schema.exists():
-                    schema_path = cwd_schema
-            if db.is_postgres and not schema_path.exists():
-                logger.warning(
+        cache: Optional[CacheService] = None
+        live_graph: Optional[LiveGraphAggregator] = None
+        try:
+            run_migrations_env = os.getenv("RUN_MIGRATIONS_ON_STARTUP", "").strip().lower() in {
+                "1",
+                "true",
+                "yes",
+                "on",
+            }
+            if db.is_postgres and is_serverless_runtime(cfg) and not run_migrations_env:
+                logger.info(
                     json.dumps(
                         {
-                            "event": "schema_sql_missing",
-                            "expected_path": str(SCHEMA_PATH),
+                            "event": "schema_init_skipped_serverless",
+                            "storage": "postgres",
                         }
                     )
                 )
-            pg_schema = schema_path.read_text(encoding="utf-8") if schema_path.exists() else None
-            if not db.is_postgres or pg_schema is not None:
-                db.init_schema(postgres_schema_sql=pg_schema)
-
-        if should_seed:
-            if cfg.is_prod:
-                seed_defaults(db, settings=cfg, seed_demo_users=False)
             else:
-                seed_demo_data(db, settings=cfg, seed_demo_users=True)
+                schema_path = SCHEMA_PATH
+                if not schema_path.exists():
+                    cwd_schema = Path.cwd() / "database" / "schema.sql"
+                    if cwd_schema.exists():
+                        schema_path = cwd_schema
+                if db.is_postgres and not schema_path.exists():
+                    logger.warning(
+                        json.dumps(
+                            {
+                                "event": "schema_sql_missing",
+                                "expected_path": str(SCHEMA_PATH),
+                            }
+                        )
+                    )
+                pg_schema = schema_path.read_text(encoding="utf-8") if schema_path.exists() else None
+                if not db.is_postgres or pg_schema is not None:
+                    db.init_schema(postgres_schema_sql=pg_schema)
 
-        cache = CacheService(redis_url=cfg.redis_url, default_ttl=cfg.cache_ttl_seconds)
-        SESSION_STORE.bind_cache(cache)
-        shield.bind_cache(cache)
-        live_graph = LiveGraphAggregator(
-            db=db,
-            cache=cache,
-            max_subscribers_per_user=cfg.live_sse_max_per_user,
-        )
-        otp_service = OTPService(db=db, settings=cfg)
+            if should_seed:
+                if cfg.is_prod:
+                    seed_defaults(db, settings=cfg, seed_demo_users=False)
+                else:
+                    seed_demo_data(db, settings=cfg, seed_demo_users=True)
 
-        fastapi_app.state.db = db
-        if getattr(fastapi_app.state, "challenge_service", None) is not None:
-            fastapi_app.state.challenge_service.db = db
-        fastapi_app.state.cache = cache
-        fastapi_app.state.live_graph = live_graph
-        fastapi_app.state.otp_service = otp_service
-
-        logger.info(
-            json.dumps(
-                {
-                    "event": "app_startup_complete",
-                    "environment": cfg.environment,
-                    "storage": "postgres" if db.is_postgres else "sqlite-wal",
-                    "cache": "redis" if cache.is_redis_active else "memory",
-                    "seeded": should_seed,
-                }
+            cache = CacheService(redis_url=cfg.redis_url, default_ttl=cfg.cache_ttl_seconds)
+            SESSION_STORE.bind_cache(cache)
+            shield.bind_cache(cache)
+            live_graph = LiveGraphAggregator(
+                db=db,
+                cache=cache,
+                max_subscribers_per_user=cfg.live_sse_max_per_user,
             )
-        )
-        try:
+            otp_service = OTPService(db=db, settings=cfg)
+
+            fastapi_app.state.db = db
+            if getattr(fastapi_app.state, "challenge_service", None) is not None:
+                fastapi_app.state.challenge_service.db = db
+            fastapi_app.state.cache = cache
+            fastapi_app.state.live_graph = live_graph
+            fastapi_app.state.otp_service = otp_service
+
+            logger.info(
+                json.dumps(
+                    {
+                        "event": "app_startup_complete",
+                        "environment": cfg.environment,
+                        "storage": "postgres" if db.is_postgres else "sqlite-wal",
+                        "cache": "redis" if cache.is_redis_active else "memory",
+                        "seeded": should_seed,
+                    }
+                )
+            )
             yield
         finally:
             challenge_svc = getattr(fastapi_app.state, "challenge_service", None)
             if challenge_svc is not None and hasattr(challenge_svc, "close"):
                 challenge_svc.close()
-            live_graph.close()
+            if live_graph is not None:
+                live_graph.close()
             shield.bind_cache(None)
             SESSION_STORE.clear_cache()
-            cache.close()
+            if cache is not None:
+                cache.close()
             db.close()
             logger.info(json.dumps({"event": "app_shutdown_complete"}))
 
