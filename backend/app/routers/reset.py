@@ -140,9 +140,64 @@ def quick_reset_preserve_admins(
     db: Database = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
 ) -> dict[str, str]:
-    """Reset competition scores & non-admin event data while strictly preserving all admin accounts."""
+    """Reset all site data (scores, logs, users, games, CC codes, colleges) while preserving admin accounts."""
     request_id, ip_hash = _ctx(request, settings)
     cache = _get_cache(request)
+    from ..services.audit_service import record_audit_event
+    from ..services.reset_service import _notify_live_graph_after_reset
+
+    def _disable_all_immutability_triggers(conn: Any) -> None:
+        if conn.backend == "postgres":
+            conn.execute("ALTER TABLE score_adjustments DISABLE TRIGGER trg_score_adjustments_immutable")
+            conn.execute("ALTER TABLE audit_logs DISABLE TRIGGER trg_audit_logs_immutable")
+        else:
+            conn.execute("DROP TRIGGER IF EXISTS trg_score_adjustments_no_update")
+            conn.execute("DROP TRIGGER IF EXISTS trg_score_adjustments_no_delete")
+            conn.execute("DROP TRIGGER IF EXISTS trg_audit_logs_no_update")
+            conn.execute("DROP TRIGGER IF EXISTS trg_audit_logs_no_delete")
+
+    def _restore_all_immutability_triggers(conn: Any) -> None:
+        if conn.backend == "postgres":
+            conn.execute("ALTER TABLE score_adjustments ENABLE TRIGGER trg_score_adjustments_immutable")
+            conn.execute("ALTER TABLE audit_logs ENABLE TRIGGER trg_audit_logs_immutable")
+        else:
+            conn.execute(
+                """
+                CREATE TRIGGER IF NOT EXISTS trg_audit_logs_no_update
+                BEFORE UPDATE ON audit_logs
+                BEGIN
+                    SELECT RAISE(ABORT, 'Table audit_logs is immutable: UPDATE is not permitted');
+                END;
+                """
+            )
+            conn.execute(
+                """
+                CREATE TRIGGER IF NOT EXISTS trg_audit_logs_no_delete
+                BEFORE DELETE ON audit_logs
+                BEGIN
+                    SELECT RAISE(ABORT, 'Table audit_logs is immutable: DELETE is not permitted');
+                END;
+                """
+            )
+            conn.execute(
+                """
+                CREATE TRIGGER IF NOT EXISTS trg_score_adjustments_no_update
+                BEFORE UPDATE ON score_adjustments
+                BEGIN
+                    SELECT RAISE(ABORT, 'Table score_adjustments is immutable: UPDATE is not permitted');
+                END;
+                """
+            )
+            conn.execute(
+                """
+                CREATE TRIGGER IF NOT EXISTS trg_score_adjustments_no_delete
+                BEFORE DELETE ON score_adjustments
+                BEGIN
+                    SELECT RAISE(ABORT, 'Table score_adjustments is immutable: DELETE is not permitted');
+                END;
+                """
+            )
+
     with db.transaction() as conn:
         admin_rows = conn.fetchall(
             "SELECT id FROM users WHERE role = 'admin' OR LOWER(email) = 'admin@envision.edu' OR id = ?",
@@ -152,20 +207,28 @@ def quick_reset_preserve_admins(
         placeholders = ", ".join(["?"] * len(preserved_ids))
         preserved_tuple = tuple(preserved_ids)
 
-        conn.execute("DELETE FROM score_adjustments")
-        conn.execute("DELETE FROM participations")
-        conn.execute("DELETE FROM volunteer_game_assignments")
-        conn.execute(f"DELETE FROM sessions WHERE user_id NOT IN ({placeholders})", preserved_tuple)
-        false_lit = "FALSE" if db.is_postgres else "0"
-        conn.execute(f"UPDATE users SET is_active = {false_lit} WHERE id NOT IN ({placeholders})", preserved_tuple)
-        conn.execute(
-            f"DELETE FROM users WHERE id NOT IN ({placeholders}) "
-            "AND id NOT IN (SELECT DISTINCT student_id FROM qr_scan_events WHERE student_id IS NOT NULL) "
-            "AND id NOT IN (SELECT DISTINCT volunteer_id FROM qr_scan_events WHERE volunteer_id IS NOT NULL) "
-            "AND id NOT IN (SELECT DISTINCT actor_id FROM audit_logs WHERE actor_id IS NOT NULL)",
-            preserved_tuple,
-        )
-        from ..services.audit_service import record_audit_event
+        _disable_all_immutability_triggers(conn)
+        try:
+            conn.execute("DELETE FROM score_adjustments")
+            conn.execute("DELETE FROM participations")
+            conn.execute("DELETE FROM qr_scan_events")
+            conn.execute("DELETE FROM volunteer_game_assignments")
+            conn.execute("DELETE FROM audit_logs")
+            conn.execute("DELETE FROM otp_challenges")
+            conn.execute("DELETE FROM pow_used_challenges")
+            conn.execute("DELETE FROM idempotency_keys")
+            conn.execute(f"DELETE FROM sessions WHERE user_id NOT IN ({placeholders})", preserved_tuple)
+            conn.execute(f"DELETE FROM users WHERE id NOT IN ({placeholders})", preserved_tuple)
+            # Detach preserved admin accounts from colleges so colleges can be wiped cleanly.
+            conn.execute(
+                f"UPDATE users SET college_id = NULL, custom_college_name = NULL WHERE id IN ({placeholders})",
+                preserved_tuple,
+            )
+            conn.execute("DELETE FROM games")
+            conn.execute("DELETE FROM cc_codes")
+            conn.execute("DELETE FROM colleges")
+        finally:
+            _restore_all_immutability_triggers(conn)
 
         record_audit_event(
             conn,
@@ -177,13 +240,24 @@ def quick_reset_preserve_admins(
             entity_id="all",
             outcome="success",
             ip_hash=ip_hash,
-            details={"preserved_admins": len(preserved_ids)},
+            details={"preserved_admins": len(preserved_ids), "scope": "full_preserve_admins"},
         )
+
     if cache is not None:
         cache.delete("envision:admin:dashboard")
+        cache.delete("envision:public:colleges")
+        invalidate_fn = getattr(cache, "invalidate_competition_caches", None)
+        if callable(invalidate_fn):
+            invalidate_fn()
+    _notify_live_graph_after_reset(
+        live_graph=_get_live_graph(request),
+        live_graph_hook=_get_live_graph_hook(request),
+        scope="full_preserve_admins",
+        request_id=request_id,
+    )
     return {
         "status": "ok",
-        "message": "Event data reset successfully. All admin accounts were preserved.",
+        "message": "All site data reset successfully. Admin accounts were preserved.",
     }
 
 
