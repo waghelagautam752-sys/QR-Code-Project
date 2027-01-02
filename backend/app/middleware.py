@@ -314,13 +314,13 @@ class EdgeShieldMiddleware:
         return cfg if cfg is not None else get_settings()
 
     def _resolve_shield(self, scope: Scope, settings: Settings) -> Optional[BoundedTokenBucketShield]:
-        if self._explicit_shield is not None:
-            return self._explicit_shield
         app_obj = scope.get("app")
         state = getattr(app_obj, "state", None) if app_obj is not None else None
         shield = getattr(state, "shield", None) if state is not None else None
         if isinstance(shield, BoundedTokenBucketShield):
             return shield
+        if self._explicit_shield is not None:
+            return self._explicit_shield
         if state is not None:
             created = BoundedTokenBucketShield.from_settings(settings)
             state.shield = created
