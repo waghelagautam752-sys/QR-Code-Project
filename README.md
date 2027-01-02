@@ -76,7 +76,6 @@ QR-Code-Project/
 ├── README.md
 ├── ARCHITECTURE_RFC.md           # Forensic audit & target architecture
 ├── API_CONTRACT.md               # Canonical /api/* & /api/v1/* endpoint contract
-├── DEPLOYMENT_ZERO_COST.md       # $0.00 deployment guide (Neon + Render/Fly + Cloudflare)
 ├── SWARM_QA_REPORT.md            # Forensic QA & hardening findings across Waves 1–3
 ├── Dockerfile
 ├── docker-compose.yml
@@ -180,5 +179,5 @@ node --check frontend/js/*.js
 
 ---
 
-*Built for Envision 2026 — See `ARCHITECTURE_RFC.md`, `API_CONTRACT.md`, `DEPLOYMENT_ZERO_COST.md`, and `SWARM_QA_REPORT.md` for full specifications.*
+*Built for Envision 2026 — See `ARCHITECTURE_RFC.md`, `API_CONTRACT.md`, and `SWARM_QA_REPORT.md` for full specifications.*
 
