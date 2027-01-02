@@ -215,22 +215,26 @@ def create_app(
 
     @app.get("/api/health", tags=["Health"])
     @app.get("/api/v1/health", tags=["Health"])
-    def health_check(request: Request, response: Response, deep: int = 0) -> dict[str, Any]:
+    def health_check(request: Request, deep: int = 0) -> dict[str, Any]:
         db: Optional[Database] = getattr(request.app.state, "db", None)
         cache: Optional[CacheService] = getattr(request.app.state, "cache", None)
         database_active = False
         storage = "uninitialized"
         audit_mode = {"enabled": False, "read_only_freeze": False}
+        use_serverless_microcache = is_serverless_runtime(cfg) and not bool(deep)
 
         if db is not None:
             storage = "postgres" if db.is_postgres else "sqlite-wal"
             now_mono = time.monotonic()
-            try:
-                # Always actively verify DB reachability rather than masking outages behind cached Redis state.
-                with db.connection() as conn:
-                    row = conn.fetchone("SELECT 1 AS ok")
-                    database_active = bool(row and row.get("ok") == 1)
-                if database_active:
+            if (
+                use_serverless_microcache
+                and health_cache["database_active"]
+                and (now_mono - health_cache["ts"]) < health_cache_ttl_s
+            ):
+                database_active = True
+                audit_mode = dict(health_cache["audit_mode"])
+            else:
+                try:
                     cached_audit = (
                         SESSION_STORE.get_audit_mode()
                         if (cache is not None and cache.is_redis_active and SESSION_STORE.is_active and not bool(deep))
@@ -238,21 +242,25 @@ def create_app(
                     )
                     if cached_audit is not None:
                         audit_mode = cached_audit
+                        if not use_serverless_microcache or not health_cache["database_active"]:
+                            database_active = db.ping()
+                        else:
+                            database_active = True
                     else:
                         audit_mode = get_audit_mode_state(db)
-                    health_cache["ts"] = now_mono
-                    health_cache["database_active"] = True
-                    health_cache["audit_mode"] = dict(audit_mode)
-                else:
+                        database_active = True
+                    if database_active:
+                        health_cache["ts"] = now_mono
+                        health_cache["database_active"] = True
+                        health_cache["audit_mode"] = dict(audit_mode)
+                except Exception:
+                    database_active = False
                     health_cache["database_active"] = False
-            except Exception:
-                database_active = False
-                health_cache["database_active"] = False
 
         redis_active = bool(cache is not None and cache.is_redis_active)
         is_admin = False
         auth_header = request.headers.get("authorization", "")
-        if db is not None and database_active and auth_header.lower().startswith("bearer "):
+        if db is not None and auth_header.lower().startswith("bearer "):
             token = auth_header[7:].strip()
             if token:
                 try:
@@ -272,9 +280,6 @@ def create_app(
                 "route_count": len(metrics_snap["routes"]),
                 "routes": {},
             }
-
-        if not database_active:
-            response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
 
         return {
             "status": "ok" if database_active else "degraded",

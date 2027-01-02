@@ -428,7 +428,7 @@ def test_full_app_health_preserves_cache_control_and_reports_engine_status(
             assert body["engine"]["json_backend"] == expected_backend
             assert isinstance(body["engine"]["metrics"], dict)
 
-            static_resp = client.get("/static/css/styles.css", headers={"Accept-Encoding": "gzip"})
+            static_resp = client.get("/static/css/tokens.css", headers={"Accept-Encoding": "gzip"})
             assert static_resp.status_code == 200
             assert static_resp.headers["cache-control"] == STATIC_CACHE_CONTROL.decode("ascii")
     finally:
@@ -969,7 +969,7 @@ def test_service_worker_route_serves_js_with_no_cache(tmp_path: Path) -> None:
             assert "application/javascript" in resp.headers.get("content-type", "")
             assert resp.headers.get("cache-control") == "no-cache"
             assert resp.headers.get("service-worker-allowed") == "/"
-            assert ("envision-fast-" in resp.text or "caches.delete" in resp.text)
+            assert "envision-fast-" in resp.text
     finally:
         db = getattr(app.state, "db", None)
         if db is not None:

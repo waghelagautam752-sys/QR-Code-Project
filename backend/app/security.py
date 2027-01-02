@@ -36,8 +36,7 @@ logger = logging.getLogger("envision.security")
 # Explicit Argon2id password hasher (supports rehash checks on login)
 _ph = PasswordHasher(type=Type.ID)
 _PEPPER_PREFIX = "pep1:"
-# OWASP minimum Argon2id settings: 19 MiB (19456 KiB), time_cost=2, parallelism=1
-_fast_peppered_ph = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1, type=Type.ID)
+_fast_peppered_ph = PasswordHasher(time_cost=1, memory_cost=4096, parallelism=1, type=Type.ID)
 _bearer = HTTPBearer(auto_error=False)
 
 # Bounded LRU+TTL session caches (max_entries=5000, ttl=5s for active lookups)
@@ -225,7 +224,7 @@ def _apply_pepper(password: str, pepper: str) -> str:
 
 
 def hash_password(password: str, *, pepper: Optional[str] = None) -> str:
-    """Hash a plaintext password with Argon2id (OWASP 19 MiB peppered mode when configured)."""
+    """Hash a plaintext password with Argon2id (fast 4 MiB peppered mode when configured)."""
     if not isinstance(password, str) or not password:
         raise ValueError("Password must be a non-empty string")
     active_pepper = _resolve_password_pepper(pepper)
@@ -444,7 +443,6 @@ class AuthenticatedUser:
     role: str
     college_id: Optional[int]
     college_name: Optional[str]
-    phone: Optional[str] = None
     session_id: str = ""
     cc_code: Optional[str] = None
     custom_college_name: Optional[str] = None
@@ -534,7 +532,6 @@ def _serialize_cached_session(user: AuthenticatedUser, session_expires_epoch: fl
         "id": int(user.id),
         "email": str(user.email),
         "full_name": str(user.full_name),
-        "phone": str(user.phone) if user.phone else None,
         "role": str(user.role),
         "college_id": int(user.college_id) if user.college_id is not None else None,
         "college_name": str(user.college_name) if user.college_name else None,
@@ -561,7 +558,6 @@ def _deserialize_cached_session(
             id=int(data["id"]),
             email=str(data["email"]),
             full_name=str(data["full_name"]),
-            phone=str(data["phone"]) if data.get("phone") else None,
             role=str(data["role"]),
             college_id=int(data["college_id"]) if data.get("college_id") is not None else None,
             college_name=str(data["college_name"]) if data.get("college_name") else None,
@@ -590,7 +586,6 @@ def _build_authenticated_user(row: dict[str, Any], session_id: str) -> Authentic
         id=int(row["id"]),
         email=str(row["email"]),
         full_name=str(row["full_name"]),
-        phone=str(row["phone"]) if row.get("phone") else None,
         role=str(row["role"]),
         college_id=int(row["college_id"]) if row.get("college_id") is not None else None,
         college_name=str(college_name) if college_name else None,
@@ -679,7 +674,7 @@ def rotate_refresh_session(
                 s.expires_at AS session_expires_at,
                 s.revoked_at AS session_revoked_at,
                 s.rotated_to_session_id AS rotated_to_session_id,
-                u.id, u.email, u.full_name, u.phone, u.role, u.college_id,
+                u.id, u.email, u.full_name, u.role, u.college_id,
                 u.custom_college_name, u.custom_cc_name, u.qr_secret,
                 u.static_qr_code, u.totp_secret, u.is_active,
                 c.name AS college_name, c.cc_code AS college_cc_code
@@ -999,7 +994,7 @@ def authenticate_bearer_token(
                 s.user_id AS session_user_id,
                 s.expires_at AS session_expires_at,
                 s.revoked_at AS session_revoked_at,
-                u.id, u.email, u.full_name, u.phone, u.role, u.college_id,
+                u.id, u.email, u.full_name, u.role, u.college_id,
                 u.custom_college_name, u.custom_cc_name, u.qr_secret,
                 u.static_qr_code, u.totp_secret, u.is_active,
                 c.name AS college_name, c.cc_code AS college_cc_code
@@ -1458,12 +1453,10 @@ def _derive_qr_hmac_key(qr_secret: str, server_secret: str = "") -> bytes:
 
 
 def _is_static_qr_allowed(settings: Optional[Settings] = None) -> bool:
-    raw = os.getenv("ALLOW_STATIC_QR_FALLBACK", "").strip().lower()
-    if raw:
-        return raw in {"1", "true", "yes", "on"}
     if settings is not None and hasattr(settings, "allow_static_qr_fallback"):
         return bool(getattr(settings, "allow_static_qr_fallback"))
-    return False
+    raw = os.getenv("ALLOW_STATIC_QR_FALLBACK", "").strip().lower()
+    return raw in {"1", "true", "yes", "on"}
 
 
 def parse_qr_token(token: str) -> Optional[ParsedQRToken]:

@@ -88,51 +88,25 @@ def _parse_bool_env(name: str, default: bool = False) -> bool:
     return raw in {"1", "true", "yes", "on"}
 
 
-def _ensure_writable_backup_dir(candidate: Path) -> Path:
-    fallback = Path(tempfile.gettempdir()) / "envision_backups"
-    try:
-        candidate.mkdir(parents=True, exist_ok=True)
-        probe_fd, probe_name = tempfile.mkstemp(prefix=".probe_", dir=str(candidate))
-        os.close(probe_fd)
-        try:
-            os.unlink(probe_name)
-        except OSError:
-            pass
-        return candidate
-    except OSError as exc:
-        logger.warning(
-            json.dumps(
-                {
-                    "event": "reset_backup_dir_fallback",
-                    "requested_dir": str(candidate),
-                    "fallback_dir": str(fallback),
-                    "error": str(exc),
-                }
-            )
-        )
-        fallback.mkdir(parents=True, exist_ok=True)
-        return fallback
-
-
 def _resolve_backup_dir(
     db: Database,
     settings: Settings,
     explicit_dir: Optional[Path] = None,
 ) -> Path:
     if explicit_dir is not None:
-        return _ensure_writable_backup_dir(Path(explicit_dir))
-    env_dir = (os.getenv("ENVISION_BACKUP_DIR", "") or os.getenv("RESET_BACKUP_DIR", "")).strip()
+        return Path(explicit_dir)
+    env_dir = os.getenv("ENVISION_BACKUP_DIR", "").strip()
     if env_dir:
-        return _ensure_writable_backup_dir(Path(env_dir))
+        return Path(env_dir)
     if is_serverless_runtime(settings):
-        return _ensure_writable_backup_dir(Path(tempfile.gettempdir()) / "envision_backups")
+        return Path(tempfile.gettempdir()) / "envision_backups"
     if not db.is_postgres:
         sqlite_path = getattr(db, "_sqlite_path", "")
         if sqlite_path and sqlite_path != ":memory:":
-            return _ensure_writable_backup_dir(Path(sqlite_path).resolve().parent / "backups")
+            return Path(sqlite_path).resolve().parent / "backups"
         if settings.is_test:
-            return _ensure_writable_backup_dir(Path(tempfile.gettempdir()) / "envision_test_backups")
-    return _ensure_writable_backup_dir(ROOT_DIR / "backups")
+            return Path(tempfile.gettempdir()) / "envision_test_backups"
+    return ROOT_DIR / "backups"
 
 
 def _fetch_directory_users_by_role(
@@ -142,7 +116,7 @@ def _fetch_directory_users_by_role(
     user_rows = conn.fetchall(
         """
         SELECT
-            u.id, u.email, u.full_name, u.role, u.phone, u.college_id,
+            u.id, u.email, u.full_name, u.role, u.college_id,
             COALESCE(c.name, u.custom_college_name) AS college_name,
             COALESCE(c.cc_code, u.custom_cc_name) AS cc_code,
             u.static_qr_code, u.is_active, u.created_at
@@ -179,7 +153,6 @@ def _fetch_directory_users_by_role(
                 email=str(r["email"]),
                 full_name=str(r["full_name"]),
                 role=str(r["role"]),  # type: ignore[arg-type]
-                phone=str(r["phone"]) if r.get("phone") else None,
                 college_id=int(r["college_id"]) if r.get("college_id") is not None else None,
                 college_name=str(r["college_name"]) if r.get("college_name") else None,
                 cc_code=str(r["cc_code"]) if r.get("cc_code") else None,
@@ -808,11 +781,7 @@ def execute_reset(
                     )
 
                 if clean_scope == "full_reset":
-                    deleted_counts["idempotency_keys"] = _delete_and_count(
-                        conn,
-                        "idempotency_keys",
-                        where_sql="actor_key != 'otp_vtok' AND key NOT LIKE 'otp_vtok:%'",
-                    )
+                    deleted_counts["idempotency_keys"] = _delete_and_count(conn, "idempotency_keys")
                     deleted_counts["cc_codes"] = _delete_and_count(conn, "cc_codes")
                     deleted_counts["colleges"] = _delete_and_count(conn, "colleges")
                     deleted_counts["games"] = _delete_and_count(conn, "games")

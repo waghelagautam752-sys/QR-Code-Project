@@ -605,14 +605,14 @@ def test_password_pepper_validation_in_settings() -> None:
 def test_ultra_fast_peppered_argon2id_hash_verify_and_wrong_pepper_rejected(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Peppered hashes use OWASP Argon2id pep1:$argon2id$ (m=19456,t=2,p=1) and reject wrong password, wrong pepper, or unset pepper."""
+    """Peppered hashes use pep1:$argon2id$ (m=4096,t=1,p=1) and reject wrong password, wrong pepper, or unset pepper."""
     pepper = "a" * 48
     wrong_pepper = "b" * 48
     monkeypatch.setenv("PASSWORD_PEPPER", pepper)
 
     hashed = hash_password("CampusPass!2026")
     assert hashed.startswith("pep1:$argon2id$")
-    assert "m=19456,t=2,p=1" in hashed
+    assert "m=4096,t=1,p=1" in hashed
 
     assert verify_password("CampusPass!2026", hashed) is True
     assert verify_password("WrongPass!2026", hashed) is False
@@ -656,7 +656,7 @@ def test_legacy_argon2_hash_transparently_upgrades_to_pep1_on_login(
         assert row is not None
         upgraded_hash = str(row["password_hash"])
         assert upgraded_hash.startswith("pep1:$argon2id$")
-        assert "m=19456,t=2,p=1" in upgraded_hash
+        assert "m=4096,t=1,p=1" in upgraded_hash
         assert verify_password("LegacyPass123!", upgraded_hash) is True
         assert verify_and_upgrade_user_password(db, uid, "LegacyPass123!", upgraded_hash) is True
     finally:

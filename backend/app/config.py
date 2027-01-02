@@ -2,7 +2,7 @@
 
 Loads environment variables and optional `.env` files safely without printing
 or exposing secret values, enforces production fail-fast checks, and provides
-sane runtime defaults.
+$0.00-infrastructure defaults.
 """
 
 from dataclasses import dataclass, field
@@ -146,12 +146,6 @@ def _is_vercel_env() -> bool:
         os.getenv("VERCEL_ENV", "").strip()
     )
 
-
-def _is_render_env() -> bool:
-    return _parse_bool(os.getenv("RENDER"), default=False) or bool(
-        os.getenv("RENDER_SERVICE_ID", "").strip()
-    )
-
 def is_serverless_runtime(settings: Optional["Settings"] = None) -> bool:
     """Return True when running inside a serverless runtime (e.g., Vercel)."""
     if settings is not None and bool(getattr(settings, "is_vercel", False)):
@@ -167,7 +161,7 @@ class Settings:
     app_name: str = "Envision"
     app_version: str = "1.0.0"
 
-    # Primary ACID DB (Neon.tech PostgreSQL or SQLite WAL) & optional Redis
+    # Primary ACID DB ($0.00 Neon.tech PostgreSQL or SQLite WAL) & optional Redis
     database_url: str = "sqlite:///./envision.db"
     db_pool_min_size: int = 1
     db_pool_max_size: int = 5
@@ -186,7 +180,6 @@ class Settings:
     qr_hmac_secret: str = field(default="", repr=False)
     qr_rotation_seconds: int = 30
     qr_window_buckets: int = 3
-    allow_static_qr_fallback: bool = False
 
     # Turnstile & Proof-of-Work Challenge
     turnstile_secret_key: str = field(default="", repr=False)
@@ -194,7 +187,7 @@ class Settings:
     pow_difficulty: int = 14
     disable_challenge_for_tests: bool = False
 
-    # Pluggable OTP & Admin TOTP
+    # Pluggable $0.00 OTP & Admin TOTP
     otp_provider: str = "dev"
     telegram_bot_token: str = field(default="", repr=False)
     smtp_pool_json: str = field(default="[]", repr=False)
@@ -207,7 +200,6 @@ class Settings:
     # HTTP Security, Proxy & Rate Limiting
     cors_origins: tuple[str, ...] = ()
     trusted_proxies: tuple[str, ...] = ()
-    cookie_secure: Optional[bool] = None
     max_json_body_bytes: int = 16384
     rate_limit_requests: int = 1000
     rate_limit_window_seconds: int = 60
@@ -221,14 +213,6 @@ class Settings:
                 f"Invalid environment {self.environment!r}; expected one of dev, test, prod"
             )
         object.__setattr__(self, "environment", norm_env)
-
-        if self.cookie_secure is not None:
-            object.__setattr__(self, "cookie_secure", _parse_bool(self.cookie_secure, default=False))
-        object.__setattr__(
-            self,
-            "allow_static_qr_fallback",
-            _parse_bool(self.allow_static_qr_fallback, default=False),
-        )
 
         # Normalize tuple fields if callers pass str or list
         object.__setattr__(self, "cors_origins", _parse_string_tuple(self.cors_origins))
@@ -345,11 +329,6 @@ class Settings:
         return self.jwt_access_exp_minutes
 
     @property
-    def qr_token_ttl_seconds(self) -> int:
-        """Alias for `qr_rotation_seconds` (rotating `env2` HMAC QR pass TTL)."""
-        return self.qr_rotation_seconds
-
-    @property
     def parsed_smtp_pool(self) -> list[dict[str, Any]]:
         """Return parsed SMTP pool configuration entries."""
         return json.loads(self.smtp_pool_json or "[]")
@@ -369,10 +348,6 @@ class Settings:
     @property
     def is_vercel(self) -> bool:
         return _is_vercel_env()
-
-    @property
-    def is_render(self) -> bool:
-        return _is_render_env()
 
     @property
     def redacted_database_url(self) -> str:
@@ -432,11 +407,6 @@ def get_settings(env_file: Any = _UNSET) -> Settings:
     else:
         live_sse_max_per_user = None if norm_env == "test" else 5
 
-    raw_cookie_secure = _get("COOKIE_SECURE", "").strip()
-    cookie_secure: Optional[bool] = (
-        _parse_bool(raw_cookie_secure) if raw_cookie_secure != "" else None
-    )
-
     return Settings(
         environment=raw_env,
         app_name=_get("APP_NAME", "Envision") or "Envision",
@@ -461,13 +431,8 @@ def get_settings(env_file: Any = _UNSET) -> Settings:
             _get("REFRESH_REUSE_GRACE_SECONDS"), 10, "REFRESH_REUSE_GRACE_SECONDS"
         ),
         qr_hmac_secret=_get("QR_HMAC_SECRET", ""),
-        qr_rotation_seconds=_parse_int(
-            _get("QR_ROTATION_SECONDS") or _get("QR_TOKEN_TTL_SECONDS"),
-            30,
-            "QR_ROTATION_SECONDS",
-        ),
+        qr_rotation_seconds=_parse_int(_get("QR_ROTATION_SECONDS"), 30, "QR_ROTATION_SECONDS"),
         qr_window_buckets=_parse_int(_get("QR_WINDOW_BUCKETS"), 3, "QR_WINDOW_BUCKETS"),
-        allow_static_qr_fallback=_parse_bool(_get("ALLOW_STATIC_QR_FALLBACK"), default=False),
         turnstile_secret_key=_get("TURNSTILE_SECRET_KEY", ""),
         turnstile_site_key=_get("TURNSTILE_SITE_KEY", ""),
         pow_difficulty=_parse_int(_get("POW_DIFFICULTY"), 14, "POW_DIFFICULTY"),
@@ -480,7 +445,6 @@ def get_settings(env_file: Any = _UNSET) -> Settings:
         password_pepper=_get("PASSWORD_PEPPER", ""),
         cors_origins=_parse_string_tuple(_get("CORS_ORIGINS", "")),
         trusted_proxies=_parse_string_tuple(_get("TRUSTED_PROXIES", "")),
-        cookie_secure=cookie_secure,
         max_json_body_bytes=_parse_int(_get("MAX_JSON_BODY_BYTES"), 16384, "MAX_JSON_BODY_BYTES"),
         rate_limit_requests=_parse_int(_get("RATE_LIMIT_REQUESTS"), 1000, "RATE_LIMIT_REQUESTS"),
         require_otp_on_register=require_otp_on_register,

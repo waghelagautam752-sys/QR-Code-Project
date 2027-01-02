@@ -1,7 +1,8 @@
 # ARCHITECTURE RFC — Envision QR Event Management Platform (Rebuild)
 
 **Status:** BRICK 0 (Forensic Audit & Target Architecture)  
-**Target Topology:** Multi-college, multi-game, multi-volunteer stations
+**Target Scale:** `< 2,000` attendees, multi-college, multi-game, multi-volunteer stations  
+**Budget Constraint:** `$0.00` infrastructure & services (no paid SMS, Redis, DB, or observability tiers)
 
 ---
 
@@ -11,12 +12,12 @@ We retain **Python 3.11+ / FastAPI / Pydantic v2 / Uvicorn** as the primary runt
 
 `Routes (Thin HTTP/SSE) -> Validation (Pydantic v2 + Edge Shield) -> Services (Domain Logic + ACID Transactions) -> Repositories (DB)`
 
-### Stack Choices
-- **Deployment Topology:** Single persistent lightweight ASGI process (Render/Railway/Fly/VM behind Cloudflare Turnstile/DNS) rather than ephemeral serverless functions, ensuring long-lived SSE `Live Graph` streams, zero cold-start spikes, and bounded in-memory anti-flood protection with optional Redis.
-- **Primary ACID Database:** **Neon.tech PostgreSQL** (via Neon `-pooler` URL, `sslmode=require`, tight `psycopg_pool` bounds `min_size=1, max_size=5`, `timeout=5s`, `statement_timeout=5000ms`) with **SQLite WAL** (`PRAGMA journal_mode=WAL`, `foreign_keys=ON`, `busy_timeout=5000`) as zero-config local/CI parity. Every non-DB flood, bad PoW, and rate-limit check drops in memory before acquiring a Neon connection.
+### Stack Choices ($0.00 — Locked Decisions for <2,000 Participants)
+- **Deployment Topology:** Single persistent lightweight ASGI process (Render/Railway/Fly/VM free tier behind Cloudflare Turnstile/DNS) rather than ephemeral serverless functions, ensuring long-lived SSE `Live Graph` streams, zero cold-start spikes, and bounded in-memory anti-flood protection with `$0` Redis cost.
+- **Primary ACID Database ($0):** **Neon.tech PostgreSQL** (via Neon `-pooler` URL, `sslmode=require`, tight `psycopg_pool` bounds `min_size=1, max_size=5`, `timeout=5s`, `statement_timeout=5000ms`) with **SQLite WAL** (`PRAGMA journal_mode=WAL`, `foreign_keys=ON`, `busy_timeout=5000`) as zero-config local/CI parity. Every non-DB flood, bad PoW, and rate-limit check drops in memory before acquiring a Neon connection.
 - **Anti-Flood & Rate Limiting (Hybrid SlowAPI + Edge Shield):** Keep **SlowAPI** decorators for route-level quotas, fronted by a **pure-ASGI outer shield** (`EdgeShieldMiddleware`, before Starlette `BaseHTTPMiddleware`) enforcing `<= 16 KB` body caps, LRU-bounded token buckets (max 20k keys so IP spoofing cannot OOM), temporary IP ban-list, campus-NAT-safe composite keys (IP + email/account + QR), and Cloudflare Turnstile + stateless SHA-256 PoW fallback.
 - **Auth & JWT:** `argon2-cffi` (Argon2id + login rehash), **short-lived 15-min HS256 JWT access tokens** (`alg=HS256` strictly verified, carrying `sid` + `jti`) + **DB-backed revocable `sessions` table & `HttpOnly; SameSite=Lax` refresh cookie** + bounded LRU session-revocation cache so `SIGN OUT` and deactivation take effect immediately.
-- **OTP & Admin 2FA:** Pluggable `VerificationProvider` supporting **Telegram Bot OTP**, **Multi-SMTP round-robin pool** with daily quota guard, **Console/Dev mock transport**, and **RFC 6238 TOTP** for Admin & Reset gates.
+- **OTP & Admin 2FA ($0):** Pluggable `VerificationProvider` supporting **Telegram Bot OTP**, **Multi-SMTP round-robin pool** with daily quota guard, **Console/Dev mock transport**, and **RFC 6238 TOTP** for Admin & Reset gates.
 - **QR Tokens:** **HMAC-SHA256 rotating QR tokens** (`env2.<student_id>.<bucket>.<nonce>.<sig>`) + optional Admin-controlled manual fallback.
 
 ---

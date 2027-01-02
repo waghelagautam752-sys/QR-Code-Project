@@ -352,7 +352,7 @@ def test_config_challenges_disabled_in_tests_and_prod_guard(
     monkeypatch.setenv("DISABLE_CHALLENGE_FOR_TESTS", "false")
     assert get_settings().disable_challenge_for_tests is False
 
-    # Neon.tech PostgreSQL parity defaults (pool bounds)
+    # Neon.tech PostgreSQL parity defaults ($0.00 tier bounds)
     pg_settings = Settings(
         environment="prod",
         database_url="postgresql://user:supersecret@ep-cool-pooler.us-east-2.aws.neon.tech/envision",

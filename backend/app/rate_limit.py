@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections import OrderedDict, deque
 from dataclasses import dataclass
-from functools import lru_cache
 import ipaddress
 import json
 import logging
@@ -56,10 +55,9 @@ def _env_float(name: str, default: float, minimum: float = 0.1) -> float:
         return default
 
 
-@lru_cache(maxsize=64)
-def _parse_trusted_networks_cached(
-    trusted_proxies: tuple[str, ...],
-) -> tuple[bool, tuple[Union[ipaddress.IPv4Network, ipaddress.IPv6Network], ...]]:
+def _parse_trusted_networks(
+    trusted_proxies: Sequence[str],
+) -> tuple[bool, list[Union[ipaddress.IPv4Network, ipaddress.IPv6Network]]]:
     trust_all = False
     networks: list[Union[ipaddress.IPv4Network, ipaddress.IPv6Network]] = []
     for raw in trusted_proxies:
@@ -73,16 +71,9 @@ def _parse_trusted_networks_cached(
             networks.append(ipaddress.ip_network(item, strict=False))
         except ValueError:
             logger.warning(json.dumps({"event": "invalid_trusted_proxy_entry", "entry": item}))
-    return trust_all, tuple(networks)
+    return trust_all, networks
 
 
-def _parse_trusted_networks(
-    trusted_proxies: Sequence[str],
-) -> tuple[bool, tuple[Union[ipaddress.IPv4Network, ipaddress.IPv6Network], ...]]:
-    return _parse_trusted_networks_cached(tuple(str(p) for p in trusted_proxies))
-
-
-@lru_cache(maxsize=2048)
 def _is_valid_ip(candidate: str) -> Optional[str]:
     clean = candidate.strip()
     if not clean:
@@ -159,11 +150,6 @@ def _is_vercel_runtime() -> bool:
     return raw in {"1", "true", "yes", "on"} or bool(os.getenv("VERCEL_ENV", "").strip())
 
 
-def _is_render_runtime() -> bool:
-    raw = os.getenv("RENDER", "").strip().lower()
-    return raw in {"1", "true", "yes", "on"} or bool(os.getenv("RENDER_SERVICE_ID", "").strip())
-
-
 _PRIVATE_PROXY_NETWORKS = (
     ipaddress.ip_network("10.0.0.0/8"),
     ipaddress.ip_network("172.16.0.0/12"),
@@ -176,7 +162,6 @@ _PRIVATE_PROXY_NETWORKS = (
 )
 
 
-@lru_cache(maxsize=2048)
 def _is_private_or_loopback(ip_str: str) -> bool:
     try:
         addr = ipaddress.ip_address(ip_str)
@@ -199,11 +184,7 @@ def is_trusted_proxy_request(
     proxies = _resolve_trusted_proxies_from_request(request_or_scope, trusted_proxies)
     if proxies:
         trust_all, networks = _parse_trusted_networks(proxies)
-        if _is_ip_trusted(peer_ip, trust_all, networks):
-            return True
-        if _is_render_runtime() and _is_private_or_loopback(peer_ip):
-            return True
-        return False
+        return _is_ip_trusted(peer_ip, trust_all, networks)
     if _is_private_or_loopback(peer_ip):
         return True
     return bool(allow_testclient and raw_peer == "testclient")
@@ -213,40 +194,33 @@ def get_client_ip(
     request_or_scope: Union[Request, Mapping[str, Any]],
     trusted_proxies: Optional[Sequence[str]] = None,
 ) -> str:
-    """Resolve client IP safely for Vercel -> Render without trusting untrusted direct peers."""
+    """Resolve client IP safely without trusting spoofable headers from untrusted peers."""
     peer_ip = _is_valid_ip(_extract_peer_ip(request_or_scope)) or "unknown"
-    proxies = _resolve_trusted_proxies_from_request(request_or_scope, trusted_proxies)
+    headers: Optional[dict[str, str]] = None
+    if _is_vercel_runtime():
+        headers = _extract_headers(request_or_scope)
+        xvff = headers.get("x-vercel-forwarded-for", "")
+        if xvff:
+            for part in xvff.split(","):
+                hdr_ip = _is_valid_ip(part)
+                if hdr_ip is not None:
+                    return hdr_ip
 
+    proxies = _resolve_trusted_proxies_from_request(request_or_scope, trusted_proxies)
     if proxies:
-        is_vercel = _is_vercel_runtime()
-        is_render = _is_render_runtime()
         trust_all, networks = _parse_trusted_networks(proxies)
-        is_peer_trusted = (
-            _is_ip_trusted(peer_ip, trust_all, networks)
-            or (is_render and _is_private_or_loopback(peer_ip))
-            or is_vercel
-        )
-        if not is_peer_trusted:
+        if not _is_ip_trusted(peer_ip, trust_all, networks):
             return peer_ip
 
         def _is_trusted_hop(hop_ip: str) -> bool:
-            return _is_ip_trusted(hop_ip, trust_all, networks) or (
-                is_render and _is_private_or_loopback(hop_ip)
-            )
+            return _is_ip_trusted(hop_ip, trust_all, networks)
     else:
-        if not _is_private_or_loopback(peer_ip) and not _is_vercel_runtime():
+        if not _is_private_or_loopback(peer_ip):
             return peer_ip
         _is_trusted_hop = _is_private_or_loopback
 
-    headers = _extract_headers(request_or_scope)
-
-    # Behind Vercel -> Render (or Vercel serverless), prefer first valid IP in x-vercel-forwarded-for.
-    xvff = headers.get("x-vercel-forwarded-for", "")
-    if xvff:
-        for part in xvff.split(","):
-            hdr_ip = _is_valid_ip(part)
-            if hdr_ip is not None:
-                return hdr_ip
+    if headers is None:
+        headers = _extract_headers(request_or_scope)
 
     xff = headers.get("x-forwarded-for", "")
     if xff:
@@ -537,21 +511,11 @@ class BoundedTokenBucketShield:
             general_win = str(10 if (cfg_req == 120 and cfg_win == 60) else cfg_win)
 
         is_vercel = _is_vercel_runtime()
-        is_render = _is_render_runtime()
         is_prod = bool(settings is not None and getattr(settings, "is_prod", False))
-        # Preserve strict brute-force limits in local/test, NAT-friendly on Vercel, and CGNAT-friendly on Render/prod.
-        if is_vercel:
-            default_auth_requests = 60
-            default_ban_strikes = 25
-        elif is_render or is_prod:
-            default_auth_requests = 300
-            default_ban_strikes = 100
-        else:
-            default_auth_requests = 5
-            default_ban_strikes = 5
-        auth_requests = _env_int("SHIELD_AUTH_REQUESTS", default_auth_requests, minimum=1)
+        # High limits suitable for crowded college fest Wi-Fi / mobile CGNAT on both Render & Vercel
+        auth_requests = _env_int("SHIELD_AUTH_REQUESTS", 300, minimum=1)
         ban_strike_threshold = _env_int(
-            "SHIELD_BAN_STRIKE_THRESHOLD", default_ban_strikes, minimum=1
+            "SHIELD_BAN_STRIKE_THRESHOLD", 100, minimum=1
         )
         nat_ip_raw = os.getenv("SHIELD_NAT_IP_REQUESTS", "").strip()
         if nat_ip_raw:
@@ -727,37 +691,21 @@ class BoundedTokenBucketShield:
 
             # Auth / OTP strict tier (checked before global burst so rejected floods never starve legit users)
             if self._is_strict_auth_request(norm_path, method):
-                if self.enable_ip_ban:
-                    ip_auth_ok, ip_auth_retry = self._consume_rule(f"auth:{clean_ip}", self.auth_rule, ts)
-                    if not ip_auth_ok:
-                        just_banned = self._record_429_strike(clean_ip, ts)
-                        return (
-                            ShieldDecision(
-                                allowed=False,
-                                status_code=429,
-                                retry_after=int(math.ceil(self.ban_ttl_seconds)) if just_banned else ip_auth_retry,
-                                rule=self.auth_rule.name,
-                                reason="Too many authentication attempts",
-                                banned=just_banned,
-                            ),
-                            None,
-                        )
                 auth_key = self._build_auth_key(clean_ip, clean_subj or None)
-                if not (self.enable_ip_ban and auth_key == f"auth:{clean_ip}"):
-                    auth_ok, auth_retry = self._consume_rule(auth_key, self.auth_rule, ts)
-                    if not auth_ok:
-                        just_banned = self._record_429_strike(clean_ip, ts) if self.enable_ip_ban else False
-                        return (
-                            ShieldDecision(
-                                allowed=False,
-                                status_code=429,
-                                retry_after=int(math.ceil(self.ban_ttl_seconds)) if just_banned else auth_retry,
-                                rule=self.auth_rule.name,
-                                reason="Too many authentication attempts",
-                                banned=just_banned,
-                            ),
-                            None,
-                        )
+                auth_ok, auth_retry = self._consume_rule(auth_key, self.auth_rule, ts)
+                if not auth_ok:
+                    just_banned = self._record_429_strike(clean_ip, ts) if self.enable_ip_ban else False
+                    return (
+                        ShieldDecision(
+                            allowed=False,
+                            status_code=429,
+                            retry_after=int(math.ceil(self.ban_ttl_seconds)) if just_banned else auth_retry,
+                            rule=self.auth_rule.name,
+                            reason="Too many authentication attempts",
+                            banned=just_banned,
+                        ),
+                        None,
+                    )
                 auth_key_to_sync = auth_key
 
             # Soft campus-NAT IP burst cap for unauthenticated / auth traffic (never locks out JWT users)

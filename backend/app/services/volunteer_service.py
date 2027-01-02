@@ -311,8 +311,6 @@ def verify_qr_for_game(
 ) -> QRVerifyResponse:
     """Verify student QR token for an assigned game; defer valid read-only audit log when enabled."""
     clean_token = (qr_token or "").strip()
-    rejected_qr_res: Any = None
-    rejected_game: Optional[dict[str, Any]] = None
 
     try:
         ctx = db.connection() if background_tasks is not None else db.transaction()
@@ -335,9 +333,15 @@ def verify_qr_for_game(
 
             if not qr_res.valid:
                 if background_tasks is not None:
-                    # Defer audit write until after exiting the read connection to avoid pool self-deadlock.
-                    rejected_qr_res = qr_res
-                    rejected_game = game
+                    with db.transaction() as tx_conn:
+                        record_qr_scan_and_audit(
+                            tx_conn,
+                            volunteer_id=volunteer_id,
+                            game_id=game_id,
+                            qr_result=qr_res,
+                            request_id=request_id,
+                            ip_hash=ip_hash,
+                        )
                 else:
                     record_qr_scan_and_audit(
                         conn,
@@ -347,102 +351,84 @@ def verify_qr_for_game(
                         request_id=request_id,
                         ip_hash=ip_hash,
                     )
-                    return QRVerifyResponse(
-                        valid=False,
-                        eligible=False,
-                        game_id=int(game["id"]),
-                        game_name=str(game["name"]),
-                        message=qr_res.message,
-                    )
-            else:
-                valid_literal = _true_literal(conn)
-                existing = conn.fetchone(
-                    f"""
-                    SELECT id, result
-                    FROM participations
-                    WHERE student_id = ? AND game_id = ? AND is_valid = {valid_literal}
-                    """,
-                    (qr_res.student_id, int(game_id)),
+                return QRVerifyResponse(
+                    valid=False,
+                    eligible=False,
+                    game_id=int(game["id"]),
+                    game_name=str(game["name"]),
+                    message=qr_res.message,
                 )
 
-                already_participated = existing is not None
-                existing_result = str(existing["result"]) if existing is not None else None
-                scan_outcome = "already_participated" if already_participated else "verified"
-                scan_reason = "already_participated" if already_participated else "ok"
-                extra = {
-                    "eligible": not already_participated,
-                    "already_participated": already_participated,
-                }
+            valid_literal = _true_literal(conn)
+            existing = conn.fetchone(
+                f"""
+                SELECT id, result
+                FROM participations
+                WHERE student_id = ? AND game_id = ? AND is_valid = {valid_literal}
+                """,
+                (qr_res.student_id, int(game_id)),
+            )
 
-                if background_tasks is not None:
-                    background_tasks.add_task(
-                        _flush_qr_verified_bg,
-                        db,
-                        volunteer_id=volunteer_id,
-                        game_id=game_id,
-                        qr_result=qr_res,
-                        scan_outcome=scan_outcome,
-                        scan_reason=scan_reason,
-                        request_id=request_id,
-                        ip_hash=ip_hash,
-                        extra_details=extra,
-                    )
-                else:
-                    record_qr_scan_and_audit(
-                        conn,
-                        volunteer_id=volunteer_id,
-                        game_id=game_id,
-                        qr_result=qr_res,
-                        scan_outcome=scan_outcome,
-                        scan_reason=scan_reason,
-                        request_id=request_id,
-                        ip_hash=ip_hash,
-                        extra_details=extra,
-                    )
+            already_participated = existing is not None
+            existing_result = str(existing["result"]) if existing is not None else None
+            scan_outcome = "already_participated" if already_participated else "verified"
+            scan_reason = "already_participated" if already_participated else "ok"
+            extra = {
+                "eligible": not already_participated,
+                "already_participated": already_participated,
+            }
 
-                if already_participated:
-                    return QRVerifyResponse(
-                        valid=True,
-                        eligible=False,
-                        student_id=qr_res.student_id,
-                        student_name=qr_res.student_name,
-                        college_name=qr_res.college_name,
-                        game_id=int(game["id"]),
-                        game_name=str(game["name"]),
-                        already_participated=True,
-                        existing_result=existing_result,  # type: ignore[arg-type]
-                        message="Student has already participated in this game",
-                    )
+            if background_tasks is not None:
+                background_tasks.add_task(
+                    _flush_qr_verified_bg,
+                    db,
+                    volunteer_id=volunteer_id,
+                    game_id=game_id,
+                    qr_result=qr_res,
+                    scan_outcome=scan_outcome,
+                    scan_reason=scan_reason,
+                    request_id=request_id,
+                    ip_hash=ip_hash,
+                    extra_details=extra,
+                )
+            else:
+                record_qr_scan_and_audit(
+                    conn,
+                    volunteer_id=volunteer_id,
+                    game_id=game_id,
+                    qr_result=qr_res,
+                    scan_outcome=scan_outcome,
+                    scan_reason=scan_reason,
+                    request_id=request_id,
+                    ip_hash=ip_hash,
+                    extra_details=extra,
+                )
 
+            if already_participated:
                 return QRVerifyResponse(
                     valid=True,
-                    eligible=True,
+                    eligible=False,
                     student_id=qr_res.student_id,
                     student_name=qr_res.student_name,
                     college_name=qr_res.college_name,
                     game_id=int(game["id"]),
                     game_name=str(game["name"]),
-                    already_participated=False,
-                    existing_result=None,
-                    message="Student verified and eligible to participate",
+                    already_participated=True,
+                    existing_result=existing_result,  # type: ignore[arg-type]
+                    message="Student has already participated in this game",
                 )
 
-        if rejected_qr_res is not None and rejected_game is not None:
-            with db.transaction() as tx_conn:
-                record_qr_scan_and_audit(
-                    tx_conn,
-                    volunteer_id=volunteer_id,
-                    game_id=game_id,
-                    qr_result=rejected_qr_res,
-                    request_id=request_id,
-                    ip_hash=ip_hash,
-                )
             return QRVerifyResponse(
-                valid=False,
-                eligible=False,
-                game_id=int(rejected_game["id"]),
-                game_name=str(rejected_game["name"]),
-                message=rejected_qr_res.message,
+                valid=True,
+                eligible=True,
+                student_id=qr_res.student_id,
+                student_name=qr_res.student_name,
+                college_name=qr_res.college_name,
+                game_id=int(game["id"]),
+                game_name=str(game["name"]),
+                already_participated=False,
+                existing_result=None,
+                message="Student verified and eligible to participate",
             )
     except HTTPException as exc:
         code = (

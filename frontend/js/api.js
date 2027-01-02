@@ -3,10 +3,6 @@
 
 const TOKEN_KEY = "envision_token";
 const USER_KEY = "envision_user";
-const AUTH_NO_RETRY_RE = /^\/api\/(?:v1\/)?auth\/(?:login|refresh|logout|register)(?:\?|$)/;
-
-let refreshPromise = null;
-let logoutInFlight = false;
 
 export function saveSession(token, user) {
   sessionStorage.setItem(TOKEN_KEY, token);
@@ -24,35 +20,13 @@ export function getToken() {
 
 export function getCurrentUserMeta() {
   const raw = sessionStorage.getItem(USER_KEY);
-  try {
-    return raw ? JSON.parse(raw) : null;
-  } catch (_) {
-    return null;
-  }
+  return raw ? JSON.parse(raw) : null;
 }
 
-export async function logout() {
-  if (logoutInFlight) return;
-  logoutInFlight = true;
-  const token = getToken();
-  try {
-    const headers = {};
-    if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    }
-    await fetch("/api/v1/auth/logout", {
-      method: "POST",
-      credentials: "same-origin",
-      keepalive: true,
-      headers,
-    });
-  } catch (_) {
-    // Best-effort server revocation before clearing local session.
-  } finally {
-    sessionStorage.removeItem(TOKEN_KEY);
-    sessionStorage.removeItem(USER_KEY);
-    window.location.href = "/";
-  }
+export function logout() {
+  sessionStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(USER_KEY);
+  window.location.href = "/";
 }
 
 export function requireRolePage(expectedRole) {
@@ -63,63 +37,6 @@ export function requireRolePage(expectedRole) {
     return null;
   }
   return user;
-}
-
-async function parseJsonSafe(resp) {
-  if (resp.status === 204 || resp.status === 304) {
-    return { data: {}, parseError: false };
-  }
-  let text = "";
-  try {
-    text = await resp.text();
-  } catch (_) {
-    return { data: {}, parseError: true };
-  }
-  if (!text) {
-    return { data: {}, parseError: false };
-  }
-  try {
-    return { data: JSON.parse(text), parseError: false };
-  } catch (_) {
-    return { data: {}, parseError: true };
-  }
-}
-
-function extractErrorMessage(resp, data, parseError) {
-  if (data && typeof data === "object") {
-    const msg =
-      (typeof data.error === "object" && data.error?.message) ||
-      (typeof data.detail === "object" && data.detail?.message) ||
-      (typeof data.detail === "string" && data.detail);
-    if (msg) return msg;
-  }
-  if (parseError) {
-    if (resp.status === 502 || resp.status === 503 || resp.status === 504) {
-      return `Service temporarily unavailable (HTTP ${resp.status}). Please retry shortly.`;
-    }
-    return `Unexpected server response (HTTP ${resp.status}).`;
-  }
-  return `Request failed (${resp.status})`;
-}
-
-export async function refreshAccessToken() {
-  if (refreshPromise) return refreshPromise;
-  refreshPromise = (async () => {
-    const resp = await fetch("/api/v1/auth/refresh", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-    });
-    const { data, parseError } = await parseJsonSafe(resp);
-    if (!resp.ok || parseError || !data?.access_token) {
-      throw new Error(extractErrorMessage(resp, data, parseError));
-    }
-    sessionStorage.setItem(TOKEN_KEY, data.access_token);
-    return data.access_token;
-  })().finally(() => {
-    refreshPromise = null;
-  });
-  return refreshPromise;
 }
 
 export async function solvePowChallenge(challenge) {
@@ -155,37 +72,26 @@ export async function solvePowChallenge(challenge) {
 }
 
 export async function apiFetch(path, options = {}) {
-  const { _retried = false, ...fetchOptions } = options;
   const token = getToken();
   const headers = {
     "Content-Type": "application/json",
-    ...(fetchOptions.headers || {}),
+    ...(options.headers || {}),
   };
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
   }
-  const resp = await fetch(path, {
-    credentials: fetchOptions.credentials || "same-origin",
-    ...fetchOptions,
-    headers,
-  });
-
-  if (resp.status === 401 && !AUTH_NO_RETRY_RE.test(path) && !_retried) {
-    try {
-      await refreshAccessToken();
-    } catch (_) {
-      await logout();
-      throw new Error("Session expired. Please sign in again.");
-    }
-    return apiFetch(path, { ...fetchOptions, _retried: true });
-  }
-
-  const { data, parseError } = await parseJsonSafe(resp);
+  const resp = await fetch(path, { ...options, headers });
+  const data = await resp.json().catch(() => ({}));
   if (!resp.ok) {
-    throw new Error(extractErrorMessage(resp, data, parseError));
-  }
-  if (parseError) {
-    throw new Error(extractErrorMessage(resp, data, parseError));
+    if (resp.status === 401 && path !== "/api/v1/auth/login") {
+      logout();
+    }
+    const msg =
+      (typeof data.error === "object" && data.error?.message) ||
+      (typeof data.detail === "object" && data.detail?.message) ||
+      (typeof data.detail === "string" && data.detail) ||
+      `Request failed (${resp.status})`;
+    throw new Error(msg);
   }
   return data;
 }

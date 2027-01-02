@@ -334,25 +334,12 @@ def get_dashboard_summary(
     """Return KPIs, winner/tie status, college leaderboard, and volunteer scan counts."""
     lb_key = "envision:admin:college_leaderboard"
     stats_key = "envision:admin:event_stats"
-    vol_scans_key = "envision:admin:volunteer_scan_counts"
     cached_lb = cache.get_json(lb_key) if cache is not None else None
     lb_cached = cached_lb is not None
     leaderboard = [CollegeScoreItem(**item) for item in cached_lb] if cached_lb is not None else None
 
     stats = cache.get_json(stats_key) if cache is not None else None
     stats_cached = stats is not None
-
-    cached_vol_scans = None
-    if cache is not None:
-        try:
-            cached_vol_scans = cache.get_json(vol_scans_key)
-        except Exception:
-            cached_vol_scans = None
-    volunteer_scan_counts = (
-        [VolunteerScanCountItem(**item) for item in cached_vol_scans]
-        if isinstance(cached_vol_scans, list)
-        else None
-    )
 
     valid_literal = _true_literal(db)
     with db.connection() as conn:
@@ -381,17 +368,7 @@ def get_dashboard_summary(
             }
             if cache is not None:
                 cache.set_json(stats_key, stats)
-        if volunteer_scan_counts is None:
-            volunteer_scan_counts = get_volunteer_scan_counts(conn)
-            if cache is not None:
-                try:
-                    cache.set_json(
-                        vol_scans_key,
-                        [item.model_dump() for item in volunteer_scan_counts],
-                        ttl_seconds=12,
-                    )
-                except Exception:
-                    pass
+        volunteer_scan_counts = get_volunteer_scan_counts(conn)
 
     winner = get_winner_status(leaderboard)
     leading_colleges = (
@@ -436,7 +413,11 @@ def _fetch_participation_detail_row(
             p.points,
             p.is_valid,
             v.full_name AS volunteer_name,
-            COALESCE(sa_agg.adjustment_count, 0) AS adjustment_count,
+            COALESCE((
+                SELECT COUNT(*)
+                FROM score_adjustments sa
+                WHERE sa.participation_id = p.id
+            ), 0) AS adjustment_count,
             p.notes,
             p.created_at,
             p.updated_at
@@ -445,11 +426,6 @@ def _fetch_participation_detail_row(
         LEFT JOIN colleges c ON c.id = s.college_id
         JOIN games g ON g.id = p.game_id
         JOIN users v ON v.id = p.volunteer_id
-        LEFT JOIN (
-            SELECT participation_id, COUNT(*) AS adjustment_count
-            FROM score_adjustments
-            GROUP BY participation_id
-        ) sa_agg ON sa_agg.participation_id = p.id
         WHERE p.id = ?
         """,
         (int(participation_id),),
@@ -557,16 +533,15 @@ def list_participations(
                 p.points,
                 p.is_valid,
                 v.full_name AS volunteer_name,
-                COALESCE(sa_agg.adjustment_count, 0) AS adjustment_count,
+                COALESCE((
+                    SELECT COUNT(*)
+                    FROM score_adjustments sa
+                    WHERE sa.participation_id = p.id
+                ), 0) AS adjustment_count,
                 p.notes,
                 p.created_at,
                 p.updated_at
             {base_joins}
-            LEFT JOIN (
-                SELECT participation_id, COUNT(*) AS adjustment_count
-                FROM score_adjustments
-                GROUP BY participation_id
-            ) sa_agg ON sa_agg.participation_id = p.id
             {where_sql}
             ORDER BY p.created_at DESC, p.id DESC
             LIMIT ? OFFSET ?
@@ -1504,7 +1479,7 @@ def _fetch_user_directory_item(
     row = conn.fetchone(
         """
         SELECT
-            u.id, u.email, u.full_name, u.phone AS phone, u.role, u.college_id,
+            u.id, u.email, u.full_name, u.role, u.college_id,
             COALESCE(c.name, u.custom_college_name) AS college_name,
             COALESCE(c.cc_code, u.custom_cc_name) AS cc_code,
             u.static_qr_code, u.is_active, u.created_at
@@ -1531,7 +1506,6 @@ def _fetch_user_directory_item(
         id=int(row["id"]),
         email=str(row["email"]),
         full_name=str(row["full_name"]),
-        phone=str(row["phone"]) if row.get("phone") else None,
         role=str(row["role"]),  # type: ignore[arg-type]
         college_id=int(row["college_id"]) if row.get("college_id") is not None else None,
         college_name=str(row["college_name"]) if row.get("college_name") else None,
@@ -1549,12 +1523,8 @@ def list_users(
     *,
     role: Optional[str] = None,
     search: Optional[str] = None,
-    limit: int = 100,
-    offset: int = 0,
 ) -> AdminUsersListResponse:
-    """List student, volunteer, and admin accounts with pagination, college, and game assignments."""
-    clean_limit = max(1, min(500, int(limit)))
-    clean_offset = max(0, int(offset))
+    """List student, volunteer, and admin accounts with college and game assignments."""
     where_clauses: list[str] = []
     params: list[Any] = []
 
@@ -1576,16 +1546,10 @@ def list_users(
     where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
 
     with db.connection() as conn:
-        count_row = conn.fetchone(
-            f"SELECT COUNT(*) AS total FROM users u {where_sql}",
-            tuple(params),
-        )
-        total = int(count_row["total"]) if count_row is not None else 0
-
         user_rows = conn.fetchall(
             f"""
             SELECT
-                u.id, u.email, u.full_name, u.phone AS phone, u.role, u.college_id,
+                u.id, u.email, u.full_name, u.role, u.college_id,
                 COALESCE(c.name, u.custom_college_name) AS college_name,
                 COALESCE(c.cc_code, u.custom_cc_name) AS cc_code,
                 u.static_qr_code, u.is_active, u.created_at
@@ -1593,25 +1557,17 @@ def list_users(
             LEFT JOIN colleges c ON c.id = u.college_id
             {where_sql}
             ORDER BY u.id ASC
-            LIMIT ? OFFSET ?
             """,
-            (*params, clean_limit, clean_offset),
+            tuple(params),
         )
-        volunteer_ids = [int(r["id"]) for r in user_rows if str(r["role"]) == "volunteer"]
-        if volunteer_ids:
-            ph = ", ".join(["?"] * len(volunteer_ids))
-            assign_rows = conn.fetchall(
-                f"""
-                SELECT vga.volunteer_id, g.id AS game_id, g.name AS game_name
-                FROM volunteer_game_assignments vga
-                JOIN games g ON g.id = vga.game_id
-                WHERE vga.volunteer_id IN ({ph})
-                ORDER BY g.name ASC
-                """,
-                tuple(volunteer_ids),
-            )
-        else:
-            assign_rows = []
+        assign_rows = conn.fetchall(
+            """
+            SELECT vga.volunteer_id, g.id AS game_id, g.name AS game_name
+            FROM volunteer_game_assignments vga
+            JOIN games g ON g.id = vga.game_id
+            ORDER BY g.name ASC
+            """
+        )
 
     games_by_vol: dict[int, tuple[list[int], list[str]]] = {}
     for ar in assign_rows:
@@ -1629,7 +1585,6 @@ def list_users(
                 id=uid,
                 email=str(r["email"]),
                 full_name=str(r["full_name"]),
-                phone=str(r["phone"]) if r.get("phone") else None,
                 role=str(r["role"]),  # type: ignore[arg-type]
                 college_id=int(r["college_id"]) if r.get("college_id") is not None else None,
                 college_name=str(r["college_name"]) if r.get("college_name") else None,
@@ -1641,7 +1596,7 @@ def list_users(
                 created_at=str(r["created_at"]),
             )
         )
-    return AdminUsersListResponse(users=items, total=total)
+    return AdminUsersListResponse(users=items, total=len(items))
 
 
 def _resolve_admin_student_college(

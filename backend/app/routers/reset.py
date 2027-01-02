@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response
 
 from ..cache import CacheService
 from ..config import Settings
@@ -132,24 +132,133 @@ def reset_execute(
     )
 
 
-@_v2_router.post("", deprecated=True)
-@_v1_router.post("", deprecated=True)
+@_v2_router.post("")
+@_v1_router.post("")
 def quick_reset_preserve_admins(
     request: Request,
     admin: AuthenticatedUser = Depends(require_admin),
+    db: Database = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
 ) -> dict[str, str]:
-    """Deprecated unsafe zero-reauth reset endpoint. Use POST /api/admin/reset/execute."""
-    raise HTTPException(
-        status_code=status.HTTP_410_GONE,
-        detail={
-            "code": "ENDPOINT_DEPRECATED",
-            "message": (
-                "The legacy zero-reauth reset endpoint has been disabled for safety. "
-                "Use POST /api/admin/reset/execute with scope, password, confirmation_phrase, "
-                "and optional totp_code."
-            ),
-        },
+    """Reset all site data (scores, logs, users, games, CC codes, colleges) while preserving admin accounts."""
+    request_id, ip_hash = _ctx(request, settings)
+    cache = _get_cache(request)
+    from ..services.audit_service import record_audit_event
+    from ..services.reset_service import _notify_live_graph_after_reset
+
+    def _disable_all_immutability_triggers(conn: Any) -> None:
+        if conn.backend == "postgres":
+            conn.execute("ALTER TABLE score_adjustments DISABLE TRIGGER trg_score_adjustments_immutable")
+            conn.execute("ALTER TABLE audit_logs DISABLE TRIGGER trg_audit_logs_immutable")
+        else:
+            conn.execute("DROP TRIGGER IF EXISTS trg_score_adjustments_no_update")
+            conn.execute("DROP TRIGGER IF EXISTS trg_score_adjustments_no_delete")
+            conn.execute("DROP TRIGGER IF EXISTS trg_audit_logs_no_update")
+            conn.execute("DROP TRIGGER IF EXISTS trg_audit_logs_no_delete")
+
+    def _restore_all_immutability_triggers(conn: Any) -> None:
+        if conn.backend == "postgres":
+            conn.execute("ALTER TABLE score_adjustments ENABLE TRIGGER trg_score_adjustments_immutable")
+            conn.execute("ALTER TABLE audit_logs ENABLE TRIGGER trg_audit_logs_immutable")
+        else:
+            conn.execute(
+                """
+                CREATE TRIGGER IF NOT EXISTS trg_audit_logs_no_update
+                BEFORE UPDATE ON audit_logs
+                BEGIN
+                    SELECT RAISE(ABORT, 'Table audit_logs is immutable: UPDATE is not permitted');
+                END;
+                """
+            )
+            conn.execute(
+                """
+                CREATE TRIGGER IF NOT EXISTS trg_audit_logs_no_delete
+                BEFORE DELETE ON audit_logs
+                BEGIN
+                    SELECT RAISE(ABORT, 'Table audit_logs is immutable: DELETE is not permitted');
+                END;
+                """
+            )
+            conn.execute(
+                """
+                CREATE TRIGGER IF NOT EXISTS trg_score_adjustments_no_update
+                BEFORE UPDATE ON score_adjustments
+                BEGIN
+                    SELECT RAISE(ABORT, 'Table score_adjustments is immutable: UPDATE is not permitted');
+                END;
+                """
+            )
+            conn.execute(
+                """
+                CREATE TRIGGER IF NOT EXISTS trg_score_adjustments_no_delete
+                BEFORE DELETE ON score_adjustments
+                BEGIN
+                    SELECT RAISE(ABORT, 'Table score_adjustments is immutable: DELETE is not permitted');
+                END;
+                """
+            )
+
+    with db.transaction() as conn:
+        admin_rows = conn.fetchall(
+            "SELECT id FROM users WHERE role = 'admin' OR LOWER(email) = 'admin@envision.edu' OR id = ?",
+            (admin.id,),
+        )
+        preserved_ids = sorted({int(r["id"]) for r in admin_rows})
+        placeholders = ", ".join(["?"] * len(preserved_ids))
+        preserved_tuple = tuple(preserved_ids)
+
+        _disable_all_immutability_triggers(conn)
+        try:
+            conn.execute("DELETE FROM score_adjustments")
+            conn.execute("DELETE FROM participations")
+            conn.execute("DELETE FROM qr_scan_events")
+            conn.execute("DELETE FROM volunteer_game_assignments")
+            conn.execute("DELETE FROM audit_logs")
+            conn.execute("DELETE FROM otp_challenges")
+            conn.execute("DELETE FROM pow_used_challenges")
+            conn.execute("DELETE FROM idempotency_keys")
+            conn.execute(f"DELETE FROM sessions WHERE user_id NOT IN ({placeholders})", preserved_tuple)
+            conn.execute(f"DELETE FROM users WHERE id NOT IN ({placeholders})", preserved_tuple)
+            # Detach preserved admin accounts from colleges so colleges can be wiped cleanly.
+            conn.execute(
+                f"UPDATE users SET college_id = NULL, custom_college_name = NULL WHERE id IN ({placeholders})",
+                preserved_tuple,
+            )
+            conn.execute("DELETE FROM games")
+            conn.execute("DELETE FROM cc_codes")
+            conn.execute("DELETE FROM colleges")
+        finally:
+            _restore_all_immutability_triggers(conn)
+
+        record_audit_event(
+            conn,
+            request_id=request_id,
+            actor_id=admin.id,
+            actor_role=admin.role,
+            action="EVENT_DATA_RESET",
+            entity_type="system",
+            entity_id="all",
+            outcome="success",
+            ip_hash=ip_hash,
+            details={"preserved_admins": len(preserved_ids), "scope": "full_preserve_admins"},
+        )
+
+    if cache is not None:
+        cache.delete("envision:admin:dashboard")
+        cache.delete("envision:public:colleges")
+        invalidate_fn = getattr(cache, "invalidate_competition_caches", None)
+        if callable(invalidate_fn):
+            invalidate_fn()
+    _notify_live_graph_after_reset(
+        live_graph=_get_live_graph(request),
+        live_graph_hook=_get_live_graph_hook(request),
+        scope="full_preserve_admins",
+        request_id=request_id,
     )
+    return {
+        "status": "ok",
+        "message": "All site data reset successfully. Admin accounts were preserved.",
+    }
 
 
 router.include_router(_v2_router)

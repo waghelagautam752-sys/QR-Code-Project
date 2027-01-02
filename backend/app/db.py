@@ -95,7 +95,6 @@ CREATE TABLE IF NOT EXISTS users (
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     full_name TEXT NOT NULL,
-    phone TEXT,
     role TEXT NOT NULL CHECK (role IN ('student', 'volunteer', 'admin')),
     college_id INTEGER REFERENCES colleges(id) ON DELETE RESTRICT,
     custom_college_name TEXT,
@@ -278,7 +277,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_participations_active_student_game
 CREATE INDEX IF NOT EXISTS idx_colleges_cc_code ON colleges(cc_code);
 CREATE INDEX IF NOT EXISTS idx_colleges_name_lower_btrim ON colleges(LOWER(TRIM(name)));
 CREATE INDEX IF NOT EXISTS idx_cc_codes_active ON cc_codes(is_active);
-CREATE INDEX IF NOT EXISTS idx_cc_codes_created_by ON cc_codes(created_by);
 CREATE INDEX IF NOT EXISTS idx_cc_codes_code_upper ON cc_codes(UPPER(code));
 CREATE INDEX IF NOT EXISTS idx_users_role_active ON users(role, is_active);
 CREATE INDEX IF NOT EXISTS idx_users_college_id ON users(college_id);
@@ -299,21 +297,13 @@ CREATE INDEX IF NOT EXISTS idx_participations_created_at
     ON participations(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_participations_idempotency
     ON participations(idempotency_key);
-CREATE INDEX IF NOT EXISTS idx_participations_voided_by
-    ON participations(voided_by);
-CREATE INDEX IF NOT EXISTS idx_participations_student_valid_created
-    ON participations(student_id, is_valid, created_at DESC, id DESC);
 
 CREATE INDEX IF NOT EXISTS idx_score_adjustments_participation
     ON score_adjustments(participation_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_score_adjustments_actor_id
-    ON score_adjustments(actor_id);
 CREATE INDEX IF NOT EXISTS idx_qr_scan_events_volunteer_scanned
     ON qr_scan_events(volunteer_id, scanned_at DESC);
 CREATE INDEX IF NOT EXISTS idx_qr_scan_events_student
     ON qr_scan_events(student_id, scanned_at DESC);
-CREATE INDEX IF NOT EXISTS idx_qr_scan_events_game_id
-    ON qr_scan_events(game_id);
 
 CREATE INDEX IF NOT EXISTS idx_otp_challenges_target_purpose
     ON otp_challenges(target, purpose, created_at DESC);
@@ -330,8 +320,6 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at DE
 CREATE INDEX IF NOT EXISTS idx_audit_logs_actor_created ON audit_logs(actor_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_action_created ON audit_logs(action, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_entity ON audit_logs(entity_type, entity_id);
-CREATE INDEX IF NOT EXISTS idx_system_state_updated_by ON system_state(updated_by);
-CREATE INDEX IF NOT EXISTS idx_reset_snapshots_executed_by ON reset_snapshots(executed_by);
 
 CREATE TRIGGER IF NOT EXISTS trg_audit_logs_no_update
 BEFORE UPDATE ON audit_logs
@@ -368,7 +356,6 @@ _SQLITE_LEGACY_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
         ("approved", "INTEGER NOT NULL DEFAULT 1"),
     ),
     "users": (
-        ("phone", "TEXT"),
         ("custom_college_name", "TEXT"),
         ("custom_cc_name", "TEXT"),
         ("qr_secret", "TEXT"),
@@ -408,7 +395,6 @@ _POSTGRES_LEGACY_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
         ("approved", "BOOLEAN NOT NULL DEFAULT TRUE"),
     ),
     "users": (
-        ("phone", "TEXT"),
         ("custom_college_name", "VARCHAR(255)"),
         ("custom_cc_name", "VARCHAR(255)"),
         ("qr_secret", "VARCHAR(128)"),
@@ -511,7 +497,6 @@ def _sqlite_participations_has_unconditional_unique(raw: sqlite3.Connection) -> 
 def _rebuild_legacy_sqlite_users(raw: sqlite3.Connection) -> None:
     """Rebuild legacy SQLite `users` to drop old qr_token CHECK constraint and add new columns."""
     existing_cols = _sqlite_table_columns(raw, "users")
-    phone_expr = "phone" if "phone" in existing_cols else "NULL"
     custom_college_expr = (
         "custom_college_name" if "custom_college_name" in existing_cols else "NULL"
     )
@@ -559,7 +544,6 @@ def _rebuild_legacy_sqlite_users(raw: sqlite3.Connection) -> None:
                     email TEXT NOT NULL UNIQUE,
                     password_hash TEXT NOT NULL,
                     full_name TEXT NOT NULL,
-                    phone TEXT,
                     role TEXT NOT NULL CHECK (role IN ('student', 'volunteer', 'admin')),
                     college_id INTEGER REFERENCES colleges(id) ON DELETE RESTRICT,
                     custom_college_name TEXT,
@@ -587,12 +571,12 @@ def _rebuild_legacy_sqlite_users(raw: sqlite3.Connection) -> None:
             raw.execute(
                 f"""
                 INSERT INTO users_new (
-                    id, email, password_hash, full_name, phone, role, college_id,
+                    id, email, password_hash, full_name, role, college_id,
                     custom_college_name, custom_cc_name, qr_secret, static_qr_code,
                     totp_secret, totp_last_used_step, is_active, created_at, updated_at
                 )
                 SELECT
-                    id, email, password_hash, full_name, {phone_expr}, role, college_id,
+                    id, email, password_hash, full_name, role, college_id,
                     {custom_college_expr}, {custom_cc_expr}, {qr_secret_expr}, {static_qr_expr},
                     {totp_expr}, {totp_step_expr}, {is_active_expr}, {created_expr}, {updated_expr}
                 FROM users

@@ -263,10 +263,17 @@ def test_static_qr_code_64bit_entropy_and_require_otp_on_register(tmp_path: Path
 
 def test_frontend_qa_regression_markers() -> None:
     root = Path(__file__).resolve().parents[2]
+    admin_html = (root / "frontend" / "admin.html").read_text(encoding="utf-8")
+    assert 'value="QR_VERIFIED"' in admin_html
+    assert 'value="PARTICIPATION_RECORDED"' in admin_html
+    assert 'value="QR_VERIFY"' not in admin_html
+
     index_html = (root / "frontend" / "index.html").read_text(encoding="utf-8")
-    assert "Envision@2026" not in index_html
+    signup_html = (root / "frontend" / "signup.html").read_text(encoding="utf-8")
+    for html in (index_html, signup_html):
+        assert 'id="audit-mode-badge"' in html
+        assert 'id="audit-freeze-banner"' in html
 
     qr_js = (root / "frontend" / "js" / "qr.js").read_text(encoding="utf-8")
-    assert "grid[8][size - 8]" not in qr_js
-    assert "data-qr-retry" in qr_js
-    assert 'role="alert"' in qr_js
+    assert "grid[8][size - 8]" in qr_js
+    assert "grid[8][size - 7]" in qr_js

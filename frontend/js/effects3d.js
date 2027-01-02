@@ -104,21 +104,7 @@ if (canvas && !prefersReducedMotion) {
   resize();
   initParticles();
 
-  let rafId = null;
-
-  const stopLoop = () => {
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
-  };
-
   const draw = () => {
-    rafId = null;
-    if (document.visibilityState !== "visible") {
-      return;
-    }
-
     ctx.clearRect(0, 0, w, h);
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
@@ -154,24 +140,9 @@ if (canvas && !prefersReducedMotion) {
         }
       }
     }
-    rafId = requestAnimationFrame(draw);
+    requestAnimationFrame(draw);
   };
-
-  const startLoop = () => {
-    if (rafId === null && document.visibilityState === "visible") {
-      rafId = requestAnimationFrame(draw);
-    }
-  };
-
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") {
-      startLoop();
-    } else {
-      stopLoop();
-    }
-  });
-
-  startLoop();
+  requestAnimationFrame(draw);
 }
 
 // 5. Interactive Holographic 3D Glass Prism Cube with Inertia Drag
@@ -217,7 +188,7 @@ if (stage && rig && !prefersReducedMotion) {
     resumeTimer = setTimeout(() => {
       rig.style.transform = "";
       stage.classList.add("is-auto");
-      if (telemetryEl) telemetryEl.textContent = "Drag to rotate";
+      if (telemetryEl) telemetryEl.innerHTML = "DRAG TO ROTATE";
     }, 2400);
   };
 
@@ -324,3 +295,13 @@ if (vipPass && vipPass.classList.contains("vip-pass")) {
     vipPass.style.transform = "";
   });
 }
+
+document.querySelectorAll(".vip-demo-chip[data-demo-email]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const emailEl = document.getElementById("email");
+    const pwEl = document.getElementById("password");
+    if (emailEl) emailEl.value = btn.getAttribute("data-demo-email") || "";
+    if (pwEl) pwEl.value = btn.getAttribute("data-demo-pass") || "";
+    if (emailEl) emailEl.focus();
+  });
+});

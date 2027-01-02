@@ -71,7 +71,6 @@ def get_my_profile(
         id=user.id,
         student_name=user.full_name,
         email=user.email,
-        phone=user.phone,
         college_id=user.college_id,
         college_name=college_name,
         cc_code=user.cc_code,

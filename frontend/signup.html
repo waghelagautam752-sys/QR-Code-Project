@@ -28,7 +28,7 @@
         01 // STUDENT ONBOARDING
       </div>
       <div class="card-header">
-        <h1 class="card-title">Create Student Account</h1>
+        <h2>Create Student Account</h2>
         <span class="pill pill-neutral">QR MINT</span>
       </div>
       <p class="card-copy">Register with your college to receive your unique Envision QR pass.</p>
@@ -37,22 +37,18 @@
 
       <form id="signup-form">
         <label for="full-name">Full Name</label>
-        <input id="full-name" type="text" required maxlength="120" placeholder="e.g. Priya Nair" autocomplete="name" />
+        <input id="full-name" type="text" required placeholder="e.g. Priya Nair" />
 
         <label for="email">Email</label>
         <input id="email" type="email" required placeholder="you@example.com" autocomplete="email" />
 
         <label for="phone">Phone No (optional)</label>
-        <input id="phone" type="tel" inputmode="tel" pattern="^[0-9+\-\s()]{7,20}$" maxlength="20" placeholder="e.g. 9876543210" autocomplete="tel" />
+        <input id="phone" type="tel" placeholder="e.g. 9876543210" autocomplete="tel" />
 
         <label for="college-select">College</label>
         <select id="college-select" required>
           <option value="">Loading colleges...</option>
         </select>
-        <div id="college-status" class="college-status hidden" role="status" aria-live="polite">
-          <span id="college-status-text" class="college-status-text"></span>
-          <button id="retry-colleges-btn" class="btn btn-secondary btn-sm hidden" type="button">Retry</button>
-        </div>
 
         <div id="custom-college-wrap" class="hidden">
           <label for="custom-college-name">Other College / Role (optional)</label>
@@ -62,43 +58,11 @@
         <div class="form-row-2">
           <div>
             <label for="password">Password (min 8 chars)</label>
-            <div class="password-field">
-              <input id="password" type="password" required minlength="8" placeholder="Create password" autocomplete="new-password" />
-              <button
-                id="toggle-password"
-                class="password-toggle"
-                type="button"
-                aria-label="Show password"
-                aria-pressed="false"
-                aria-controls="password"
-              >
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
-                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-                <span>Show</span>
-              </button>
-            </div>
+            <input id="password" type="password" required minlength="8" placeholder="Create password" autocomplete="new-password" />
           </div>
           <div>
             <label for="confirm-password">Confirm Password</label>
-            <div class="password-field">
-              <input id="confirm-password" type="password" required minlength="8" placeholder="Re-enter password" autocomplete="new-password" />
-              <button
-                id="toggle-confirm-password"
-                class="password-toggle"
-                type="button"
-                aria-label="Show confirm password"
-                aria-pressed="false"
-                aria-controls="confirm-password"
-              >
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
-                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-                <span>Show</span>
-              </button>
-            </div>
+            <input id="confirm-password" type="password" required minlength="8" placeholder="Re-enter password" autocomplete="new-password" />
           </div>
         </div>
 

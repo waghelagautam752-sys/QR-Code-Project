@@ -8,9 +8,6 @@ horse-3d.html
 .env.*
 .env.local
 backend/tests/
-birthday-celebration-deep-shah/
-pomodoro-grok-build/
-pomodoro/
 scripts/*
 !scripts/sync-public.mjs
 docs/
@@ -19,5 +16,4 @@ opendesigner/
 .pytest_cache/
 __pycache__/
 **/__pycache__/
-*.pyc
 .github/

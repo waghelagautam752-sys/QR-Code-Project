@@ -24,7 +24,6 @@ from ..otp import OTPError, OTPService
 from ..rate_limit import (
     BoundedTokenBucketShield,
     _is_ip_trusted,
-    _is_render_runtime,
     _is_valid_ip,
     _parse_trusted_networks,
     _resolve_trusted_proxies_from_request,
@@ -148,9 +147,6 @@ def _hash_ip(ip: str) -> str:
 
 
 def _is_https_request(request: Request, settings: Optional[Settings] = None) -> bool:
-    if settings is not None and getattr(settings, "cookie_secure", None) is not None:
-        return bool(settings.cookie_secure)
-
     if getattr(getattr(request, "url", None), "scheme", "") == "https":
         return True
 
@@ -159,10 +155,7 @@ def _is_https_request(request: Request, settings: Optional[Settings] = None) -> 
     if first_proto != "https":
         return False
 
-    if is_serverless_runtime(settings) or _is_render_runtime():
-        return True
-
-    if settings is not None and bool(getattr(settings, "is_prod", False)):
+    if is_serverless_runtime(settings):
         return True
 
     # Allow minimal test stubs without client/scope metadata while enforcing proxy trust on real requests.
@@ -328,7 +321,6 @@ def _build_user_profile(row: dict[str, Any]) -> UserProfile:
         id=int(row["id"]),
         email=str(row["email"]),
         full_name=str(row["full_name"]),
-        phone=str(row["phone"]) if row.get("phone") else None,
         role=str(row["role"]),  # type: ignore[arg-type]
         college_id=int(row["college_id"]) if row.get("college_id") is not None else None,
         college_name=str(college_name) if college_name else None,
@@ -708,14 +700,13 @@ def register_student(
             user_id = conn.insert_and_get_id(
                 """
                 INSERT INTO users (
-                    email, full_name, phone, password_hash, role, college_id,
+                    email, full_name, password_hash, role, college_id,
                     custom_college_name, custom_cc_name, qr_secret, static_qr_code, is_active
-                ) VALUES (?, ?, ?, ?, 'student', ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, 'student', ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     email,
                     payload.full_name.strip(),
-                    payload.phone,
                     pw_hash,
                     college_id,
                     custom_college_name,
@@ -782,7 +773,6 @@ def register_student(
             id=user_id,
             email=email,
             full_name=payload.full_name.strip(),
-            phone=payload.phone,
             role="student",
             college_id=college_id,
             college_name=college_name,
@@ -830,7 +820,7 @@ def login(
     with db.connection() as conn:
         user = conn.fetchone(
             """
-            SELECT u.id, u.email, u.full_name, u.phone, u.password_hash, u.role,
+            SELECT u.id, u.email, u.full_name, u.password_hash, u.role,
                    u.college_id, u.custom_college_name, u.custom_cc_name,
                    u.totp_secret, u.is_active,
                    c.name AS college_name, c.cc_code AS college_cc_code
@@ -1125,7 +1115,6 @@ def me(user: AuthenticatedUser = Depends(get_current_user)) -> UserProfile:
         id=user.id,
         email=user.email,
         full_name=user.full_name,
-        phone=user.phone,
         role=user.role,  # type: ignore[arg-type]
         college_id=user.college_id,
         college_name=user.college_name,

@@ -1859,10 +1859,9 @@ a,
 
   .topbar .menu-toggle-btn,
   .topbar .btn-sm {
-    height: 44px !important;
-    min-height: 44px !important;
-    min-width: 44px !important;
-    padding: 0 0.75rem !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 0.6rem !important;
     font-size: 11px !important;
     line-height: 1 !important;
     display: inline-flex !important;
