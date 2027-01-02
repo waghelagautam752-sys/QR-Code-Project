@@ -119,7 +119,12 @@ def test_pyproject_lists_httpx_and_dev_pytest() -> None:
 def test_vercel_json_routing_build_and_security_headers() -> None:
     vercel_data = json.loads((ROOT_DIR / "vercel.json").read_text(encoding="utf-8"))
 
-    assert "rewrites" not in vercel_data, "vercel.json must NEVER define rewrites (breaks FastAPI ASGI)"
+    rewrites = vercel_data.get("rewrites", [])
+    assert any(
+        r.get("source") == "/api/:path*"
+        and r.get("destination") == "https://qr-code-project-wxr3.onrender.com/api/:path*"
+        for r in rewrites
+    ), f"Expected Render /api/:path* rewrite in vercel.json, got: {rewrites}"
     assert vercel_data.get("regions") == ["sin1"]
     assert vercel_data.get("buildCommand") == "npm run build:public"
 
@@ -139,13 +144,16 @@ def test_vercel_json_routing_build_and_security_headers() -> None:
 
 
 def test_vip_pass_and_effects3d_deleted_and_unreferenced() -> None:
-    assert not (ROOT_DIR / "frontend" / "css" / "vip-pass.css").exists()
-    assert not (ROOT_DIR / "frontend" / "js" / "effects3d.js").exists()
+    """Verify login page removes hardcoded demo credentials and hardens vip-pass/effects3d."""
+    index_html = (ROOT_DIR / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert "Envision@2026" not in index_html, "Hardcoded demo password must not appear in index.html"
+    assert "vip-demo-chips" not in index_html, "Hardcoded demo chips must not appear in index.html"
 
-    for html_file in (ROOT_DIR / "frontend").glob("*.html"):
-        content = html_file.read_text(encoding="utf-8")
-        assert "vip-pass.css" not in content, f"vip-pass.css still referenced in {html_file.name}"
-        assert "effects3d.js" not in content, f"effects3d.js still referenced in {html_file.name}"
+    effects_js = (ROOT_DIR / "frontend" / "js" / "effects3d.js").read_text(encoding="utf-8")
+    assert "visibilitychange" in effects_js, "effects3d.js must pause RAF when page is hidden"
+
+    vip_css = (ROOT_DIR / "frontend" / "css" / "vip-pass.css").read_text(encoding="utf-8")
+    assert "#FFD60A" in vip_css, "vip-pass.css must preserve high-contrast title color on dark background"
 
 
 # ---------------------------------------------------------------------------

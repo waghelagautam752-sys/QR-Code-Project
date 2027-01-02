@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 _EMAIL_RE = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
 _CODE_RE = re.compile(r"^[A-Za-z0-9_-]{2,64}$")
+_PHONE_RE = re.compile(r"^[0-9+\-\s()]{7,20}$")
 
 UserRole = Literal["student", "volunteer", "admin"]
 ParticipationResult = Literal["winner", "participant"]
@@ -29,6 +30,21 @@ def _validate_email_str(value: str) -> str:
     cleaned = value.strip().lower()
     if len(cleaned) > 255 or not _EMAIL_RE.match(cleaned):
         raise ValueError("Please enter a valid email address")
+    return cleaned
+
+
+def _validate_optional_phone(value: Any) -> Optional[str]:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("Phone number must be a string")
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    if len(cleaned) > 20 or not _PHONE_RE.match(cleaned):
+        raise ValueError(
+            "Please enter a valid phone number (7-20 characters: digits, +, -, spaces, parentheses)"
+        )
     return cleaned
 
 
@@ -145,6 +161,7 @@ class StudentRegisterRequest(StrictSchema):
     full_name: str = Field(..., min_length=2, max_length=255)
     email: str = Field(..., min_length=3, max_length=255)
     password: str = Field(..., min_length=8, max_length=255)
+    phone: Optional[str] = Field(default=None, max_length=20)
     college_id: Optional[int] = Field(default=None, gt=0)
     custom_college_name: Optional[str] = Field(default=None, max_length=255)
     cc_code: Optional[str] = Field(default=None, max_length=64)
@@ -167,6 +184,11 @@ class StudentRegisterRequest(StrictSchema):
     @classmethod
     def validate_email(cls, v: str) -> str:
         return _validate_email_str(v)
+
+    @field_validator("phone", mode="before")
+    @classmethod
+    def validate_phone(cls, v: Any) -> Optional[str]:
+        return _validate_optional_phone(v)
 
     @field_validator("custom_college_name", "cc_code", "custom_cc_name")
     @classmethod
@@ -210,6 +232,7 @@ class UserProfile(StrictSchema):
     id: int
     email: str
     full_name: str
+    phone: Optional[str] = None
     role: UserRole
     college_id: Optional[int] = None
     college_name: Optional[str] = None
@@ -244,6 +267,7 @@ class StudentProfileResponse(StrictSchema):
     id: Optional[int] = None
     student_name: str
     email: str
+    phone: Optional[str] = None
     college_id: Optional[int] = None
     college_name: str
     cc_code: Optional[str] = None
@@ -648,6 +672,7 @@ class AdminUserDirectoryItem(StrictSchema):
     email: str
     full_name: str
     role: UserRole
+    phone: Optional[str] = None
     college_id: Optional[int] = None
     college_name: Optional[str] = None
     cc_code: Optional[str] = None

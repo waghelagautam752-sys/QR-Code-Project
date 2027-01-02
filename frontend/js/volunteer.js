@@ -249,12 +249,19 @@ async function loadAssignedGames() {
   try {
     const games = await apiFetch("/api/v1/volunteers/me/games");
     if (!games || games.length === 0) {
-      gameSelect.innerHTML = '<option value="">No games assigned</option>';
+      const emptyOpt = document.createElement("option");
+      emptyOpt.value = "";
+      emptyOpt.textContent = "No games assigned";
+      gameSelect.replaceChildren(emptyOpt);
       return;
     }
-    gameSelect.innerHTML = games
-      .map((g) => `<option value="${g.game_id}">${g.game_name} (${g.category})</option>`)
-      .join("");
+    const options = games.map((g) => {
+      const opt = document.createElement("option");
+      opt.value = String(g.game_id);
+      opt.textContent = `${g.game_name} (${g.category})`;
+      return opt;
+    });
+    gameSelect.replaceChildren(...options);
   } catch (err) {
     showAlert(err.message || "Failed to load assigned games", "error");
   }
@@ -386,19 +393,27 @@ async function initDetector() {
   return null;
 }
 
-function stopScanner() {
+function stopScanner(reasonMessage = "") {
   if (scanTimerId) {
     clearTimeout(scanTimerId);
     scanTimerId = null;
   }
-  if (mediaStream) {
-    mediaStream.getTracks().forEach((t) => t.stop());
-    mediaStream = null;
+  const stream = mediaStream;
+  mediaStream = null;
+  if (stream) {
+    stream.getTracks().forEach((t) => {
+      try {
+        t.stop();
+      } catch (_) {}
+    });
   }
   videoEl.srcObject = null;
   scannerViewport.classList.remove("is-detected");
   scanToggleBtn.textContent = "Start Camera Scan";
-  setScannerPill("Scanner Ready", "neutral");
+  setScannerPill(reasonMessage ? "Camera Stopped" : "Scanner Ready", reasonMessage ? "warning" : "neutral");
+  if (reasonMessage) {
+    scannerHint.textContent = reasonMessage;
+  }
 }
 
 function handleDetectedToken(rawToken) {
@@ -519,10 +534,19 @@ async function startScanner() {
       });
     }
 
+    const activeStream = mediaStream;
+    activeStream.getTracks().forEach((track) => {
+      track.addEventListener("ended", () => {
+        if (mediaStream === activeStream) {
+          stopScanner("Camera disconnected. Tap Start Camera Scan to restart.");
+        }
+      });
+    });
+
     videoEl.setAttribute("playsinline", "true");
     videoEl.setAttribute("webkit-playsinline", "true");
     videoEl.muted = true;
-    videoEl.srcObject = mediaStream;
+    videoEl.srcObject = activeStream;
     await videoEl.play();
 
     scanToggleBtn.textContent = "Stop Camera";
@@ -622,6 +646,18 @@ qrFileInput.addEventListener("change", async () => {
   } catch (err) {
     setScannerPill("Read Error", "invalid");
     showAlert(err.message || "Unable to read QR image.", "error");
+  }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible" && mediaStream) {
+    stopScanner("Camera paused while tab was hidden. Tap Start Camera Scan to resume.");
+  }
+});
+
+window.addEventListener("pagehide", () => {
+  if (mediaStream) {
+    stopScanner();
   }
 });
 

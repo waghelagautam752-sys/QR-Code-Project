@@ -26,6 +26,7 @@ COMPETITION_CACHE_KEYS = (
     "envision:admin:college_leaderboard",
     "envision:admin:college_scores",
     "envision:admin:event_stats",
+    "envision:admin:volunteer_scan_counts",
     "envision:admin:winner",
     "envision:admin:dashboard",
     "envision:live:graph_snapshot",
@@ -211,12 +212,24 @@ class CacheService:
 
     def _trip_circuit(self, operation: str, exc: Exception) -> None:
         with self._lock:
+            old_client = self._redis_client
             self._redis_client = None
             self._consecutive_failures += 1
             exponent = min(self._consecutive_failures - 1, 10)
             delay = min(self.backoff_max_seconds, self.backoff_base_seconds * (2**exponent))
             self._circuit_open_until = time.monotonic() + delay
             failures = self._consecutive_failures
+        if old_client is not None:
+            try:
+                old_client.close()
+            except Exception:
+                pass
+            try:
+                pool = getattr(old_client, "connection_pool", None)
+                if pool is not None:
+                    pool.disconnect()
+            except Exception:
+                pass
         _log_cache_event(
             logging.WARNING,
             "cache_redis_circuit_open",
@@ -241,6 +254,7 @@ class CacheService:
         try:
             import redis  # type: ignore
 
+            max_conns = max(1, int(os.getenv("REDIS_MAX_CONNECTIONS", "20")))
             client = redis.Redis.from_url(
                 self.redis_url,
                 decode_responses=True,
@@ -248,6 +262,7 @@ class CacheService:
                 socket_timeout=1.5,
                 retry_on_timeout=False,
                 health_check_interval=30,
+                max_connections=max_conns,
             )
             if ping:
                 client.ping()

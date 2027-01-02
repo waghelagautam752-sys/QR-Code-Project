@@ -514,12 +514,24 @@ def _fetch_admin_game(conn: Any, game_id: int) -> AdminGameItem:
         """
         SELECT g.id AS game_id, g.name AS game_name, g.category, g.description,
                g.winner_points, g.participant_points, g.is_active,
-               (SELECT COUNT(*) FROM volunteer_game_assignments vga WHERE vga.game_id = g.id) AS volunteer_count,
-               (SELECT COUNT(*) FROM participations p WHERE p.game_id = g.id) AS participation_count
+               COALESCE(vga_agg.volunteer_count, 0) AS volunteer_count,
+               COALESCE(p_agg.participation_count, 0) AS participation_count
         FROM games g
+        LEFT JOIN (
+            SELECT game_id, COUNT(*) AS volunteer_count
+            FROM volunteer_game_assignments
+            WHERE game_id = ?
+            GROUP BY game_id
+        ) vga_agg ON vga_agg.game_id = g.id
+        LEFT JOIN (
+            SELECT game_id, COUNT(*) AS participation_count
+            FROM participations
+            WHERE game_id = ?
+            GROUP BY game_id
+        ) p_agg ON p_agg.game_id = g.id
         WHERE g.id = ?
         """,
-        (int(game_id),),
+        (int(game_id), int(game_id), int(game_id)),
     )
     if r is None:
         raise HTTPException(
@@ -545,9 +557,19 @@ def _list_admin_games(db: Database) -> list[AdminGameItem]:
             """
             SELECT g.id AS game_id, g.name AS game_name, g.category, g.description,
                    g.winner_points, g.participant_points, g.is_active,
-                   (SELECT COUNT(*) FROM volunteer_game_assignments vga WHERE vga.game_id = g.id) AS volunteer_count,
-                   (SELECT COUNT(*) FROM participations p WHERE p.game_id = g.id) AS participation_count
+                   COALESCE(vga_agg.volunteer_count, 0) AS volunteer_count,
+                   COALESCE(p_agg.participation_count, 0) AS participation_count
             FROM games g
+            LEFT JOIN (
+                SELECT game_id, COUNT(*) AS volunteer_count
+                FROM volunteer_game_assignments
+                GROUP BY game_id
+            ) vga_agg ON vga_agg.game_id = g.id
+            LEFT JOIN (
+                SELECT game_id, COUNT(*) AS participation_count
+                FROM participations
+                GROUP BY game_id
+            ) p_agg ON p_agg.game_id = g.id
             ORDER BY g.name ASC
             """
         )
@@ -802,10 +824,12 @@ def admin_delete_game(
 def get_users_directory(
     role: Optional[str] = Query(default=None),
     search: Optional[str] = Query(default=None, max_length=200),
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
     _: AuthenticatedUser = Depends(require_admin),
     db: Database = Depends(get_db),
 ) -> AdminUsersListResponse:
-    return list_users(db, role=role, search=search)
+    return list_users(db, role=role, search=search, limit=limit, offset=offset)
 
 
 @_v2_router.post("/users", response_model=AdminCreateUserResponse, status_code=status.HTTP_201_CREATED)

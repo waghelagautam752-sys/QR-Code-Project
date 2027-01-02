@@ -375,19 +375,45 @@ class EdgeShieldMiddleware:
         state["request_id"] = request_id
         state["edge_shield_active"] = bool(shield is not None and shield.enabled)
 
-        trusted_proxy = is_trusted_proxy_request(
-            scope,
-            trusted_proxies=settings.trusted_proxies,
-            allow_testclient=not settings.is_prod,
-        )
-        raw_proto = (_extract_scope_header(scope, b"x-forwarded-proto") or "") if trusted_proxy else ""
-        first_proto = raw_proto.split(",", 1)[0].strip().lower()
+        raw_proto = _extract_scope_header(scope, b"x-forwarded-proto")
+        trusted_proxy: Optional[bool] = None
+        if raw_proto:
+            trusted_proxy = is_trusted_proxy_request(
+                scope,
+                trusted_proxies=settings.trusted_proxies,
+                allow_testclient=not settings.is_prod,
+            )
+            first_proto = raw_proto.split(",", 1)[0].strip().lower() if trusted_proxy else ""
+        else:
+            first_proto = ""
         is_https = scope.get("scheme") == "https" or first_proto == "https"
         client_ip = get_client_ip(scope, trusted_proxies=settings.trusted_proxies)
+        norm_path = _normalize_path(path)
+
+        # Fast-path: drop already-banned flood IPs in O(1) before header/body parsing
+        if shield is not None and shield.enabled and shield.enable_ip_ban and norm_path not in shield.health_paths:
+            banned, ban_retry = shield.is_ip_banned(client_ip)
+            if banned:
+                await self._send_json_error(
+                    send,
+                    status_code=429,
+                    code="RATE_LIMITED",
+                    message="IP temporarily banned after repeated rate-limit violations",
+                    request_id=request_id,
+                    path=path,
+                    is_https=is_https,
+                    extra_headers=[(b"retry-after", str(ban_retry).encode("ascii"))],
+                )
+                return
 
         # 0. Origin / Sec-Fetch-Site CSRF guard on cookie-authenticated auth routes
-        norm_path = _normalize_path(path)
         if method == "POST" and norm_path in _CSRF_COOKIE_AUTH_PATHS:
+            if trusted_proxy is None:
+                trusted_proxy = is_trusted_proxy_request(
+                    scope,
+                    trusted_proxies=settings.trusted_proxies,
+                    allow_testclient=not settings.is_prod,
+                )
             if not _is_csrf_allowed(
                 scope,
                 settings,
@@ -485,21 +511,6 @@ class EdgeShieldMiddleware:
             and method == "POST"
             and norm_path in _EMAIL_KEYED_AUTH_PATHS
         ):
-            if shield.enable_ip_ban:
-                banned, ban_retry = shield.is_ip_banned(client_ip)
-                if banned:
-                    await self._send_json_error(
-                        send,
-                        status_code=429,
-                        code="RATE_LIMITED",
-                        message="IP temporarily banned after repeated rate-limit violations",
-                        request_id=request_id,
-                        path=path,
-                        is_https=is_https,
-                        extra_headers=[(b"retry-after", str(ban_retry).encode("ascii"))],
-                    )
-                    return
-
             global_entry = shield._buckets.get("global:__all__")
             global_saturated = (
                 global_entry is not None
@@ -1302,7 +1313,8 @@ class IdempotencyService:
             self._last_cleanup_monotonic = now_mono
             cutoff_iso = datetime.now(timezone.utc).isoformat()
             try:
-                conn.execute("DELETE FROM idempotency_keys WHERE expires_at < ?", (cutoff_iso,))
+                with conn.savepoint():
+                    conn.execute("DELETE FROM idempotency_keys WHERE expires_at < ?", (cutoff_iso,))
             except Exception:
                 pass
         ttl = self.default_ttl_seconds if ttl_seconds is None else max(1, int(ttl_seconds))
@@ -1310,22 +1322,23 @@ class IdempotencyService:
         response_str = json.dumps(response_body, sort_keys=True, default=str)
 
         try:
-            conn.execute(
-                """
-                INSERT INTO idempotency_keys (
-                    actor_key, endpoint, key, payload_hash, status_code, response_json, expires_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    clean_actor,
-                    clean_endpoint,
-                    clean_key,
-                    payload_hash,
-                    int(status_code),
-                    response_str,
-                    expires_at,
-                ),
-            )
+            with conn.savepoint():
+                conn.execute(
+                    """
+                    INSERT INTO idempotency_keys (
+                        actor_key, endpoint, key, payload_hash, status_code, response_json, expires_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        clean_actor,
+                        clean_endpoint,
+                        clean_key,
+                        payload_hash,
+                        int(status_code),
+                        response_str,
+                        expires_at,
+                    ),
+                )
             return None
         except DuplicateRecordError:
             replay = self.check(

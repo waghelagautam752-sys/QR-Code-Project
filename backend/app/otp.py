@@ -909,22 +909,23 @@ class OTPService:
             exp_iso = datetime.fromtimestamp(exp, tz=timezone.utc).isoformat()
             target_hash = hashlib.sha256(norm_target.encode("utf-8")).hexdigest()
             try:
-                conn.execute(
-                    """
-                    INSERT INTO idempotency_keys (
-                        actor_key, endpoint, key, payload_hash, status_code, response_json, expires_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        "otp_vtok",
-                        f"otp:{expected_purpose}",
-                        jti,
-                        target_hash,
-                        200,
-                        json.dumps({"consumed": True, "challenge_id": payload.get("cid")}),
-                        exp_iso,
-                    ),
-                )
+                with conn.savepoint():
+                    conn.execute(
+                        """
+                        INSERT INTO idempotency_keys (
+                            actor_key, endpoint, key, payload_hash, status_code, response_json, expires_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            "otp_vtok",
+                            f"otp:{expected_purpose}",
+                            jti,
+                            target_hash,
+                            200,
+                            json.dumps({"consumed": True, "challenge_id": payload.get("cid")}),
+                            exp_iso,
+                        ),
+                    )
             except DuplicateRecordError as exc:
                 self._consumed_tokens_cache.set(jti, True, ttl_seconds=max(1.0, float(exp - now_ts)))
                 raise OTPVerificationError(

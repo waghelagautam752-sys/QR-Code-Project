@@ -70,7 +70,7 @@ def issue_student_qr(
     *,
     for_time: Optional[int] = None,
 ) -> StudentQRResponse:
-    """Issue the student's single, permanent, unique QR pass (`static_qr_code`)."""
+    """Issue a 30s rotating `env2` HMAC-SHA256 QR pass for the authenticated student."""
     if user.role != "student":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -84,40 +84,60 @@ def issue_student_qr(
             detail={"code": "COLLEGE_NOT_ASSIGNED", "message": "Student has no assigned college"},
         )
 
-    static_code = (user.static_qr_code or "").strip()
-    if not static_code:
-        import secrets
-
-        with db.transaction() as conn:
-            row = conn.fetchone_for_update(
-                "SELECT static_qr_code, is_active FROM users WHERE id = ? AND role = 'student'",
+    cfg = settings or get_settings()
+    qr_secret = (user.qr_secret or "").strip()
+    if not qr_secret:
+        with db.connection() as conn:
+            row = conn.fetchone(
+                "SELECT qr_secret, is_active FROM users WHERE id = ? AND role = 'student'",
                 (user.id,),
             )
-            if row is None or not bool(row["is_active"]):
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail={"code": "USER_INACTIVE", "message": "Student account not found or inactive"},
+        if row is None or not bool(row["is_active"]):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"code": "USER_INACTIVE", "message": "Student account not found or inactive"},
+            )
+        qr_secret = str(row["qr_secret"] or "").strip()
+        if not qr_secret:
+            with db.transaction() as conn:
+                locked = conn.fetchone_for_update(
+                    "SELECT qr_secret, is_active FROM users WHERE id = ? AND role = 'student'",
+                    (user.id,),
                 )
-            static_code = str(row["static_qr_code"] or "").strip()
-            if not static_code:
-                static_code = f"ENV-STU-{secrets.token_hex(8).upper()}"
-                conn.execute(
-                    "UPDATE users SET static_qr_code = ? WHERE id = ?",
-                    (static_code, user.id),
-                )
+                if locked is None or not bool(locked["is_active"]):
+                    raise HTTPException(
+                        status_code=status.HTTP_401_UNAUTHORIZED,
+                        detail={"code": "USER_INACTIVE", "message": "Student account not found or inactive"},
+                    )
+                qr_secret = str(locked["qr_secret"] or "").strip()
+                if not qr_secret:
+                    qr_secret = generate_qr_secret()
+                    conn.execute(
+                        "UPDATE users SET qr_secret = ? WHERE id = ?",
+                        (qr_secret, user.id),
+                    )
 
+    rotation_s = max(5, int(cfg.qr_rotation_seconds))
     now_ts = int(time.time()) if for_time is None else int(for_time)
-    issued_dt = datetime.fromtimestamp(now_ts, tz=timezone.utc)
-    # Permanent QR pass — long-lived expiry and refresh_after_s=0 so it does not rotate.
-    expires_dt = datetime.fromtimestamp(now_ts + 365 * 24 * 3600, tz=timezone.utc)
+    bucket = get_qr_bucket(for_time=now_ts, rotation_seconds=rotation_s)
+    token = sign_qr_token(
+        user.id,
+        qr_secret,
+        bucket=bucket,
+        settings=cfg,
+        rotation_seconds=rotation_s,
+    )
+    issued_ts = bucket * rotation_s
+    issued_dt = datetime.fromtimestamp(issued_ts, tz=timezone.utc)
+    expires_dt = datetime.fromtimestamp(issued_ts + rotation_s, tz=timezone.utc)
 
     return StudentQRResponse(
         student_name=user.full_name,
         college_name=college_name,
-        qr_token=static_code,
+        qr_token=token,
         issued_at=issued_dt.isoformat(),
         expires_at=expires_dt.isoformat(),
-        refresh_after_s=0,
+        refresh_after_s=rotation_s,
     )
 
 
@@ -228,8 +248,8 @@ def resolve_and_verify_qr(
             message=_REASON_MESSAGES["ok"],
         )
 
-    # Permanent unique static QR code path (always enabled for downloadable single-identity QR passes)
-    static_allowed = True if allow_static is None else bool(allow_static)
+    # Static QR fallback is disabled unless ALLOW_STATIC_QR_FALLBACK is explicitly enabled.
+    static_allowed = _is_static_qr_allowed(cfg) if allow_static is None else bool(allow_static)
     if not static_allowed:
         return QRResolutionResult(
             valid=False,

@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(255) NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     full_name VARCHAR(255) NOT NULL,
+    phone TEXT,
     role VARCHAR(32) NOT NULL CHECK (role IN ('student', 'volunteer', 'admin')),
     college_id INTEGER REFERENCES colleges(id) ON DELETE RESTRICT,
     custom_college_name VARCHAR(255),
@@ -223,6 +224,7 @@ ALTER TABLE colleges ADD COLUMN IF NOT EXISTS cc_code VARCHAR(64);
 ALTER TABLE colleges ADD COLUMN IF NOT EXISTS is_custom BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE colleges ADD COLUMN IF NOT EXISTS approved BOOLEAN NOT NULL DEFAULT TRUE;
 
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS custom_college_name VARCHAR(255);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS custom_cc_name VARCHAR(255);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS qr_secret VARCHAR(128);
@@ -314,6 +316,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_participations_active_student_game
 -- ---------------------------------------------------------------------------
 CREATE INDEX IF NOT EXISTS idx_colleges_cc_code ON colleges(cc_code);
 CREATE INDEX IF NOT EXISTS idx_cc_codes_active ON cc_codes(is_active);
+CREATE INDEX IF NOT EXISTS idx_cc_codes_created_by ON cc_codes(created_by);
 CREATE INDEX IF NOT EXISTS idx_users_role_active ON users(role, is_active);
 CREATE INDEX IF NOT EXISTS idx_users_college_id ON users(college_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_static_qr_code
@@ -333,13 +336,21 @@ CREATE INDEX IF NOT EXISTS idx_participations_created_at
     ON participations(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_participations_idempotency
     ON participations(idempotency_key);
+CREATE INDEX IF NOT EXISTS idx_participations_voided_by
+    ON participations(voided_by);
+CREATE INDEX IF NOT EXISTS idx_participations_student_valid_created
+    ON participations(student_id, is_valid, created_at DESC, id DESC);
 
 CREATE INDEX IF NOT EXISTS idx_score_adjustments_participation
     ON score_adjustments(participation_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_score_adjustments_actor_id
+    ON score_adjustments(actor_id);
 CREATE INDEX IF NOT EXISTS idx_qr_scan_events_volunteer_scanned
     ON qr_scan_events(volunteer_id, scanned_at DESC);
 CREATE INDEX IF NOT EXISTS idx_qr_scan_events_student
     ON qr_scan_events(student_id, scanned_at DESC);
+CREATE INDEX IF NOT EXISTS idx_qr_scan_events_game_id
+    ON qr_scan_events(game_id);
 
 CREATE INDEX IF NOT EXISTS idx_otp_challenges_target_purpose
     ON otp_challenges(target, purpose, created_at DESC);
@@ -356,6 +367,8 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at DE
 CREATE INDEX IF NOT EXISTS idx_audit_logs_actor_created ON audit_logs(actor_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_action_created ON audit_logs(action, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_entity ON audit_logs(entity_type, entity_id);
+CREATE INDEX IF NOT EXISTS idx_system_state_updated_by ON system_state(updated_by);
+CREATE INDEX IF NOT EXISTS idx_reset_snapshots_executed_by ON reset_snapshots(executed_by);
 
 -- Functional expression indexes matching auth.py case-insensitive lookups
 CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email));

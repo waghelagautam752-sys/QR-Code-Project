@@ -341,10 +341,13 @@
 }
 
 .vip-pass-title span {
-  background: linear-gradient(95deg, #FFD60A 0%, #FF8C00 55%, #FF3D00 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #FFD60A;
+}
+
+#env-3d-telemetry,
+.env-3d-telemetry {
+  color: #F5E6D3;
+  opacity: 1;
 }
 
 #login-card.vip-pass label {
@@ -409,7 +412,7 @@
 }
 
 .vip-pass-stub .auth-footer {
-  margin: 0 0 0.7rem;
+  margin: 0;
   font-size: 12.5px;
 }
 
@@ -444,7 +447,7 @@
 .vip-demo-note {
   font-family: var(--font-mono);
   font-size: 9.5px;
-  color: #9F8578;
+  color: #E2C9BE;
 }
 
 .vip-demo-note code {
@@ -502,9 +505,49 @@
     height: 7px;
   }
 
+  .vip-pass-title span {
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    color: #FFD60A;
+  }
+
   .vip-strap {
     height: 26px;
     margin-top: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .topbar .btn-sm {
+    height: auto !important;
+    min-height: 44px !important;
+    min-width: 44px;
+    padding: 0.45rem 0.85rem !important;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  #login-card.vip-pass .password-field input:not([type="checkbox"]):not([type="radio"]) {
+    min-height: 48px;
+    padding-right: 5.6rem;
+  }
+
+  #login-card.vip-pass .password-toggle {
+    min-height: 44px;
+    min-width: 44px;
+    height: auto;
+    right: 2px;
+    padding: 0.4rem 0.6rem;
+  }
+
+  .vip-pass-stub .auth-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.25rem 0.4rem;
   }
 }
 
@@ -551,9 +594,11 @@
   }
 
   .topbar .btn-sm {
-    min-height: 30px;
-    padding: 0.28rem 0.58rem;
-    font-size: 10px;
+    height: auto !important;
+    min-height: 44px !important;
+    min-width: 44px;
+    padding: 0.45rem 0.85rem !important;
+    font-size: 11px;
     white-space: nowrap;
   }
 

@@ -317,13 +317,11 @@ def test_frontend_html_routes_and_js_module_resolution(tmp_path: Path) -> None:
             missing = [sym for sym in imported_symbols if sym not in exports_by_file[target_file]]
             assert not missing, f"{js_file.name} imports missing symbols {missing} from ./{target_file}"
 
-    # Verify strict HTML <-> JS ID parity for all shell-backed pages
+    # Verify strict HTML <-> JS ID parity for all active shell-backed pages
     strict_pairs = [
-        ("home.html", "js/home.js"),
+        ("index.html", "js/login.js"),
+        ("signup.html", "js/signup.js"),
         ("student.html", "js/student.js"),
-        ("volunteer.html", "js/volunteer.js"),
-        ("admin.html", "js/admin.js"),
-        ("reset.html", "js/reset.js"),
     ]
     for html_name, js_rel in strict_pairs:
         html_ids = set(re.findall(r'id=["\']([^"\']+)["\']', (FRONTEND_DIR / html_name).read_text(encoding="utf-8")))

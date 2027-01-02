@@ -325,16 +325,12 @@ class DistributedSessionStore:
             pass
 
     def get_audit_mode(self, cache: Any = None) -> dict[str, bool] | None:
-        """Return cached ``audit_mode`` flags from Redis, or ``None`` on miss/inactive."""
+        """Return cached ``audit_mode`` flags from Redis directly (no L1 staleness), or ``None``."""
         target = self._get_active_cache(cache)
         if target is None:
             return None
         try:
-            raw = (
-                target.get_json(AUDIT_MODE_CACHE_KEY, l1_ttl_seconds=5.0)
-                if hasattr(target, "mget_raw")
-                else target.get_json(AUDIT_MODE_CACHE_KEY)
-            )
+            raw = target.get_json(AUDIT_MODE_CACHE_KEY)
             if not self._is_cache_redis_active(target):
                 return None
             return _normalize_audit_mode(raw)
@@ -348,12 +344,15 @@ class DistributedSessionStore:
         state: dict[str, bool],
         ttl_seconds: int = DEFAULT_AUDIT_MODE_TTL_SECONDS,
     ) -> None:
-        """Write normalized ``audit_mode`` flags to Redis with a short TTL."""
+        """Write normalized ``audit_mode`` flags to Redis with a short TTL and clear any L1 copy."""
         target = self._get_active_cache(cache)
         if target is None:
             return
         try:
             ttl = int(ttl_seconds)
+            local = getattr(target, "_local", None)
+            if local is not None:
+                local.delete(AUDIT_MODE_CACHE_KEY)
             if ttl <= 0:
                 target.delete(AUDIT_MODE_CACHE_KEY)
                 return
@@ -361,19 +360,19 @@ class DistributedSessionStore:
                 "enabled": bool(state.get("enabled", False)),
                 "read_only_freeze": bool(state.get("read_only_freeze", False)),
             }
-            if hasattr(target, "mget_raw"):
-                target.set_json(AUDIT_MODE_CACHE_KEY, payload, ttl_seconds=ttl, l1_ttl_seconds=5.0)
-            else:
-                target.set_json(AUDIT_MODE_CACHE_KEY, payload, ttl_seconds=ttl)
+            target.set_json(AUDIT_MODE_CACHE_KEY, payload, ttl_seconds=ttl)
         except Exception as exc:
             logger.warning("session_store.set_audit_mode failed: %s", exc)
 
     def invalidate_audit_mode(self, cache: Any = None) -> None:
-        """Delete the cached ``audit_mode`` key from Redis."""
+        """Delete the cached ``audit_mode`` key from Redis and any L1 copy."""
         target = self._get_active_cache(cache)
         if target is None:
             return
         try:
+            local = getattr(target, "_local", None)
+            if local is not None:
+                local.delete(AUDIT_MODE_CACHE_KEY)
             target.delete(AUDIT_MODE_CACHE_KEY)
         except Exception as exc:
             logger.warning("session_store.invalidate_audit_mode failed: %s", exc)
