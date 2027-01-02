@@ -2,7 +2,7 @@
 
 Loads environment variables and optional `.env` files safely without printing
 or exposing secret values, enforces production fail-fast checks, and provides
-$0.00-infrastructure defaults.
+sane runtime defaults.
 """
 
 from dataclasses import dataclass, field
@@ -167,7 +167,7 @@ class Settings:
     app_name: str = "Envision"
     app_version: str = "1.0.0"
 
-    # Primary ACID DB ($0.00 Neon.tech PostgreSQL or SQLite WAL) & optional Redis
+    # Primary ACID DB (Neon.tech PostgreSQL or SQLite WAL) & optional Redis
     database_url: str = "sqlite:///./envision.db"
     db_pool_min_size: int = 1
     db_pool_max_size: int = 5
@@ -194,7 +194,7 @@ class Settings:
     pow_difficulty: int = 14
     disable_challenge_for_tests: bool = False
 
-    # Pluggable $0.00 OTP & Admin TOTP
+    # Pluggable OTP & Admin TOTP
     otp_provider: str = "dev"
     telegram_bot_token: str = field(default="", repr=False)
     smtp_pool_json: str = field(default="[]", repr=False)

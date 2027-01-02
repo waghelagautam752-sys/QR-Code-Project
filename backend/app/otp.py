@@ -1,4 +1,4 @@
-"""Pluggable $0.00 OTP verification providers and ACID OTPService for Envision."""
+"""Pluggable OTP verification providers and ACID OTPService for Envision."""
 
 from __future__ import annotations
 
@@ -97,7 +97,7 @@ def _log_otp_event(level: int, event: str, request_id: str = "", **fields: Any) 
 
 
 class VerificationProvider(ABC):
-    """Abstract interface for $0.00 OTP verification transports."""
+    """Abstract interface for OTP verification transports."""
 
     channel: str
 

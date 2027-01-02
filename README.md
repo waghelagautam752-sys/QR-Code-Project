@@ -1,20 +1,20 @@
 # Envision — QR Code Event Management Platform
 
-**A production-hardened, college-versus-college QR attendance and scoring platform built for `< 2,000` participants on `$0.00` infrastructure.**
+**Inter-college QR attendance, live scoring, and event management platform.**
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![PostgreSQL](https://img.shields.io/badge/Neon_PostgreSQL-SQLite_WAL-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://neon.tech/)
-[![Tests](https://img.shields.io/badge/tests-83%2F83%20passing-2ea44f?style=flat-square)](#testing--verification)
+[![Tests](https://img.shields.io/badge/tests-137%2F137%20passing-2ea44f?style=flat-square)](#testing--verification)
 [![Flood Shield](https://img.shields.io/badge/flood_bench-1600%2B_req%2Fs-E3FF05?style=flat-square)](#core-architecture--security)
 
-> **Zero-cost, high-integrity event scoring.** Every validated scan atomically awards points to the student's college, updates the live SSE college graph, and records an immutable audit trail.
+> **High-integrity event scoring.** Every validated scan atomically awards points to the student's college, updates the live SSE college graph, and records an immutable audit trail.
 
 ---
 
-## Overview & Scale Target
+## Overview
 
-Envision replaces paper passes and fragile spreadsheets at inter-college fests (`< 2,000` participants, multi-college, multi-game, multi-volunteer stations) using a **$0.00 infrastructure stack**:
+Envision replaces paper passes and fragile spreadsheets at inter-college fests across multiple colleges, games, and volunteer stations:
 
 - **Scoring Model:** Winners earn **+10 pts**, eligible participants earn **+5 pts**. Points are computed strictly server-side from game configuration (`games.winner_points`, `games.participant_points`) — never trusted from the client.
 - **One Active Record per Student/Game:** Enforced by a partial unique index `UNIQUE (student_id, game_id) WHERE is_valid = TRUE`, allowing re-participation only after an audited admin reversal (`REVERSE`).
@@ -39,7 +39,7 @@ Envision replaces paper passes and fragile spreadsheets at inter-college fests (
   - **Argon2id** password hashing with transparent login rehash upgrades.
   - **15-minute HS256 JWT** access tokens (`alg` & `typ` strictly verified, carrying `sid` + `jti`).
   - **DB-backed revocable `sessions`** table + `HttpOnly; SameSite=Lax` refresh cookies (`envision_refresh`) with atomic rotation, reuse detection, and bounded LRU revocation cache for instant logout/deactivation.
-  - **Pluggable $0 OTP** (`VerificationProvider`): Telegram Bot API, Multi-SMTP round-robin pool with daily quota & circuit breaker, and Dev/Console mock transport. Enforced in `prod` via `REQUIRE_OTP_ON_REGISTER=true`.
+  - **Pluggable OTP** (`VerificationProvider`): Telegram Bot API, Multi-SMTP round-robin pool with daily quota & circuit breaker, and Dev/Console mock transport. Enforced in `prod` via `REQUIRE_OTP_ON_REGISTER=true`.
   - **Single-use RFC 6238 TOTP:** `verify_and_consume_totp` tracks `users.totp_last_used_step` to block replay attacks within the ±1 step window.
   - **HMAC-SHA256 Rotating QR Tokens:** `env2.<student_id>.<bucket>.<nonce>.<sig>` (30s rotation, 90s validity window) with 64-bit entropy static QR fallback (`secrets.token_hex(8)`).
 - **Real-Time Live College Graph:**
@@ -167,7 +167,7 @@ uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --proxy-headers
 ## Testing & Verification
 
 ```bash
-# Run full backend pytest suite (83/83 passing)
+# Run full backend pytest suite (137/137 passing)
 python -m pytest -q
 
 # Run hybrid anti-flood benchmark (1,600+ req/s target)
