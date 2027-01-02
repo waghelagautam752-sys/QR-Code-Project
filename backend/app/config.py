@@ -173,7 +173,7 @@ class Settings:
     jwt_secret: str = field(default="", repr=False)
     jwt_algorithm: str = "HS256"
     jwt_access_exp_minutes: int = 15
-    refresh_exp_hours: int = 12
+    refresh_exp_hours: int = 720  # 30 days so logged-in users stay signed in across the event
     refresh_reuse_grace_seconds: int = 10
 
     # Rotating HMAC QR Pass Settings
@@ -426,7 +426,7 @@ def get_settings(env_file: Any = _UNSET) -> Settings:
         cache_ttl_seconds=_parse_int(_get("CACHE_TTL_SECONDS"), 60, "CACHE_TTL_SECONDS"),
         jwt_secret=_get("JWT_SECRET", ""),
         jwt_access_exp_minutes=_parse_int(jwt_exp_raw, 15, "JWT_ACCESS_EXP_MINUTES"),
-        refresh_exp_hours=_parse_int(_get("REFRESH_EXP_HOURS"), 12, "REFRESH_EXP_HOURS"),
+        refresh_exp_hours=_parse_int(_get("REFRESH_EXP_HOURS"), 720, "REFRESH_EXP_HOURS"),
         refresh_reuse_grace_seconds=_parse_int(
             _get("REFRESH_REUSE_GRACE_SECONDS"), 10, "REFRESH_REUSE_GRACE_SECONDS"
         ),
