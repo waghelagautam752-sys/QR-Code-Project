@@ -64,10 +64,10 @@ envision-dev/
 │   │   ├── api.js                # Shared fetch client, JWT session storage, PoW solver
 │   │   ├── login.js              # PoW-protected login + role-based redirect
 │   │   ├── signup.js             # College dropdown loader + PoW-protected registration
-│   │   ├── student.js            # Loads permanent unique QR + PNG exporter
+│   │   ├── student.js            # Loads rotating env2. QR + auto-refresh + PNG exporter
 │   │   ├── qr.js                 # ISO/IEC 18004 SVG QR renderer (qrcode-generator)
 │   │   ├── volunteer.js          # BarcodeDetector / jsQR scanner + verify + submit
-│   │   └── admin.js              # Dashboard, college/game/volunteer CRUD, human-readable audit log
+│   │   └── admin.js              # Dashboard (uncached admin colleges, serverless_polling guards), CRUD, audit log
 │   └── vendor/jsqr.min.js        # Local vendored jsQR bundle (no CDN dependency)
 ├── public/                       # Build artifact served by Vercel Edge CDN
 ├── scripts/sync-public.mjs       # Zero-dependency Node build script (content-hashed URLs)
@@ -109,7 +109,7 @@ Every API request travels through **4 outer-to-inner middleware layers** before 
 
 ```mermaid
 flowchart TD
-    REQ["Incoming HTTP Request"] --> M1["1. EdgeShieldMiddleware<br/>(Assigns X-Request-Id, body size cap, security headers, structured JSON logging)"]
+    REQ["Incoming HTTP Request"] --> M1["1. EdgeShieldMiddleware<br/>(X-Request-Id, 16KB body cap, runtime app.state.shield, TRUSTED_PROXIES, security headers)"]
     M1 --> M2["2. HttpPerformanceEngineMiddleware<br/>(Measures DB / password / serialization timings)"]
     M2 --> M3["3. APIRateLimitMiddleware<br/>(Token-bucket rate limit per IP/route; protects APIs)"]
     M3 --> M4["4. CORSMiddleware<br/>(Strict origin/method/header allowlist)"]
@@ -153,11 +153,12 @@ erDiagram
         int id PK
         varchar email UK
         varchar full_name
+        text phone "Optional student phone"
         text password_hash "Argon2id"
         varchar role "student | volunteer | admin"
         int college_id FK
         varchar custom_college_name
-        varchar static_qr_code UK "Permanent unique QR"
+        varchar static_qr_code UK "Optional fallback QR"
         text qr_secret
         boolean is_active
         timestamptz created_at
@@ -217,7 +218,8 @@ erDiagram
 ```
 
 ### Important Database Safeguards
-- **`users.static_qr_code` is `UNIQUE`:** PostgreSQL physically refuses to store two students with the same QR code.
+- **`users.static_qr_code` is `UNIQUE`:** PostgreSQL physically refuses to store two students with the same fallback QR code, while `users.phone` is persisted on signup via idempotent schema migration.
+- **Deadlock-Safe Startup & Clean Pool Shutdown (`db.py`):** Schema initialization avoids Postgres `AccessExclusiveLock` deadlocks on startup and closes connection pools cleanly on failure.
 - **`participations.idempotency_key` is `UNIQUE`:** If a volunteer double-taps *Submit* on a slow network, the second request safely replays the first result instead of double-awarding points.
 - **Immutability Trigger on `audit_logs`:** `prevent_immutable_table_mutation()` blocks `UPDATE` and `DELETE` on `audit_logs`, creating a tamper-evident history of admin and event actions.
 - **PostgreSQL + SQLite Dual Adapter (`db.py`):** SQL queries use `?` placeholders; `db.py` transparently converts them to `%s` for PostgreSQL (`psycopg3` connection pool) and maps DB errors into typed Python exceptions (`DuplicateRecordError`, `IntegrityConstraintError`).
@@ -241,14 +243,14 @@ erDiagram
    - `require_volunteer` → only `role == "volunteer"` (plus game-assignment check!)
    - `require_admin` → only `role == "admin"`
 5. **Registration Modes:**
-   - Students register with `full_name`, `email`, `password` (min 8 chars), and either an existing `college_id` (e.g., *TSDC*) or `custom_college_name` (when choosing **"Other"**).
-   - `REQUIRE_OTP_ON_REGISTER` defaults to `false` for fast MVP onboarding (can be enabled anytime via env var).
+   - Students register with `full_name`, `email`, optional `phone`, `password` (min 8 chars), and either an existing `college_id` (e.g., *TSDC*) or `custom_college_name` (when choosing **"Other"**).
+   - `REQUIRE_OTP_ON_REGISTER` defaults to `false` in dev/test and `true` in `prod` (configurable via env var).
 
 ---
 
-## 6. Permanent Unique QR Pass Architecture
+## 6. Rotating `env2.` QR Pass Architecture
 
-Each student owns **one single, permanent, unique QR identity** stored in `users.static_qr_code` (for example, `ENV-AIT-1001` or `ENV-STU-9F3A2C1B8E4D0A7F`).
+Each student receives a **time-rotating HMAC-SHA256 QR token** (`env2.<student_id>.<bucket>.<nonce>.<sig>`) signed with `QR_HMAC_SECRET` + the student's per-user `qr_secret` (rotating every `QR_ROTATION_SECONDS=30` with a `QR_WINDOW_BUCKETS=3` acceptance window). A static fallback (`users.static_qr_code`) is strictly config-gated via `ALLOW_STATIC_QR_FALLBACK` (default `false`).
 
 ```mermaid
 sequenceDiagram
@@ -262,16 +264,16 @@ sequenceDiagram
 
     Student->>UI: Opens /student
     UI->>API: GET /api/v1/students/me/qr (Bearer JWT)
-    API->>DB: Read users.static_qr_code (generate & save if NULL)
-    DB-->>API: Unique permanent code (e.g. ENV-STU-...)
-    API-->>UI: { student_name, college_name, qr_token, refresh_after_s: 0 }
-    UI->>Student: Renders crisp SVG QR (downloadable as PNG)
+    API->>DB: Load student qr_secret & sign rotating env2. token
+    DB-->>API: Student identity + qr_secret
+    API-->>UI: { student_name, college_name, qr_token: "env2...", refresh_after_s: 30 }
+    UI->>Student: Renders crisp SVG QR (auto-refreshes before expiry + PNG export)
 
-    Note over Student,Volunteer: Later at any game stall (same QR works every time)
+    Note over Student,Volunteer: At any game stall
 
-    Volunteer->>VUI: Scans live screen or downloaded PNG (jsQR)
+    Volunteer->>VUI: Scans live student QR (BarcodeDetector / jsQR)
     VUI->>VAPI: POST /api/v1/qr/verify { qr_token, game_id }
-    VAPI->>DB: Lookup student WHERE static_qr_code = ? AND role = 'student'
+    VAPI->>DB: Verify HMAC signature + time bucket -> load student row
     VAPI->>DB: Verify volunteer is assigned to game_id & no duplicate participation
     VAPI-->>VUI: { valid: true, eligible: true, student_name, college_name }
 
@@ -283,7 +285,7 @@ sequenceDiagram
 
 ### Why the points ALWAYS go to the right college
 1. When the volunteer submits a score, the frontend sends **only** `qr_token`, `game_id`, `result`, and `idempotency_key` — **never** a `college_id` or `points` number.
-2. The backend looks up the student by their unique `static_qr_code` directly in PostgreSQL.
+2. The backend cryptographically verifies the rotating `env2.` HMAC-SHA256 signature and time window (or config-gated static fallback) and loads the verified student row from PostgreSQL.
 3. The student's `college_id` (or `custom_college_name`) is read from that verified `users` row.
 4. The points (`10` for `winner`, `5` for `participant`) are read authoritatively from `games.winner_points` / `games.participant_points` on the server.
 5. The **Admin College Leaderboard** calculates each college's score directly from:
@@ -310,6 +312,7 @@ sequenceDiagram
   - Uses a native `<label for="qr-file-input">` button for photo/camera uploads so it works reliably on iOS Safari, Android Chrome, and desktop browsers.
 - **Lightweight Admin UI (`admin.html` + `admin.js`):**
   - 5 focused tabs: **Home**, **Add College**, **Add Volunteer**, **Add Games**, **Reset**.
+  - Fetches uncached `/api/v1/admin/colleges` for live dropdown accuracy and uses `serverless_polling` guards + visibility-aware live sync (`pagehide` cleanup) to avoid unnecessary background requests.
   - Heavy per-student directories and unbounded scan history tables were removed from the UI so rendering stays O(number of colleges/games/volunteers) rather than growing linearly with thousands of scans.
   - Admin Activity Log filters to real admin actions and formats JSON `details` into readable English (`Name: TSDC · Code: TSDC`).
 - **Stale Cache Protection (`public/sw.js`):**
@@ -333,7 +336,7 @@ flowchart LR
 ```
 
 ### Production Configuration (`vercel.json` & `config.py`)
-- **Build Command:** `npm run build:public` (`vercel.json:4`, pure Node.js built-ins; `npm run build:vendor` runs `scripts/build-vendor.mjs` via `esbuild` to bundle `three`, `gsap`, and `lenis`).
+- **Build Command:** `npm run build:public` (`vercel.json:4`, pure zero-dependency Node.js script `scripts/sync-public.mjs` that syncs `frontend/` → `public/` with content-hashed asset URLs).
 - **API Rewrite:** `vercel.json:6-11` actively rewrites `/api/:path*` to `https://qr-code-project-wxr3.onrender.com/api/:path*`, while retaining `functions["backend/app/main.py"]` (`maxDuration: 30`, `includeFiles: "{database/schema.sql,frontend/**}"`) as a serverless fallback config.
 - **Container & Compose:** `Dockerfile` uses `python:3.11-slim` running `uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --proxy-headers`. `docker-compose.yml` runs `postgres:16-alpine` (mounting `./database/schema.sql`), `redis:7-alpine`, and `app` (referencing `.env.example`).
 - **Database Schema Note:** `database/schema.sql` defines **16 tables** (`schema_migrations`, `colleges`, `users`, `cc_codes`, `games`, `volunteer_game_assignments`, `participations`, `score_adjustments`, `qr_scan_events`, `otp_challenges`, `sessions`, `pow_used_challenges`, `idempotency_keys`, `audit_logs`, `system_state`, `reset_snapshots`), with immutability triggers (`prevent_immutable_table_mutation()`) on both `audit_logs` (`details_json`) and `score_adjustments`, plus partial unique index `uq_participations_active_student_game` (`WHERE is_valid = TRUE`).
