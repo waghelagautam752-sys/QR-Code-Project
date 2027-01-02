@@ -6,7 +6,16 @@ requireRolePage("student");
 document.getElementById("logout-btn").addEventListener("click", logout);
 
 const downloadQrBtn = document.getElementById("download-qr-btn");
+const qrContainer = document.getElementById("qr-svg-container");
+const qrCountdownWrap = document.getElementById("qr-countdown-wrap");
+const qrCountdownSec = document.getElementById("qr-countdown-sec");
 let currentQrPass = null;
+let qrRefreshTimerId = null;
+let qrCountdownTimerId = null;
+let qrRefreshAfterS = 0;
+let qrExpiresAtMs = 0;
+let qrGraceUntilMs = 0;
+let qrRefreshInFlight = false;
 
 // --- Top-left Main Menu Drawer & Section Navigation ---
 const menuBtn = document.getElementById("student-menu-btn");
@@ -126,40 +135,189 @@ function downloadQRPassAsPNG() {
 
 downloadQrBtn.addEventListener("click", downloadQRPassAsPNG);
 
-async function loadStudentDashboard() {
+function clearQrTimers() {
+  if (qrRefreshTimerId !== null) {
+    clearTimeout(qrRefreshTimerId);
+    qrRefreshTimerId = null;
+  }
+  if (qrCountdownTimerId !== null) {
+    clearInterval(qrCountdownTimerId);
+    qrCountdownTimerId = null;
+  }
+}
+
+function updateQrCountdownDisplay() {
+  if (!qrCountdownWrap || !qrCountdownSec) return;
+  if (qrRefreshAfterS <= 0 || qrExpiresAtMs <= 0) {
+    qrCountdownWrap.classList.add("hidden");
+    return;
+  }
+  const remainingS = Math.max(0, Math.ceil((qrExpiresAtMs - Date.now()) / 1000));
+  qrCountdownSec.textContent = String(remainingS);
+  qrCountdownWrap.classList.remove("hidden");
+}
+
+function computeServerRemainingMs(qrData, fallbackS) {
+  const explicitRemainingS = Number(qrData?.remaining_s);
+  if (Number.isFinite(explicitRemainingS) && explicitRemainingS > 0) {
+    return explicitRemainingS * 1000;
+  }
+  const parsedExpiry = qrData?.expires_at ? Date.parse(qrData.expires_at) : NaN;
+  const parsedServerNow = qrData?.server_time ? Date.parse(qrData.server_time) : NaN;
+  if (Number.isFinite(parsedExpiry) && Number.isFinite(parsedServerNow)) {
+    return Math.max(1000, Math.min(fallbackS * 1000, parsedExpiry - parsedServerNow));
+  }
+  return fallbackS * 1000;
+}
+
+function scheduleQrRotation(qrData) {
+  clearQrTimers();
+  const refreshAfter = Number(qrData?.refresh_after_s || 0);
+  qrRefreshAfterS = Number.isFinite(refreshAfter) && refreshAfter > 0 ? refreshAfter : 0;
+
+  if (qrRefreshAfterS <= 0) {
+    qrExpiresAtMs = 0;
+    qrGraceUntilMs = 0;
+    if (qrCountdownWrap) qrCountdownWrap.classList.add("hidden");
+    return;
+  }
+
+  const remainingMs = computeServerRemainingMs(qrData, qrRefreshAfterS);
+  const nowMs = Date.now();
+  qrExpiresAtMs = nowMs + remainingMs;
+  qrGraceUntilMs = qrExpiresAtMs + qrRefreshAfterS * 1000;
+
+  if (document.visibilityState !== "visible") {
+    updateQrCountdownDisplay();
+    return;
+  }
+
+  const delayMs = Math.max(1000, remainingMs + 250);
+  updateQrCountdownDisplay();
+  qrCountdownTimerId = setInterval(updateQrCountdownDisplay, 1000);
+  qrRefreshTimerId = setTimeout(() => {
+    refreshQRPass();
+  }, delayMs);
+}
+
+function renderQrData(qrData) {
+  document.getElementById("student-name").textContent = qrData.student_name || "—";
+  document.getElementById("college-name").textContent = qrData.college_name || "—";
+  qrContainer.innerHTML = renderQRPassSVG(qrData.qr_token);
+  const hasSvg = Boolean(qrContainer.querySelector("svg"));
+  currentQrPass = hasSvg ? qrData : null;
+  downloadQrBtn.disabled = !hasSvg;
+  if (hasSvg) {
+    scheduleQrRotation(qrData);
+  } else {
+    clearQrTimers();
+    if (qrCountdownWrap) qrCountdownWrap.classList.add("hidden");
+  }
+}
+
+async function refreshQRPass() {
+  if (qrRefreshInFlight) return;
+  qrRefreshInFlight = true;
   const errorBox = document.getElementById("student-error");
   try {
-    const [profileData, qrData, historyData] = await Promise.all([
-      apiFetch("/api/v1/students/me"),
-      apiFetch("/api/v1/students/me/qr"),
-      apiFetch("/api/v1/students/me/participation"),
-    ]);
+    const qrData = await apiFetch("/api/v1/students/me/qr", { cache: "no-store" });
+    errorBox.classList.add("hidden");
+    renderQrData(qrData);
+  } catch (err) {
+    errorBox.textContent = err.message || "Unable to refresh QR pass";
+    errorBox.classList.remove("hidden");
+    clearQrTimers();
+    if (currentQrPass && (qrRefreshAfterS <= 0 || Date.now() < qrGraceUntilMs)) {
+      updateQrCountdownDisplay();
+      if (qrRefreshAfterS > 0) {
+        qrCountdownTimerId = setInterval(updateQrCountdownDisplay, 1000);
+        qrRefreshTimerId = setTimeout(() => {
+          refreshQRPass();
+        }, 3000);
+      }
+    } else {
+      qrContainer.innerHTML = renderQRPassSVG("");
+      currentQrPass = null;
+      downloadQrBtn.disabled = true;
+      if (qrCountdownWrap) qrCountdownWrap.classList.add("hidden");
+    }
+  } finally {
+    qrRefreshInFlight = false;
+  }
+}
 
-    document.getElementById("student-name").textContent = qrData.student_name;
-    document.getElementById("college-name").textContent = qrData.college_name;
+qrContainer.addEventListener("click", (e) => {
+  if (e.target.closest("[data-qr-retry]")) {
+    refreshQRPass();
+  }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") {
+    clearQrTimers();
+    return;
+  }
+  if (!currentQrPass) {
+    refreshQRPass();
+    return;
+  }
+  if (qrRefreshAfterS <= 0) return;
+  if (Date.now() >= qrExpiresAtMs - 1000) {
+    refreshQRPass();
+  } else {
+    clearQrTimers();
+    const remainingMs = Math.max(1000, qrExpiresAtMs - Date.now() + 250);
+    updateQrCountdownDisplay();
+    qrCountdownTimerId = setInterval(updateQrCountdownDisplay, 1000);
+    qrRefreshTimerId = setTimeout(() => {
+      refreshQRPass();
+    }, remainingMs);
+  }
+});
+
+window.addEventListener("pagehide", clearQrTimers);
+
+async function loadStudentDashboard() {
+  const errorBox = document.getElementById("student-error");
+  const [profileRes, qrRes, historyRes] = await Promise.allSettled([
+    apiFetch("/api/v1/students/me"),
+    apiFetch("/api/v1/students/me/qr", { cache: "no-store" }),
+    apiFetch("/api/v1/students/me/participation"),
+  ]);
+
+  if (profileRes.status === "fulfilled") {
+    const profileData = profileRes.value;
     document.getElementById("student-phone").textContent = profileData.phone || "—";
     document.getElementById("student-cc-code").textContent = profileData.cc_code || "—";
-    document.getElementById("qr-svg-container").innerHTML = renderQRPassSVG(qrData.qr_token);
-    currentQrPass = qrData;
-    downloadQrBtn.disabled = false;
+  }
 
-    const tbody = document.getElementById("participation-tbody");
+  if (qrRes.status === "fulfilled") {
+    errorBox.classList.add("hidden");
+    renderQrData(qrRes.value);
+  } else {
+    errorBox.textContent = qrRes.reason?.message || "Unable to load QR pass";
+    errorBox.classList.remove("hidden");
+    qrContainer.innerHTML = renderQRPassSVG("");
+    downloadQrBtn.disabled = true;
+  }
+
+  const tbody = document.getElementById("participation-tbody");
+  if (historyRes.status === "fulfilled") {
+    const historyData = historyRes.value;
     if (!historyData.participations || historyData.participations.length === 0) {
       tbody.innerHTML = '<tr><td colspan="2" class="muted">No game participations recorded yet.</td></tr>';
-      return;
-    }
-
-    tbody.innerHTML = historyData.participations
-      .map((item, idx) => `
+    } else {
+      tbody.innerHTML = historyData.participations
+        .map((item, idx) => `
           <tr>
             <td class="mono">${idx + 1}</td>
             <td><strong>${escapeHtml(item.game_name)}</strong></td>
           </tr>
         `)
-      .join("");
-  } catch (err) {
-    errorBox.textContent = err.message || "Unable to load student dashboard";
-    errorBox.classList.remove("hidden");
+        .join("");
+    }
+  } else {
+    tbody.innerHTML = '<tr><td colspan="2" class="muted">Unable to load participation history.</td></tr>';
   }
 }
 

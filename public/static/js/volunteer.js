@@ -1,4 +1,4 @@
-import { apiFetch, logout, requireRolePage } from "./api.js";
+import { apiFetch, logout, requireRolePage } from "./api.js?v=d632d72231";
 
 const user = requireRolePage("volunteer");
 if (user) {

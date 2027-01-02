@@ -107,8 +107,11 @@
         </div>
         <div class="qr-stage">
           <div class="qr-box">
-            <div id="qr-svg-container"></div>
+            <div id="qr-svg-container"><span class="muted" style="color:#334155;font-size:0.85rem;">Loading QR pass...</span></div>
           </div>
+          <p id="qr-countdown-wrap" class="qr-caption mono hidden" aria-live="polite">
+            Live pass refreshes in <strong id="qr-countdown-sec">30</strong>s
+          </p>
           <p class="qr-caption">Show this code to the assigned game volunteer</p>
           <button id="download-qr-btn" class="btn btn-secondary btn-sm" type="button" disabled>
             Download QR Pass (PNG)
@@ -138,7 +141,7 @@
     </div>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="/static/vendor/qrcode.min.js"></script>
   <script type="module" src="/static/js/student.js?v=5"></script>
   <script defer src="/static/js/student-gz06.js?v=1"></script>
 </body>

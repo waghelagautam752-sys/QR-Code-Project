@@ -117,6 +117,8 @@ def issue_student_qr(
         qr_token=static_code,
         issued_at=issued_dt.isoformat(),
         expires_at=expires_dt.isoformat(),
+        server_time=issued_dt.isoformat(),
+        remaining_s=None,
         refresh_after_s=0,
     )
 

@@ -987,6 +987,15 @@ tbody tr:last-child td {
   display: block;
   width: min(230px, 64vw);
   height: auto;
+  aspect-ratio: 1 / 1;
+}
+
+#qr-svg-container {
+  min-width: min(200px, 60vw);
+  min-height: min(200px, 60vw);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .qr-box svg rect[fill="#ffffff"] {

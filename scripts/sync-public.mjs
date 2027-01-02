@@ -37,6 +37,16 @@ self.addEventListener("activate", (event) => {
 });
 `;
 
+const RELATIVE_JS_IMPORT_PATTERNS = [
+  /(\bfrom\s*)(["'])(\.\.?\/[^"'?#]+\.js)(?:\?[^"']*)?\2/g,
+  /(\bimport\s*)(["'])(\.\.?\/[^"'?#]+\.js)(?:\?[^"']*)?\2/g,
+  /(\bimport\s*\(\s*)(["'])(\.\.?\/[^"'?#]+\.js)(?:\?[^"']*)?\2/g,
+];
+
+function sha256Short(data) {
+  return crypto.createHash("sha256").update(data).digest("hex").slice(0, 10);
+}
+
 function walkFiles(dir) {
   if (!existsSync(dir)) return [];
   const results = [];
@@ -49,6 +59,65 @@ function walkFiles(dir) {
     }
   }
   return results.sort();
+}
+
+function extractRelativeJsImports(code, importerFile, jsFileSet) {
+  const deps = [];
+  for (const pattern of RELATIVE_JS_IMPORT_PATTERNS) {
+    pattern.lastIndex = 0;
+    let match;
+    while ((match = pattern.exec(code)) !== null) {
+      const resolved = path.resolve(path.dirname(importerFile), match[3]);
+      if (jsFileSet.has(resolved)) {
+        deps.push(resolved);
+      }
+    }
+  }
+  return deps;
+}
+
+function rewriteRelativeJsImports(code, importerFile, jsHashes) {
+  let rewritten = code;
+  for (const pattern of RELATIVE_JS_IMPORT_PATTERNS) {
+    rewritten = rewritten.replace(pattern, (fullMatch, prefix, quote, relSpecifier) => {
+      const resolved = path.resolve(path.dirname(importerFile), relSpecifier);
+      const depHash = jsHashes.get(resolved);
+      return depHash ? `${prefix}${quote}${relSpecifier}?v=${depHash}${quote}` : fullMatch;
+    });
+  }
+  return rewritten;
+}
+
+function rewritePublicJsImports() {
+  const jsDir = path.join(PUBLIC_STATIC, "js");
+  const publicJsFiles = walkFiles(jsDir).filter((f) => f.endsWith(".js"));
+  const jsFileSet = new Set(publicJsFiles);
+  const jsHashes = new Map();
+  const visiting = new Set();
+
+  function visit(file) {
+    if (jsHashes.has(file)) return;
+    const raw = readFileSync(file, "utf8");
+    if (visiting.has(file)) {
+      jsHashes.set(file, sha256Short(raw));
+      return;
+    }
+    visiting.add(file);
+    for (const dep of extractRelativeJsImports(raw, file, jsFileSet)) {
+      visit(dep);
+    }
+    visiting.delete(file);
+
+    const rewritten = rewriteRelativeJsImports(raw, file, jsHashes);
+    if (rewritten !== raw) {
+      writeFileSync(file, rewritten, "utf8");
+    }
+    jsHashes.set(file, sha256Short(rewritten));
+  }
+
+  for (const file of publicJsFiles) {
+    visit(file);
+  }
 }
 
 function computeStaticAssetHashes() {
@@ -117,7 +186,8 @@ function build() {
     cpSync(vendorDir, path.join(PUBLIC_STATIC, "vendor"), { recursive: true });
   }
 
-  // 5. Rewrite HTML static asset URLs with SHA-256 content hashes
+  // 5. Rewrite relative JS imports topologically, then rewrite HTML static asset URLs
+  rewritePublicJsImports();
   const assetHashes = computeStaticAssetHashes();
   for (const page of builtPages) {
     const htmlPath = path.join(PUBLIC, page);

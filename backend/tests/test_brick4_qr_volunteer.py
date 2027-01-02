@@ -147,6 +147,29 @@ def test_rotating_qr_issuance_and_canonical_plus_v1_student_routes(tmp_path: Pat
         db.close()
 
 
+def test_student_page_uses_vendored_qr_lib_and_serves_server_time(app_client: Any) -> None:
+    """Locks in offline QR display fix: /student loads vendored qrcode.min.js and /me/qr includes server_time."""
+    client, _app = app_client
+
+    lib_resp = client.get("/static/vendor/qrcode.min.js")
+    assert lib_resp.status_code == 200, lib_resp.text[:300]
+    assert len(lib_resp.text) > 1000
+    assert "qrcode" in lib_resp.text.lower()
+
+    page_resp = client.get("/student")
+    assert page_resp.status_code == 200, page_resp.text[:300]
+    assert "/static/vendor/qrcode.min.js" in page_resp.text
+    assert "cdn.jsdelivr.net/npm/qrcode-generator" not in page_resp.text
+
+    s_headers = _login(client, "aarav@ait.edu")
+    qr_resp = client.get("/api/v1/students/me/qr", headers=s_headers)
+    assert qr_resp.status_code == 200, qr_resp.text
+    body = qr_resp.json()
+    assert body["qr_token"]
+    assert body["server_time"]
+    assert datetime.fromisoformat(body["expires_at"]) > datetime.fromisoformat(body["issued_at"])
+
+
 def test_tampered_qr_rejection_logged_in_scans_and_audit(tmp_path: Path) -> None:
     client, _app, db, _cfg, _cache = _build_brick4_app(tmp_path)
     try:

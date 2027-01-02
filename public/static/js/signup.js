@@ -1,4 +1,4 @@
-import { apiFetch, saveSession, solvePowChallenge } from "./api.js";
+import { apiFetch, saveSession, solvePowChallenge } from "./api.js?v=d632d72231";
 
 const collegeSelect = document.getElementById("college-select");
 const customCollegeWrap = document.getElementById("custom-college-wrap");

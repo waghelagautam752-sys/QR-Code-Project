@@ -7,9 +7,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/css/styles.css?v=0a4b9deeb2" />
-  <link rel="stylesheet" href="/static/css/theme-override.css?v=76706ceaa3" />
-  <link rel="stylesheet" href="/static/css/student-gz06.css?v=4f829cb590" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=182eea083c" />
+  <link rel="stylesheet" href="/static/css/theme-override.css?v=cbc5f8f1ca" />
+  <link rel="stylesheet" href="/static/css/student-gz06.css?v=a7a75c6795" />
 </head>
 <body>
   <header class="topbar">
@@ -107,8 +107,11 @@
         </div>
         <div class="qr-stage">
           <div class="qr-box">
-            <div id="qr-svg-container"></div>
+            <div id="qr-svg-container"><span class="muted" style="color:#334155;font-size:0.85rem;">Loading QR pass...</span></div>
           </div>
+          <p id="qr-countdown-wrap" class="qr-caption mono hidden" aria-live="polite">
+            Live pass refreshes in <strong id="qr-countdown-sec">30</strong>s
+          </p>
           <p class="qr-caption">Show this code to the assigned game volunteer</p>
           <button id="download-qr-btn" class="btn btn-secondary btn-sm" type="button" disabled>
             Download QR Pass (PNG)
@@ -138,8 +141,8 @@
     </div>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-  <script type="module" src="/static/js/student.js?v=6bf7bbea1c"></script>
-  <script defer src="/static/js/student-gz06.js?v=a90c5a3e6a"></script>
+  <script src="/static/vendor/qrcode.min.js?v=c5144bd3cb"></script>
+  <script type="module" src="/static/js/student.js?v=010b461ca0"></script>
+  <script defer src="/static/js/student-gz06.js?v=a71406d83d"></script>
 </body>
 </html>

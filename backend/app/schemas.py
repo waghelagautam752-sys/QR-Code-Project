@@ -256,6 +256,8 @@ class StudentQRResponse(StrictSchema):
     qr_token: str
     issued_at: str = ""
     expires_at: str = ""
+    server_time: str = ""
+    remaining_s: Optional[int] = None
     refresh_after_s: int = 30
 
 

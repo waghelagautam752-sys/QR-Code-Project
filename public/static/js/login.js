@@ -1,4 +1,4 @@
-import { apiFetch, getCurrentUserMeta, saveSession, solvePowChallenge } from "./api.js";
+import { apiFetch, getCurrentUserMeta, saveSession, solvePowChallenge } from "./api.js?v=d632d72231";
 
 const ROLE_ROUTES = {
   student: "/student",
